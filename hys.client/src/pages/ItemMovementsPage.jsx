@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
+import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
+import useTablePreferences from '../hooks/useTablePreferences';
+import useColumnLayout from '../hooks/useColumnLayout';
+import ExcelExportButton from '../components/ExcelExportButton';
 
 const MOVEMENTS_URL = 'https://localhost:7027/api/itemmovements';
 const BALANCES_URL = 'https://localhost:7027/api/itemmovements/balances';
@@ -56,6 +60,33 @@ const eventToCombo = (e) => {
 const normalizeCombo = (combo) => (combo || '').trim().toLowerCase();
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
+const MOVEMENT_COLUMNS = [
+    { key: 'id', label: 'ID', filterKey: 'id', placeholder: 'Ara', cell: (m) => m.id },
+    { key: 'documentNo', label: 'Fiş No', filterKey: 'documentNo', placeholder: 'İçerir...', cell: (m) => m.documentNo },
+    { key: 'movementDate', label: 'Tarih', filterKey: 'date', placeholder: 'YYYY-AA-GG', cell: (m) => String(m.movementDate || '').slice(0, 10) },
+    { key: 'movementType', label: 'Tür', filterKey: 'type', placeholder: 'Giriş/Çıkış', cell: (m) => m.movementType === 1 ? '+ Giriş' : '- Çıkış' },
+    { key: 'warehouse', label: 'Depo', filterKey: 'warehouse', placeholder: 'İçerir...', cell: (m) => `${m.warehouseCode} - ${m.warehouseName}` },
+    { key: 'item', label: 'Malzeme', filterKey: 'item', placeholder: 'İçerir...', cell: (m) => `${m.itemCode} - ${m.itemName}` },
+    { key: 'quantity', label: 'Miktar', filterKey: 'quantity', placeholder: 'Ara', cell: (m) => `${m.quantity} ${m.itemUnit}` },
+    { key: 'unitPrice', label: 'Birim Fiyat', filterKey: 'unitPrice', placeholder: 'Ara', cell: (m) => Number(m.unitPrice).toFixed(2) },
+    { key: 'totalAmount', label: 'Tutar', cell: (m) => Number(m.totalAmount).toFixed(2) },
+    { key: 'sourceType', label: 'Kaynak', filterKey: 'source', placeholder: 'İçerir...', cell: (m) => SOURCE_LABELS[m.sourceType] || m.sourceType },
+    { key: 'description', label: 'Açıklama', filterKey: 'description', placeholder: 'İçerir...', cell: (m) => m.description || '-' },
+];
+
+const BALANCE_COLUMNS = [
+    { key: 'warehouse', label: 'Depo', filterKey: 'warehouse', placeholder: 'İçerir...', cell: (b) => `${b.warehouseCode} - ${b.warehouseName}` },
+    { key: 'item', label: 'Malzeme', filterKey: 'item', placeholder: 'İçerir...', cell: (b) => `${b.itemCode} - ${b.itemName}` },
+    { key: 'itemUnit', label: 'Birim', filterKey: 'unit', placeholder: 'Birim...', cell: (b) => b.itemUnit },
+    { key: 'totalIn', label: 'Toplam Giriş', cell: (b) => `+${b.totalIn}` },
+    { key: 'totalOut', label: 'Toplam Çıkış', cell: (b) => `-${b.totalOut}` },
+    { key: 'currentStock', label: 'Mevcut Stok', cell: (b) => b.currentStock },
+    { key: 'minimumStockLevel', label: 'Kritik Sınır', cell: (b) => b.minimumStockLevel },
+    { key: 'status', label: 'Durum', filterKey: 'status', placeholder: 'Kritik/Normal', cell: (b) => b.isBelowMinimum ? 'Kritik Stok' : 'Normal' },
+];
+const MOVEMENT_COLUMN_KEYS = MOVEMENT_COLUMNS.map((column) => column.key);
+const BALANCE_COLUMN_KEYS = BALANCE_COLUMNS.map((column) => column.key);
+
 function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMovementId, onClearPendingEdit }) {
     const [viewMode, setViewMode] = useState('movements');
     const [movements, setMovements] = useState([]);
@@ -72,10 +103,20 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
     const [movSort, setMovSort] = useState({ key: null, direction: 'asc' });
     const [movPage, setMovPage] = useState(1);
     const [movPageSize, setMovPageSize] = useState(10);
+    const movementLayout = useColumnLayout('item-movements', MOVEMENT_COLUMN_KEYS);
+    const [movementColumnWidths, setMovementColumnWidths] = useTablePreferences('item-movements', {
+        id: 65, documentNo: 130, movementDate: 115, movementType: 110, warehouse: 190,
+        item: 190, quantity: 110, unitPrice: 115, totalAmount: 110, sourceType: 150, description: 190,
+    });
 
     const [balSort, setBalSort] = useState({ key: null, direction: 'asc' });
     const [balPage, setBalPage] = useState(1);
     const [balPageSize, setBalPageSize] = useState(10);
+    const balanceLayout = useColumnLayout('stock-balances', BALANCE_COLUMN_KEYS);
+    const [balanceColumnWidths, setBalanceColumnWidths] = useTablePreferences('stock-balances', {
+        warehouse: 190, item: 190, itemUnit: 90, totalIn: 120, totalOut: 120,
+        currentStock: 130, minimumStockLevel: 120, status: 130,
+    });
 
     const [movFilters, setMovFilters] = useState({
         id: '', documentNo: '', date: '', type: '', warehouse: '',
@@ -366,6 +407,29 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
         (b) => b.warehouseId === Number(formData.warehouseId) && b.itemId === Number(formData.itemId)
     );
     const selectedItemObj = items.find((i) => i.id === Number(formData.itemId));
+    const visibleMovementColumns = movementLayout.visibleColumns
+        .map((key) => MOVEMENT_COLUMNS.find((column) => column.key === key))
+        .filter(Boolean);
+    const visibleBalanceColumns = balanceLayout.visibleColumns
+        .map((key) => BALANCE_COLUMNS.find((column) => column.key === key))
+        .filter(Boolean);
+    const totalMovementWidth = visibleMovementColumns.reduce((sum, column) => sum + (movementColumnWidths[column.key] ?? 120), 0);
+    const totalBalanceWidth = visibleBalanceColumns.reduce((sum, column) => sum + (balanceColumnWidths[column.key] ?? 120), 0);
+    const activeExportColumns = viewMode === 'movements' ? visibleMovementColumns : visibleBalanceColumns;
+    const activeExportWidths = viewMode === 'movements' ? movementColumnWidths : balanceColumnWidths;
+    const resizeColumn = (event, key, widths, setWidths) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const startX = event.clientX;
+        const startWidth = widths[key] ?? 120;
+        const handleMove = (moveEvent) => setWidths((current) => ({ ...current, [key]: Math.max(70, startWidth + moveEvent.clientX - startX) }));
+        const handleUp = () => {
+            window.removeEventListener('mousemove', handleMove);
+            window.removeEventListener('mouseup', handleUp);
+        };
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleUp);
+    };
 
     return (
         <div style={{ padding: '24px 32px', backgroundColor: '#ffffff', minHeight: 'calc(100vh - 58px)', textAlign: 'left' }}>
@@ -388,8 +452,37 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                         >
                             📊 Canlı Stok Bakiyesi ({balances.length})
                         </button>
+                        {viewMode === 'movements' ? (
+                            <ColumnVisibilityMenu
+                                columns={MOVEMENT_COLUMNS}
+                                hiddenColumns={movementLayout.hiddenColumns}
+                                setHiddenColumns={movementLayout.setHiddenColumns}
+                                draggedColumn={movementLayout.draggedColumn}
+                                setDraggedColumn={movementLayout.setDraggedColumn}
+                            />
+                        ) : (
+                            <ColumnVisibilityMenu
+                                columns={BALANCE_COLUMNS}
+                                hiddenColumns={balanceLayout.hiddenColumns}
+                                setHiddenColumns={balanceLayout.setHiddenColumns}
+                                draggedColumn={balanceLayout.draggedColumn}
+                                setDraggedColumn={balanceLayout.setDraggedColumn}
+                            />
+                        )}
                     </div>
                 </div>
+
+                <ExcelExportButton
+                    rows={viewMode === 'movements' ? sortedMovements : sortedBalances}
+                    columnWidths={activeExportWidths}
+                    fileName={viewMode === 'movements' ? 'Stok_Hareketleri' : 'Canli_Stok_Bakiyesi'}
+                    sheetName={viewMode === 'movements' ? 'Hareketler' : 'Bakiyeler'}
+                    columns={activeExportColumns.map((column) => ({
+                        key: column.key,
+                        header: column.label,
+                        value: column.cell,
+                    }))}
+                />
 
                 <div style={{ fontSize: '13px', color: '#64748b' }}>
                     {viewMode === 'movements' ? (
@@ -411,39 +504,32 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
             ) : viewMode === 'movements' ? (
                 <>
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                        <table style={{ width: `${totalMovementWidth}px`, minWidth: `${totalMovementWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                            <colgroup>
+                                {visibleMovementColumns.map((column) => <col key={column.key} style={{ width: `${movementColumnWidths[column.key] ?? 120}px` }} />)}
+                            </colgroup>
                             <thead>
                                 <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
-                                    <SortableTh label="ID" sortKey="id" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} style={{ width: '55px' }} />
-                                    <SortableTh label="Fiş No" sortKey="documentNo" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Tarih" sortKey="movementDate" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Tür" sortKey="movementType" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Depo" sortKey="warehouse" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Malzeme" sortKey="item" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Miktar" sortKey="quantity" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Birim Fiyat" sortKey="unitPrice" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Tutar" sortKey="totalAmount" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Kaynak" sortKey="sourceType" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Açıklama" sortKey="description" sortConfig={movSort} onSort={(k) => setMovSort((p) => toggleSort(p, k))} />
+                                    {visibleMovementColumns.map((column) => (
+                                        <SortableTh key={column.key} label={column.label} sortKey={column.key} sortConfig={movSort}
+                                            onSort={(key) => setMovSort((previous) => toggleSort(previous, key))}
+                                            onResizeStart={(event) => resizeColumn(event, column.key, movementColumnWidths, setMovementColumnWidths)}
+                                            onColumnDragStart={movementLayout.setDraggedColumn} onColumnDrop={movementLayout.moveColumn}
+                                            style={{ width: `${movementColumnWidths[column.key] ?? 120}px` }} />
+                                    ))}
                                 </tr>
                                 <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #cbd5e1' }}>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="Ara" value={movFilters.id} onChange={(e) => handleMovFilter('id', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={movFilters.documentNo} onChange={(e) => handleMovFilter('documentNo', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="YYYY-AA-GG" value={movFilters.date} onChange={(e) => handleMovFilter('date', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="Giriş/Çıkış" value={movFilters.type} onChange={(e) => handleMovFilter('type', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={movFilters.warehouse} onChange={(e) => handleMovFilter('warehouse', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={movFilters.item} onChange={(e) => handleMovFilter('item', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="Ara" value={movFilters.quantity} onChange={(e) => handleMovFilter('quantity', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="Ara" value={movFilters.unitPrice} onChange={(e) => handleMovFilter('unitPrice', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={movFilters.source} onChange={(e) => handleMovFilter('source', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={movFilters.description} onChange={(e) => handleMovFilter('description', e.target.value)} /></th>
+                                    {visibleMovementColumns.map((column) => (
+                                        <th key={column.key} style={{ padding: '5px' }}>
+                                            {column.filterKey ? <input style={filterInputStyle} placeholder={column.placeholder} value={movFilters[column.filterKey]} onChange={(event) => handleMovFilter(column.filterKey, event.target.value)} /> : null}
+                                        </th>
+                                    ))}
                                 </tr>
                             </thead>
                             <tbody>
                                 {movPaging.pagedRows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={11} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+                                        <td colSpan={Math.max(1, visibleMovementColumns.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             {movements.length === 0
                                                 ? `Henüz stok hareketi yok. Alttaki "Ekle" butonunu veya ${shortcutMap.NEW_RECORD} kısayolunu kullanabilirsin.`
                                                 : 'Arama kriterine uygun hareket bulunamadı.'}
@@ -461,21 +547,13 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                                                 onContextMenu={(e) => handleRowContextMenu(e, m)}
                                                 style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: isSelected ? '#dbeafe' : '#ffffff', cursor: 'pointer', userSelect: 'none' }}
                                             >
-                                                <td style={{ padding: '9px' }}>{m.id}</td>
-                                                <td style={{ padding: '9px', fontWeight: '600' }}>{m.documentNo}</td>
-                                                <td style={{ padding: '9px' }}>{String(m.movementDate || '').slice(0, 10)}</td>
-                                                <td style={{ padding: '9px' }}>
-                                                    <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', backgroundColor: isIn ? '#dcfce7' : '#fee2e2', color: isIn ? '#166534' : '#991b1b' }}>
-                                                        {isIn ? '+ Giriş' : '- Çıkış'}
-                                                    </span>
-                                                </td>
-                                                <td style={{ padding: '9px' }}>{m.warehouseCode} - {m.warehouseName}</td>
-                                                <td style={{ padding: '9px' }}>{m.itemCode} - {m.itemName}</td>
-                                                <td style={{ padding: '9px', fontWeight: '600' }}>{m.quantity} {m.itemUnit}</td>
-                                                <td style={{ padding: '9px' }}>{Number(m.unitPrice).toFixed(2)}</td>
-                                                <td style={{ padding: '9px' }}>{Number(m.totalAmount).toFixed(2)}</td>
-                                                <td style={{ padding: '9px' }}>{SOURCE_LABELS[m.sourceType] || m.sourceType}</td>
-                                                <td style={{ padding: '9px' }}>{m.description || '-'}</td>
+                                                {visibleMovementColumns.map((column) => (
+                                                    <td key={column.key} style={{ padding: '9px', fontWeight: ['documentNo', 'quantity'].includes(column.key) ? '600' : 'normal' }}>
+                                                        {column.key === 'movementType' ? (
+                                                            <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', backgroundColor: isIn ? '#dcfce7' : '#fee2e2', color: isIn ? '#166534' : '#991b1b' }}>{column.cell(m)}</span>
+                                                        ) : column.cell(m)}
+                                                    </td>
+                                                ))}
                                             </tr>
                                         );
                                     })
@@ -496,51 +574,43 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
             ) : (
                 <>
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+                        <table style={{ width: `${totalBalanceWidth}px`, minWidth: `${totalBalanceWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+                            <colgroup>
+                                {visibleBalanceColumns.map((column) => <col key={column.key} style={{ width: `${balanceColumnWidths[column.key] ?? 120}px` }} />)}
+                            </colgroup>
                             <thead>
                                 <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
-                                    <SortableTh label="Depo" sortKey="warehouse" sortConfig={balSort} onSort={(k) => setBalSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Malzeme" sortKey="item" sortConfig={balSort} onSort={(k) => setBalSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Birim" sortKey="itemUnit" sortConfig={balSort} onSort={(k) => setBalSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Toplam Giriş" sortKey="totalIn" sortConfig={balSort} onSort={(k) => setBalSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Toplam Çıkış" sortKey="totalOut" sortConfig={balSort} onSort={(k) => setBalSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Mevcut Stok" sortKey="currentStock" sortConfig={balSort} onSort={(k) => setBalSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Kritik Sınır" sortKey="minimumStockLevel" sortConfig={balSort} onSort={(k) => setBalSort((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Durum" sortKey="status" sortConfig={balSort} onSort={(k) => setBalSort((p) => toggleSort(p, k))} />
+                                    {visibleBalanceColumns.map((column) => (
+                                        <SortableTh key={column.key} label={column.label} sortKey={column.key} sortConfig={balSort}
+                                            onSort={(key) => setBalSort((previous) => toggleSort(previous, key))}
+                                            onResizeStart={(event) => resizeColumn(event, column.key, balanceColumnWidths, setBalanceColumnWidths)}
+                                            onColumnDragStart={balanceLayout.setDraggedColumn} onColumnDrop={balanceLayout.moveColumn}
+                                            style={{ width: `${balanceColumnWidths[column.key] ?? 120}px` }} />
+                                    ))}
                                 </tr>
                                 <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #cbd5e1' }}>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="İçerir..." value={balFilters.warehouse} onChange={(e) => handleBalFilter('warehouse', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="İçerir..." value={balFilters.item} onChange={(e) => handleBalFilter('item', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="Birim..." value={balFilters.unit} onChange={(e) => handleBalFilter('unit', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}></th>
-                                    <th style={{ padding: '6px' }}></th>
-                                    <th style={{ padding: '6px' }}></th>
-                                    <th style={{ padding: '6px' }}></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="Kritik/Normal" value={balFilters.status} onChange={(e) => handleBalFilter('status', e.target.value)} /></th>
+                                    {visibleBalanceColumns.map((column) => (
+                                        <th key={column.key} style={{ padding: '6px' }}>
+                                            {column.filterKey ? <input style={filterInputStyle} placeholder={column.placeholder} value={balFilters[column.filterKey]} onChange={(event) => handleBalFilter(column.filterKey, event.target.value)} /> : null}
+                                        </th>
+                                    ))}
                                 </tr>
                             </thead>
                             <tbody>
                                 {balPaging.pagedRows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={8} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+                                        <td colSpan={Math.max(1, visibleBalanceColumns.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             Henüz stok bakiyesi oluşmadı. Önce bir stok giriş hareketi ekle.
                                         </td>
                                     </tr>
                                 ) : (
                                     balPaging.pagedRows.map((b) => (
                                         <tr key={`${b.warehouseId}-${b.itemId}`} style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: b.isBelowMinimum ? '#fffbeb' : '#ffffff' }}>
-                                            <td style={{ padding: '10px', fontWeight: '600' }}>{b.warehouseCode} - {b.warehouseName}</td>
-                                            <td style={{ padding: '10px' }}>{b.itemCode} - {b.itemName}</td>
-                                            <td style={{ padding: '10px' }}>{b.itemUnit}</td>
-                                            <td style={{ padding: '10px', color: '#166534' }}>+{b.totalIn}</td>
-                                            <td style={{ padding: '10px', color: '#991b1b' }}>-{b.totalOut}</td>
-                                            <td style={{ padding: '10px', fontWeight: '700', fontSize: '15px' }}>{b.currentStock}</td>
-                                            <td style={{ padding: '10px', color: '#64748b' }}>{b.minimumStockLevel}</td>
-                                            <td style={{ padding: '10px' }}>
-                                                <span style={{ padding: '3px 9px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', backgroundColor: b.isBelowMinimum ? '#fee2e2' : '#dcfce7', color: b.isBelowMinimum ? '#991b1b' : '#166534' }}>
-                                                    {b.isBelowMinimum ? '⚠ Kritik Stok' : 'Normal'}
-                                                </span>
-                                            </td>
+                                            {visibleBalanceColumns.map((column) => (
+                                                <td key={column.key} style={{ padding: '10px', fontWeight: ['warehouse', 'currentStock'].includes(column.key) ? '700' : 'normal', fontSize: column.key === 'currentStock' ? '15px' : undefined, color: column.key === 'totalIn' ? '#166534' : column.key === 'totalOut' ? '#991b1b' : column.key === 'minimumStockLevel' ? '#64748b' : undefined }}>
+                                                    {column.key === 'status' ? <span style={{ padding: '3px 9px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', backgroundColor: b.isBelowMinimum ? '#fee2e2' : '#dcfce7', color: b.isBelowMinimum ? '#991b1b' : '#166534' }}> {b.isBelowMinimum ? '⚠ ' : ''}{column.cell(b)}</span> : column.cell(b)}
+                                                </td>
+                                            ))}
                                         </tr>
                                     ))
                                 )}

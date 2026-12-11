@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
+import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
+import useTablePreferences from '../hooks/useTablePreferences';
+import useColumnLayout from '../hooks/useColumnLayout';
+import ExcelExportButton from '../components/ExcelExportButton';
 
 const TRANSFERS_URL = 'https://localhost:7027/api/itemmovements/transfers';
 const TRANSFER_POST_URL = 'https://localhost:7027/api/itemmovements/transfer';
@@ -56,6 +60,17 @@ const eventToCombo = (e) => {
 
 const normalizeCombo = (combo) => (combo || '').trim().toLowerCase();
 const todayStr = () => new Date().toISOString().slice(0, 10);
+const TRANSFER_COLUMNS = [
+    { key: 'documentNo', label: 'Transfer No', filterKey: 'documentNo', placeholder: 'İçerir...', cell: (t) => t.documentNo },
+    { key: 'movementDate', label: 'Tarih', filterKey: 'date', placeholder: 'YYYY-AA-GG', cell: (t) => String(t.movementDate || '').slice(0, 10) },
+    { key: 'fromWarehouse', label: 'Kaynak Depo (Çıkış)', filterKey: 'fromWarehouse', placeholder: 'İçerir...', cell: (t) => `⬆ ${t.fromWarehouseCode} - ${t.fromWarehouseName}` },
+    { key: 'toWarehouse', label: 'Hedef Depo (Giriş)', filterKey: 'toWarehouse', placeholder: 'İçerir...', cell: (t) => `⬇ ${t.toWarehouseCode} - ${t.toWarehouseName}` },
+    { key: 'item', label: 'Malzeme', filterKey: 'item', placeholder: 'İçerir...', cell: (t) => `${t.itemCode} - ${t.itemName}` },
+    { key: 'quantity', label: 'Miktar', filterKey: 'quantity', placeholder: 'Ara...', cell: (t) => `${t.quantity} ${t.itemUnit}` },
+    { key: 'sourceType', label: 'Kaynak', filterKey: 'source', placeholder: 'İçerir...', cell: (t) => SOURCE_LABELS[t.sourceType] || t.sourceType },
+    { key: 'description', label: 'Açıklama', filterKey: 'description', placeholder: 'İçerir...', cell: (t) => t.description || '-' },
+];
+const TRANSFER_COLUMN_KEYS = TRANSFER_COLUMNS.map((column) => column.key);
 
 function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditDocNo, onClearPendingEdit }) {
     const [transfers, setTransfers] = useState([]);
@@ -71,6 +86,11 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
     const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const transferLayout = useColumnLayout('warehouse-transfers', TRANSFER_COLUMN_KEYS);
+    const [columnWidths, setColumnWidths] = useTablePreferences('warehouse-transfers', {
+        documentNo: 140, movementDate: 120, fromWarehouse: 210, toWarehouse: 210,
+        item: 190, quantity: 120, sourceType: 160, description: 190,
+    });
 
     const [filters, setFilters] = useState({
         documentNo: '', date: '', fromWarehouse: '', toWarehouse: '',
@@ -332,11 +352,38 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
     };
 
     const selectedItemObj = items.find((i) => i.id === Number(formData.itemId));
+    const visibleTransferColumns = transferLayout.visibleColumns
+        .map((key) => TRANSFER_COLUMNS.find((column) => column.key === key))
+        .filter(Boolean);
+    const totalColumnWidth = visibleTransferColumns.reduce((sum, column) => sum + (columnWidths[column.key] ?? 140), 0);
+    const resizeColumn = (event, key) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const startX = event.clientX;
+        const startWidth = columnWidths[key] ?? 140;
+        const handleMove = (moveEvent) => setColumnWidths((current) => ({ ...current, [key]: Math.max(70, startWidth + moveEvent.clientX - startX) }));
+        const handleUp = () => {
+            window.removeEventListener('mousemove', handleMove);
+            window.removeEventListener('mouseup', handleUp);
+        };
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleUp);
+    };
 
     return (
         <div style={{ padding: '24px 32px', backgroundColor: '#ffffff', minHeight: 'calc(100vh - 58px)', textAlign: 'left' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '16px' }}>
-                <h2 style={{ margin: 0, fontSize: '20px' }}>Depo Transfer İşlemleri</h2>
+                <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    Depo Transfer İşlemleri
+                    <ExcelExportButton
+                        rows={sortedTransfers}
+                        columnWidths={columnWidths}
+                        fileName="Depo_Transferleri"
+                        sheetName="Transferler"
+                        columns={visibleTransferColumns.map((column) => ({ key: column.key, header: column.label, value: column.cell }))}
+                    />
+                    <ColumnVisibilityMenu columns={TRANSFER_COLUMNS} hiddenColumns={transferLayout.hiddenColumns} setHiddenColumns={transferLayout.setHiddenColumns} draggedColumn={transferLayout.draggedColumn} setDraggedColumn={transferLayout.setDraggedColumn} />
+                </h2>
                 <div style={{ fontSize: '13px', color: '#64748b' }}>
                     Filtrelenen: <strong>{totalCount}</strong> / Toplam: <strong>{transfers.length}</strong>
                     {hasActiveFilter && (
@@ -358,33 +405,32 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
             ) : (
                 <>
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+                        <table style={{ width: `${totalColumnWidth}px`, minWidth: `${totalColumnWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+                            <colgroup>
+                                {visibleTransferColumns.map((column) => <col key={column.key} style={{ width: `${columnWidths[column.key] ?? 140}px` }} />)}
+                            </colgroup>
                             <thead>
                                 <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
-                                    <SortableTh label="Transfer No" sortKey="documentNo" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Tarih" sortKey="movementDate" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Kaynak Depo (Çıkış)" sortKey="fromWarehouse" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Hedef Depo (Giriş)" sortKey="toWarehouse" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Malzeme" sortKey="item" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Miktar" sortKey="quantity" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Kaynak" sortKey="sourceType" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} />
-                                    <SortableTh label="Açıklama" sortKey="description" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} />
+                                    {visibleTransferColumns.map((column) => (
+                                        <SortableTh key={column.key} label={column.label} sortKey={column.key} sortConfig={sortConfig}
+                                            onSort={(key) => setSortConfig((previous) => toggleSort(previous, key))}
+                                            onResizeStart={(event) => resizeColumn(event, column.key)}
+                                            onColumnDragStart={transferLayout.setDraggedColumn} onColumnDrop={transferLayout.moveColumn}
+                                            style={{ width: `${columnWidths[column.key] ?? 140}px` }} />
+                                    ))}
                                 </tr>
                                 <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #cbd5e1' }}>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.documentNo} onChange={(e) => handleFilterChange('documentNo', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="YYYY-AA-GG" value={filters.date} onChange={(e) => handleFilterChange('date', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.fromWarehouse} onChange={(e) => handleFilterChange('fromWarehouse', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.toWarehouse} onChange={(e) => handleFilterChange('toWarehouse', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.item} onChange={(e) => handleFilterChange('item', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="Ara..." value={filters.quantity} onChange={(e) => handleFilterChange('quantity', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.source} onChange={(e) => handleFilterChange('source', e.target.value)} /></th>
-                                    <th style={{ padding: '6px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.description} onChange={(e) => handleFilterChange('description', e.target.value)} /></th>
+                                    {visibleTransferColumns.map((column) => (
+                                        <th key={column.key} style={{ padding: '6px' }}>
+                                            <input style={filterInputStyle} placeholder={column.placeholder} value={filters[column.filterKey]} onChange={(event) => handleFilterChange(column.filterKey, event.target.value)} />
+                                        </th>
+                                    ))}
                                 </tr>
                             </thead>
                             <tbody>
                                 {pagedRows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={8} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+                                        <td colSpan={Math.max(1, visibleTransferColumns.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             {transfers.length === 0
                                                 ? `Henüz depo transferi yok. Alttaki "Ekle" butonunu veya ${shortcutMap.NEW_RECORD} kısayolunu kullanabilirsin.`
                                                 : 'Arama kriterine uygun transfer bulunamadı.'}
@@ -401,14 +447,11 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
                                                 onContextMenu={(e) => handleRowContextMenu(e, t)}
                                                 style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: isSelected ? '#dbeafe' : '#ffffff', cursor: 'pointer', userSelect: 'none' }}
                                             >
-                                                <td style={{ padding: '10px', fontWeight: '600' }}>{t.documentNo}</td>
-                                                <td style={{ padding: '10px' }}>{String(t.movementDate || '').slice(0, 10)}</td>
-                                                <td style={{ padding: '10px', color: '#991b1b' }}>⬆ {t.fromWarehouseCode} - {t.fromWarehouseName}</td>
-                                                <td style={{ padding: '10px', color: '#166534' }}>⬇ {t.toWarehouseCode} - {t.toWarehouseName}</td>
-                                                <td style={{ padding: '10px' }}>{t.itemCode} - {t.itemName}</td>
-                                                <td style={{ padding: '10px', fontWeight: '600' }}>{t.quantity} {t.itemUnit}</td>
-                                                <td style={{ padding: '10px' }}>{SOURCE_LABELS[t.sourceType] || t.sourceType}</td>
-                                                <td style={{ padding: '10px' }}>{t.description || '-'}</td>
+                                                {visibleTransferColumns.map((column) => (
+                                                    <td key={column.key} style={{ padding: '10px', fontWeight: ['documentNo', 'quantity'].includes(column.key) ? '600' : 'normal', color: column.key === 'fromWarehouse' ? '#991b1b' : column.key === 'toWarehouse' ? '#166534' : undefined }}>
+                                                        {column.cell(t)}
+                                                    </td>
+                                                ))}
                                             </tr>
                                         );
                                     })

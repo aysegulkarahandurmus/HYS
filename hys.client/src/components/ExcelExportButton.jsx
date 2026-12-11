@@ -36,7 +36,7 @@ export default function ExcelExportButton({
     const exportExcel = () => {
         const worksheet = XLSX.utils.aoa_to_sheet(getData());
         worksheet['!cols'] = columns.map((column) => ({
-            wch: Math.max(8, Math.round(getColumnWidth(column) / 7)),
+            wpx: getColumnWidth(column),
         }));
         const workbook = XLSX.utils.book_new();
 

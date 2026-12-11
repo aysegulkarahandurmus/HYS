@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 import ExcelExportButton from '../components/ExcelExportButton';
+import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
 import useTablePreferences from '../hooks/useTablePreferences';
 
 const API_URL = 'https://localhost:7027/api/warehouses';
@@ -163,46 +164,30 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
     };
     const [draggedColumn, setDraggedColumn] = useState(null);
 
-    const moveColumn = (targetKey) => {
-        if (!draggedColumn) return;
-        if (draggedColumn === targetKey) {
-            setHiddenColumns((current) =>
-                current.filter((key) => key !== draggedColumn)
-            );
+    const moveColumn = (targetKey, sourceKey = draggedColumn, insertBefore = false) => {
+        if (!sourceKey || sourceKey === targetKey) {
+            setHiddenColumns((current) => current.filter((key) => key !== sourceKey));
             setDraggedColumn(null);
             return;
         }
         setColumnOrder((currentOrder) => {
-            const nextOrder = currentOrder.filter((key) => key !== draggedColumn);
+            const nextOrder = currentOrder.filter((key) => key !== sourceKey);
             const targetIndex = nextOrder.indexOf(targetKey);
-            nextOrder.splice(targetIndex + 1, 0, draggedColumn);
+            if (targetIndex < 0) return currentOrder;
+            nextOrder.splice(targetIndex + (insertBefore ? 0 : 1), 0, sourceKey);
             return nextOrder;
         });
 
         // Gizli bir sütun başlığa bırakıldıysa tekrar görünür yap.
         setHiddenColumns((current) =>
-            current.filter((key) => key !== draggedColumn)
+            current.filter((key) => key !== sourceKey)
         );
 
         setDraggedColumn(null);
     };
 
-    const hideDraggedColumn = (event) => {
-        event.preventDefault();
-
-        if (!draggedColumn || visibleColumnCount <= 1) return;
-
-        setHiddenColumns((current) =>
-            current.includes(draggedColumn)
-                ? current
-                : [...current, draggedColumn]
-        );
-
-        setDraggedColumn(null);
-    };
     const retryTimerRef = useRef(null);
     const formRef = useRef(null);
-    const columnsMenuRef = useRef(null);
     const selectedWarehouse = warehouses.find((w) => w.id === selectedId);
 
     const openAddModal = () => {
@@ -231,23 +216,6 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
         const closeMenu = () => setContextMenu(null);
         window.addEventListener('click', closeMenu);
         return () => window.removeEventListener('click', closeMenu);
-    }, []);
-    useEffect(() => {
-        const closeMenuOnOutsideClick = (event) => {
-            if (
-                columnsMenuRef.current &&
-                !columnsMenuRef.current.contains(event.target) &&
-                !event.target.closest('[data-column-header="true"]')
-            ) {
-                columnsMenuRef.current.open = false;
-            }
-        };
-
-        document.addEventListener('mousedown', closeMenuOnOutsideClick);
-
-        return () => {
-            document.removeEventListener('mousedown', closeMenuOnOutsideClick);
-        };
     }, []);
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -433,8 +401,8 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
         .filter(isColumnVisible)
         .map((key) => warehouseColumns.find((column) => column.key === key))
         .filter(Boolean);
-    const totalColumnWidth = columnKeys.reduce(
-        (total, key) => total + (columnWidths[key] ?? 100),
+    const totalColumnWidth = visibleOrderedColumns.reduce(
+        (total, column) => total + (columnWidths[column.key] ?? 100),
         0
     );
     return (
@@ -453,61 +421,13 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                             value: column.cell,
                         }))}
                     />
-                    <details ref={columnsMenuRef} style={{ position: 'relative' }}>
-                        <summary
-                            title="Gizli sütunları görmek ve geri eklemek için aç"
-                            style={{ cursor: 'pointer', listStyle: 'none' }}
-                        >
-                            ☷
-                        </summary>
-
-                        <div
-                            onDragOver={(event) => event.preventDefault()}
-                            onDrop={hideDraggedColumn}
-                            style={{
-                                position: 'absolute',
-                                top: '30px',
-                                left: 0,
-                                zIndex: 10,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'stretch',
-                                gap: '8px',
-                                width: '180px',
-                                maxHeight: '260px',
-                                overflowY: 'auto',
-                                padding: '10px',
-                                background: '#fff',
-                                border: '1px dashed #cbd5e1',
-                                borderRadius: '6px',
-                                boxShadow: '0 4px 12px #0002',
-                            }}
-                        >
-                            {hiddenColumns
-                                .map((key) => warehouseColumns.find((column) => column.key === key))
-                                .filter(Boolean)
-                                .sort((a, b) => a.label.localeCompare(b.label, 'tr'))
-                                .map((column) => (
-                                    <button
-                                        key={column.key}
-                                        type="button"
-                                        draggable
-                                        onDragStart={() => setDraggedColumn(column.key)}
-                                        title="Tabloya geri eklemek için başlığa sürükle"
-                                        style={{
-                                            padding: '5px 9px',
-                                            border: '1px solid #cbd5e1',
-                                            borderRadius: '5px',
-                                            background: '#f1f5f9',
-                                            cursor: 'grab',
-                                            width: '100%',
-                                        }}
-                                    >
-                                        {column.label}
-                                    </button>
-                                ))}
-                        </div>
-                    </details>
+                    <ColumnVisibilityMenu
+                        columns={warehouseColumns.map(({ key, label }) => ({ key, label }))}
+                        hiddenColumns={hiddenColumns}
+                        setHiddenColumns={setHiddenColumns}
+                        draggedColumn={draggedColumn}
+                        setDraggedColumn={setDraggedColumn}
+                    />
                 </h2>
                 <div style={{ fontSize: '13px', color: '#64748b' }}>
                     
