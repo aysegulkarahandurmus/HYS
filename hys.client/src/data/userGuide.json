@@ -1,0 +1,242 @@
+[
+  {
+    "id": "navigation",
+    "category": "Genel kullanım",
+    "title": "Ana menü, ekran seçimi ve üst çubuk",
+    "screenId": "home",
+    "keywords": ["menü", "☰", "ana ekran", "ekran", "navigasyon", "sayfa"],
+    "summary": "Sol üstteki ☰ düğmesi menüyü açar. Menüdeki başlıklara tıklayarak çalışma ekranlarına geçilir.",
+    "steps": [
+      "☰ düğmesine tıklayarak sol menüyü açın; grup başlıklarına tıklayarak alt menüleri genişletin veya daraltın.",
+      "Bir ekran adına tıklayarak o ekrana gidin. Henüz hazır olmayan ekranlar planlanan faz etiketiyle gösterilir.",
+      "Üst çubuktaki HYS ERP yazısı ana ekrana döner. Sağ taraftaki yol gösterimi bulunduğunuz menü konumunu gösterir."
+    ]
+  },
+  {
+    "id": "favorites",
+    "category": "Genel kullanım",
+    "title": "Sık Kullanılanlar",
+    "screenId": "favorites",
+    "keywords": ["favori", "favoriler", "sık kullanılan", "yıldız", "hızlı erişim"],
+    "summary": "Sık kullandığınız çalışma ekranlarını ana çubuktan veya menüden hızlıca açın.",
+    "steps": [
+      "Bir çalışma ekranı açıkken üst çubuktaki “Sık Kullanılanlara Ekle” düğmesiyle o ekranı listenize ekleyin.",
+      "⭐ Sık Kullanılanlar ekranında kayıtlı ekranları açabilir, sıralayabilir veya listeden kaldırabilirsiniz.",
+      "Bir favoriye özel klavye kısayolu atayarak ekrana daha hızlı geçebilirsiniz."
+    ]
+  },
+  {
+    "id": "warehouses",
+    "category": "Malzeme yönetimi",
+    "title": "Depo Tanımları / Depo Yönetimi",
+    "screenId": "warehouses",
+    "keywords": ["depo", "depo kodu", "konum", "kaynak", "aktif", "pasif", "depo ekle"],
+    "summary": "Stokların tutulacağı depoları tanımlayın ve depo kartlarını yönetin.",
+    "steps": [
+      "+ Yeni Depo Ekle ile depo kodu, adı, konum ve durum bilgilerini girin.",
+      "Bir satıra tıklayarak seçin; çift tıklama, Düzenle düğmesi veya sağ tık menüsüyle kaydı düzenleyin.",
+      "Kolon başlığındaki arama kutularını kullanarak depo kayıtlarını süzün. Kaynak bilgisi manuel, Excel/CSV veya dış sistemden gelen kaydı belirtir."
+    ]
+  },
+  {
+    "id": "items",
+    "category": "Malzeme yönetimi",
+    "title": "Malzeme Kartları",
+    "screenId": "items",
+    "keywords": ["malzeme", "stok kartı", "ürün", "birim", "kategori", "kritik sınır", "toplam stok"],
+    "summary": "Malzeme kodu, adı, birimi, kategorisi ve kritik stok sınırını tanımlayın; toplam stok ve depo dağılımını inceleyin.",
+    "steps": [
+      "+ Ekle ile yeni malzeme kartı oluşturun. Kod ve ad zorunludur.",
+      "Satıra bir kez tıklayarak depo bazlı stok dağılımını ve stok hareketlerini açın. Çift tıklama kaydı düzenler.",
+      "Toplam Stok kırmızı görünüyorsa mevcut miktar kritik stok sınırının altındadır.",
+      "Arama kutuları, sıralama, gruplama ve kolon ayarlarıyla listeyi ihtiyacınıza göre düzenleyin."
+    ]
+  },
+  {
+    "id": "movements",
+    "category": "Malzeme yönetimi",
+    "title": "Stok Hareketleri ve Canlı Stok Bakiyesi",
+    "screenId": "stock-movements",
+    "keywords": ["stok girişi", "stok çıkışı", "hareket fişi", "bakiye", "canlı stok", "miktar", "birim fiyat"],
+    "summary": "Giriş/çıkış hareketlerini kaydedin veya depo ve malzeme bazında güncel bakiyeleri inceleyin.",
+    "steps": [
+      "Hareket Fişleri görünümünde yeni giriş veya çıkış kaydı ekleyin; depo, malzeme, miktar ve tarih bilgilerini belirtin.",
+      "Canlı Stok Bakiyesi sekmesi depo-malzeme bazında girişleri, çıkışları, mevcut miktarı ve kritik durumu gösterir.",
+      "Satır menüsünden veya çift tıklayarak hareketi düzenleyebilirsiniz. Stok kuralları yetersiz miktarda çıkışı engeller.",
+      "Her görünümün kolon sırası, gizliliği, genişliği, gruplaması ve dışa aktarımı ayrı ayarlanır."
+    ]
+  },
+  {
+    "id": "transfers",
+    "category": "Malzeme yönetimi",
+    "title": "Depo Transfer",
+    "screenId": "warehouse-transfer",
+    "keywords": ["transfer", "depolar arası", "kaynak depo", "hedef depo", "stok taşıma"],
+    "summary": "Bir malzemeyi kaynak depodan hedef depoya tek transfer işlemiyle taşıyın.",
+    "steps": [
+      "+ Yeni Transfer ile kaynak depo, hedef depo, malzeme ve miktarı seçin.",
+      "Kaynak ve hedef depo aynı olamaz; işlem stok bakiyelerini birlikte günceller.",
+      "Transfer listesinde filtreleme, sıralama, gruplama ve dışa aktarma araçlarını kullanabilirsiniz."
+    ]
+  },
+  {
+    "id": "data-import",
+    "category": "Aktarım ve yapay zekâ",
+    "title": "Excel / Toplu Veri Aktarımı",
+    "screenId": "excel-import",
+    "keywords": ["excel", "xlsx", "csv", "içe aktar", "toplu aktarım", "şablon", "sütun eşleştirme"],
+    "summary": "Excel/CSV dosyalarını önizleyin, dosya sütunlarını HYS alanlarıyla eşleştirin ve toplu aktarımı başlatın.",
+    "steps": [
+      "Önce aktarım yapılacak HYS tablosunu seçin; gerekiyorsa örnek Excel şablonunu indirin.",
+      ".xlsx veya .csv dosyasını seçtikten sonra dosya sütunlarını karşılık gelen HYS alanlarıyla eşleştirin.",
+      "Önizlemede ilk satırları ve eşleşmeleri kontrol edin; ardından aktarımı başlatın.",
+      "Tamamlanan aktarımın raporu ekranda gösterilir. Büyük aktarım öncesi dosyanın sütunlarını ve veri biçimlerini kontrol edin."
+    ]
+  },
+  {
+    "id": "table-filter",
+    "category": "Tablo araçları",
+    "title": "Kolon bazlı arama ve filtreleme",
+    "keywords": ["filtre", "arama", "içerir", "kayıt bul", "filtreleri temizle"],
+    "summary": "Her kolonun altındaki kutuya metin veya değer yazarak tablo kayıtlarını daraltın.",
+    "steps": [
+      "Metin kolonlarında arama kutusu yazdığınız ifadeyi içerene göre eşleşme bulur.",
+      "Tarih, miktar ve durum kolonlarında ilgili alanın biçimine uygun değer girin.",
+      "Aktif filtre varken Filtreleri Temizle düğmesi tüm arama kutularını sıfırlar."
+    ]
+  },
+  {
+    "id": "table-sort",
+    "category": "Tablo araçları",
+    "title": "Tek ve çok kolonlu sıralama",
+    "keywords": ["sırala", "artan", "azalan", "çoklu sıralama", "shift", "ikincil sıralama", "öncelik"],
+    "summary": "Başlığa tıklayarak tek kolona; Shift+tıklayarak birden fazla kolona göre sıralayın.",
+    "steps": [
+      "Bir başlığa normal tıklama o kolonu ana sıralama ölçütü yapar; tekrar tıklamalar yönü değiştirir.",
+      "İkinci ölçüt eklemek için başka bir başlığa Shift+tıklayın. Örneğin önce Malzeme Adı, aynı adlarda Kod, aynı kodlarda Miktar.",
+      "Başlıklardaki sıra numaraları önceliği, oklar artan/azalan yönü gösterir.",
+      "Yeni bir başlığa Shift olmadan tıklamak çoklu sıralamayı tek sıralamaya döndürür."
+    ]
+  },
+  {
+    "id": "table-group",
+    "category": "Tablo araçları",
+    "title": "Sütunlara göre gruplama",
+    "keywords": ["grup", "gruplama", "grup başlığı", "alt grup", "sütun sürükle", "grubu kapat"],
+    "summary": "Sütun başlığını tablonun üstündeki Gruplama alanına bırakın. Birden fazla sütun hiyerarşik ana ve alt gruplar oluşturur.",
+    "steps": [
+      "Bir kolon başlığını Gruplama alanına sürükleyin; satırlar o kolonun değerlerine göre gruplanır.",
+      "İkinci ve sonraki kolonları da alana bırakın. Etiketlerdeki 1, 2, 3 sırası ana grup ve alt grup sırasıdır.",
+      "Etiketleri sürükleyerek grup önceliğini değiştirin. × düğmesi ilgili grubu kaldırır.",
+      "Grup başlığına tıklayarak o grubu açın veya kapatın. Gruplama açıkken tüm filtrelenmiş sonuçlar gösterilir ve sayfalama gizlenir."
+    ]
+  },
+  {
+    "id": "table-columns",
+    "category": "Tablo araçları",
+    "title": "Kolon genişliği, sırası ve görünürlüğü",
+    "keywords": ["sütun", "kolon", "genişlik", "gizle", "göster", "sürükle bırak", "kolon ayarı"],
+    "summary": "Kolon başlıklarını sürükleyerek sıralayın, sağ kenarlarından genişlik ayarlayın; ☷ menüsünden kolon gizleyin veya geri ekleyin.",
+    "steps": [
+      "Kolon başlığını sürükleyip başka bir başlığın soluna veya sağına bırakın.",
+      "Başlığın sağ kenarını sürükleyerek kolon genişliğini değiştirin.",
+      "☷ düğmesi gizli kolonları gösterir. Bir kolonu gizlemek için başlığını popup alanına sürükleyin.",
+      "Gizli kolon adına tıklayarak geri ekleyin veya tablo başlığına sürükleyin.",
+      "Kolon genişliği kullanıcı tercihine; sıralama ve görünürlük sayfa düzenine kaydedilir."
+    ]
+  },
+  {
+    "id": "table-export",
+    "category": "Tablo araçları",
+    "title": "Excel, Word ve PDF dışa aktarma",
+    "keywords": ["dışa aktar", "excel'e aktar", "word", "pdf", "çıktı", "yazdır", "kolon genişliği"],
+    "summary": "Dışa aktarma düğmesi geçerli kolon düzenini, görünürlüğünü ve genişlik ayarlarını kullanır.",
+    "steps": [
+      "Excel/Word/PDF düğmesindeki ilgili biçimi seçin.",
+      "Gizli kolonlar çıktıya eklenmez; görünen kolonlar ekrandaki sırayla aktarılır.",
+      "Excel kolon genişlikleri kullanıcı tarafından ayarlanmış tablo genişliklerinden alınır.",
+      "Arama filtreleri uygulanmışsa dışa aktarma filtreye uyan sıralı kayıtları içerir."
+    ]
+  },
+  {
+    "id": "table-pagination",
+    "category": "Tablo araçları",
+    "title": "Sayfalama ve sayfa boyutu",
+    "keywords": ["sayfa", "sayfalama", "10 kayıt", "100 kayıt", "sayfa boyutu", "ileri geri"],
+    "summary": "Tablo sayfaları arasında ilerleyin, sayfa boyutunu değiştirin veya belirli bir sayfaya gidin.",
+    "steps": [
+      "Varsayılan sayfa boyutu 10 kayıttır; üst sınır 100 kayıttır.",
+      "Önceki/Sonraki düğmeleriyle ilerleyin veya sayfa numarası girip Git'e basın.",
+      "Gruplama etkinleştirildiğinde tüm filtrelenmiş kayıtları birlikte incelemek için sayfalama geçici olarak gizlenir."
+    ]
+  },
+  {
+    "id": "shortcuts",
+    "category": "Sistem ayarları",
+    "title": "Kısayol Ayarları",
+    "screenId": "shortcuts",
+    "keywords": ["klavye", "kısayol", "ctrl+a", "ctrl+d", "ctrl+s", "escape", "tuş"],
+    "summary": "Yeni kayıt, düzenleme, kaydetme ve pencere kapatma gibi işlemlerin klavye kısayollarını düzenleyin.",
+    "steps": [
+      "Sistem → Tanımlar → Kısayol Ayarları'nı açın.",
+      "Değiştirmek istediğiniz kısayol düğmesine tıklayıp kullanmak istediğiniz tuş birleşimine basın.",
+      "Ayarları Kaydet ile kaydedin. Varsayılanlara Sıfırla önceki varsayılanları geri yükler."
+    ]
+  },
+  {
+    "id": "startup",
+    "category": "Sistem ayarları",
+    "title": "Açılış Sayfası Ayarı",
+    "screenId": "startup-setting",
+    "keywords": ["açılış", "başlangıç", "boş sayfa", "ana sayfa", "başlangıç ekranı"],
+    "summary": "Program açıldığında gösterilecek başlangıç ekranını seçin veya boş sayfayla başlayın.",
+    "steps": [
+      "Sistem → Tanımlar → Açılış Sayfası Ayarı'nı açın.",
+      "Boş Sayfa seçerseniz bir ekranı menüden açmanız gerekir; başka bir seçenek belirleyerek o ekranla başlayabilirsiniz.",
+      "Kaydet seçimi kullanıcı ayarı olarak saklar."
+    ]
+  },
+  {
+    "id": "assets-planned",
+    "category": "Planlanan ekranlar",
+    "title": "Demirbaş ve Zimmet Yönetimi",
+    "screenId": "asset-cards",
+    "phase": "Faz 3",
+    "keywords": ["demirbaş", "zimmet", "varlık", "envanter", "personel"],
+    "summary": "Demirbaş kartları ve personele zimmet işlemleri yol haritasında Faz 3 için planlanmıştır.",
+    "steps": ["Menüdeki Faz 3 etiketi ekranın henüz kullanıma açılmadığını gösterir."]
+  },
+  {
+    "id": "sales-planned",
+    "category": "Planlanan ekranlar",
+    "title": "Satış ve Hakediş Yönetimi",
+    "screenId": "progress-billing",
+    "phase": "Faz 4",
+    "keywords": ["satış", "hakediş", "sözleşme", "birim fiyat"],
+    "summary": "Satış/hakediş işlemleri ve sözleşme-birim fiyat tanımları Faz 4 için planlanmıştır.",
+    "steps": ["İlgili menü ekranları tamamlandığında kılavuzun bu bölümü ayrıntılandırılacaktır."]
+  },
+  {
+    "id": "integration-planned",
+    "category": "Planlanan ekranlar",
+    "title": "ERP ve API Bağlantı Tanımları",
+    "screenId": "integration-params",
+    "phase": "Faz 2B",
+    "keywords": ["dış erp", "api", "veritabanı", "entegrasyon", "bağlantı", "veri çekme"],
+    "summary": "Dış ERP veritabanı ve API bağlantılarıyla veri çekme motoru Faz 2B kapsamında planlanmıştır.",
+    "steps": ["Bu ekran şu anda planlama aşamasındadır; bağlantı bilgileri henüz girilemez."]
+  },
+  {
+    "id": "ai-planned",
+    "category": "Planlanan ekranlar",
+    "title": "Yapay Zekâ Asistanı",
+    "screenId": "ai-assistant",
+    "phase": "Faz 5",
+    "keywords": ["yapay zeka", "ai", "soru cevap", "tahmin", "stok tahmini", "kılavuz kaynağı"],
+    "summary": "AI asistanı ve tahminleme Faz 5 için planlanmıştır. Bu kılavuzun yapılandırılmış JSON içeriği ileride bilgi kaynağı olarak kullanılabilir.",
+    "steps": [
+      "Kullanıcı arayüzündeki arama bu JSON içindeki başlık, özet, adımlar ve anahtar kelimeleri tarar.",
+      "İleride aynı içerik, uygulama içi sorulara yanıt vermesi için bir bilgi getirme (RAG) kaynağına aktarılabilir."
+    ]
+  }
+]

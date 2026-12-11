@@ -5,6 +5,7 @@ import ItemMovementsPage from './pages/ItemMovementsPage';
 import WarehouseTransfersPage from './pages/WarehouseTransfersPage';
 import FavoritesPage from './pages/FavoritesPage';
 import DataImportPage from './pages/DataImportPage';
+import UserGuidePage from './pages/UserGuidePage';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
@@ -43,6 +44,12 @@ const eventToCombo = (e) => {
 };
 
 const MENU_TREE = [
+    {
+        key: 'help',
+        label: 'Kullanım Kılavuzu',
+        icon: '❔',
+        directScreenId: 'help',
+    },
     {
         key: 'favoriler',
         label: 'Sık Kullanılanlar',
@@ -361,11 +368,26 @@ function App() {
         setActivePage(screen.id);
     };
 
+    const handleGuideNavigate = (screenId) => {
+        setIsMenuOpen(false);
+        if (screenId === 'shortcuts') {
+            openShortcutModal();
+            return;
+        }
+        if (screenId === 'startup-setting') {
+            openStartupModal();
+            return;
+        }
+        setActivePage(screenId);
+    };
+
     let breadcrumb = [];
     let activeScreenObj = null;
 
     if (activePage === 'home') {
         breadcrumb = ['Ana Ekran'];
+    } else if (activePage === 'help') {
+        breadcrumb = ['Yardım', 'Kullanım Kılavuzu'];
     } else if (activePage === 'favorites') {
         breadcrumb = ['Sık Kullanılanlar'];
     } else {
@@ -479,10 +501,21 @@ function App() {
                     )}
                 </div>
 
-                <div style={{ fontSize: '13px', color: '#94a3b8' }}>
-                    {breadcrumb.slice(0, -1).join(' › ')}
-                    {breadcrumb.length > 1 ? ' › ' : ''}
-                    <strong style={{ color: '#ffffff' }}>{breadcrumb[breadcrumb.length - 1] || ''}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: 'auto' }}>
+                    <div style={{ fontSize: '13px', color: '#94a3b8', textAlign: 'right' }}>
+                        {breadcrumb.slice(0, -1).join(' › ')}
+                        {breadcrumb.length > 1 ? ' › ' : ''}
+                        <strong style={{ color: '#ffffff' }}>{breadcrumb[breadcrumb.length - 1] || ''}</strong>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => { setIsMenuOpen(false); setActivePage('help'); }}
+                        title="Kullanım Kılavuzu"
+                        aria-label="Kullanım Kılavuzu"
+                        style={{ display: 'grid', placeItems: 'center', width: '36px', height: '36px', padding: 0, borderRadius: '6px', border: '1px solid #334155', backgroundColor: activePage === 'help' ? '#2563eb' : '#1e293b', color: '#e2e8f0', fontSize: '18px', cursor: 'pointer' }}
+                    >
+                        ❔
+                    </button>
                 </div>
             </header>
 
@@ -745,6 +778,8 @@ function App() {
                     />
                 )}
 
+                {activePage === 'help' && <UserGuidePage onNavigate={handleGuideNavigate} />}
+
                 {activePage === 'warehouses' && (
                     <WarehousesPage shortcutMap={shortcutMap} isShortcutModalOpen={modalBusy} />
                 )}
@@ -775,7 +810,7 @@ function App() {
                     shortcutMap={shortcutMap}
                     isShortcutModalOpen={modalBusy} /> }
                 {activePage &&
-                    !['home', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import'].includes(activePage) && (
+                    !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import'].includes(activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>
