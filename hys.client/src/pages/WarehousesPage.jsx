@@ -3,6 +3,9 @@ import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 import ExcelExportButton from '../components/ExcelExportButton';
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
+import ColumnGroupingBar from '../components/ColumnGroupingBar';
+import GroupedTableRows from '../components/GroupedTableRows';
+import useTableGrouping from '../hooks/useTableGrouping';
 import useTablePreferences from '../hooks/useTablePreferences';
 
 const API_URL = 'https://localhost:7027/api/warehouses';
@@ -385,6 +388,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
         'externalReferenceId',
         'isActive',
     ];
+    const warehouseGrouping = useTableGrouping('warehouses', columnKeys);
     const isColumnVisible = (key) => !hiddenColumns.includes(key);
     const visibleColumnCount = columnKeys.filter(isColumnVisible).length;
     const warehouseColumns = [
@@ -401,6 +405,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
         .filter(isColumnVisible)
         .map((key) => warehouseColumns.find((column) => column.key === key))
         .filter(Boolean);
+    const tableRows = warehouseGrouping.groupKeys.length > 0 ? sortedWarehouses : pagedRows;
     const totalColumnWidth = visibleOrderedColumns.reduce(
         (total, column) => total + (columnWidths[column.key] ?? 100),
         0
@@ -453,6 +458,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                 <p style={{ color: '#475569' }}>Depolar yükleniyor...</p>
             ) : (
                 <>
+                    <ColumnGroupingBar columns={warehouseColumns} groupKeys={warehouseGrouping.groupKeys} setGroupKeys={warehouseGrouping.setGroupKeys} />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
 
                             <table
@@ -481,7 +487,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                                                 label={column.label}
                                                 sortKey={column.key}
                                                 sortConfig={sortConfig}
-                                                onSort={(key) => setSortConfig((previous) => toggleSort(previous, key))}
+                                                onSort={(key, event) => setSortConfig((previous) => toggleSort(previous, key, event.shiftKey))}
                                                 onResizeStart={(event) => resizeColumn(event, column.key)}
                                                 onColumnDragStart={setDraggedColumn}
                                                 onColumnDrop={moveColumn}
@@ -506,7 +512,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                                     </tr>
                                 </thead>
                             <tbody>
-                                {pagedRows.length === 0 ? (
+                                {tableRows.length === 0 ? (
                                     <tr>
                                             <td colSpan={Math.max(1, visibleColumnCount)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             {warehouses.length === 0
@@ -515,7 +521,13 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                                         </td>
                                     </tr>
                                 ) : (
-                                    pagedRows.map((w) => {
+                                    <GroupedTableRows
+                                        rows={tableRows}
+                                        groupKeys={warehouseGrouping.groupKeys}
+                                        columns={warehouseColumns}
+                                        getGroupValue={(row, key) => warehouseColumns.find((column) => column.key === key)?.cell(row)}
+                                        colSpan={visibleColumnCount}
+                                        renderRow={(w) => {
                                         const isSelected = w.id === selectedId;
                                         return (
                                             <tr
@@ -561,20 +573,21 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                                                 ))}
                                             </tr>
                                         );
-                                    })
+                                    }}
+                                    />
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    <PaginationBar
+                    {warehouseGrouping.groupKeys.length === 0 && <PaginationBar
                         page={safePage}
                         totalPages={totalPages}
                         totalCount={totalCount}
                         pageSize={safeSize}
                         onPageChange={setPage}
                         onPageSizeChange={setPageSize}
-                    />
+                    />}
                 </>
             )}
 

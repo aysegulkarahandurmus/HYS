@@ -2,7 +2,10 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 import ExcelExportButton from '../components/ExcelExportButton';
+import ColumnGroupingBar from '../components/ColumnGroupingBar';
+import GroupedTableRows from '../components/GroupedTableRows';
 import useTablePreferences from '../hooks/useTablePreferences';
+import useTableGrouping from '../hooks/useTableGrouping';
 const API_URL = 'https://localhost:7027/api/items';
 const MOVEMENTS_BY_ITEM_URL = 'https://localhost:7027/api/itemmovements/by-item';
 
@@ -99,6 +102,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         'externalReferenceId',
         'isActive',
     ];
+    const itemGrouping = useTableGrouping('items', itemColumnKeys);
     const [columnOrder, setColumnOrder] = useState(() => {
         try {
             const saved = JSON.parse(
@@ -528,6 +532,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
     const visibleItemColumnKeys = columnOrder.filter(
         (key) => !hiddenColumns.includes(key)
     );
+    const tableRows = itemGrouping.groupKeys.length > 0 ? sortedItems : pagedRows;
 
     const totalColumnWidth = visibleItemColumnKeys.reduce(
         (total, key) => total + (columnWidths[key] ?? 100),
@@ -704,6 +709,11 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                 <p style={{ color: '#475569' }}>Malzemeler yükleniyor...</p>
             ) : (
                 <>
+                    <ColumnGroupingBar
+                        columns={itemColumnKeys.map((key) => ({ key, label: itemColumnLabels[key] }))}
+                        groupKeys={itemGrouping.groupKeys}
+                        setGroupKeys={itemGrouping.setGroupKeys}
+                    />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                             <table
                                 style={{
@@ -733,8 +743,8 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                                 label={itemColumnLabels[key]}
                                                 sortKey={key}
                                                 sortConfig={sortConfig}
-                                                onSort={(sortKey) =>
-                                                    setSortConfig((previous) => toggleSort(previous, sortKey))
+                                                onSort={(sortKey, event) =>
+                                                    setSortConfig((previous) => toggleSort(previous, sortKey, event.shiftKey))
                                                 }
                                                 onResizeStart={(event) => resizeColumn(event, key)}
                                                 onColumnDragStart={setDraggedColumn}
@@ -763,7 +773,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                     </tr>
                             </thead>
                             <tbody>
-                                {pagedRows.length === 0 ? (
+                                {tableRows.length === 0 ? (
                                     <tr>
                                             <td colSpan={Math.max(1, visibleItemColumnKeys.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             {items.length === 0
@@ -772,7 +782,19 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                         </td>
                                     </tr>
                                 ) : (
-                                    pagedRows.map((item) => {
+                                    <GroupedTableRows
+                                        rows={tableRows}
+                                        groupKeys={itemGrouping.groupKeys}
+                                        columns={itemColumnKeys.map((key) => ({ key, label: itemColumnLabels[key] }))}
+                                        getGroupValue={(row, key) => {
+                                            if (key === 'totalStock') return `${row.totalStock ?? 0} ${row.unit}`;
+                                            if (key === 'sourceType') return SOURCE_LABELS[row.sourceType] || row.sourceType;
+                                            if (key === 'externalReferenceId') return row.externalReferenceId || '-';
+                                            if (key === 'isActive') return row.isActive ? 'Aktif' : 'Pasif';
+                                            return row[key];
+                                        }}
+                                        colSpan={visibleItemColumnKeys.length}
+                                        renderRow={(item) => {
                                         const isSelected = item.id === selectedId;
                                         const total = item.totalStock ?? 0;
                                         const isLow = total <= (item.minimumStockLevel ?? 0) && (item.minimumStockLevel ?? 0) > 0;
@@ -902,14 +924,14 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                                                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                                                                         <thead>
                                                                             <tr style={{ backgroundColor: '#e0f2fe', borderBottom: '1px solid #bae6fd', color: '#0c4a6e' }}>
-                                                                                <SortableTh label="Fiş No" sortKey="documentNo" sortConfig={detailSortConfig} onSort={(k) => setDetailSortConfig((p) => toggleSort(p, k))} style={{ padding: '8px' }} />
-                                                                                <SortableTh label="Tarih" sortKey="movementDate" sortConfig={detailSortConfig} onSort={(k) => setDetailSortConfig((p) => toggleSort(p, k))} style={{ padding: '8px' }} />
-                                                                                <SortableTh label="Tür" sortKey="movementType" sortConfig={detailSortConfig} onSort={(k) => setDetailSortConfig((p) => toggleSort(p, k))} style={{ padding: '8px' }} />
-                                                                                <SortableTh label="Depo" sortKey="warehouse" sortConfig={detailSortConfig} onSort={(k) => setDetailSortConfig((p) => toggleSort(p, k))} style={{ padding: '8px' }} />
-                                                                                <SortableTh label="Miktar" sortKey="quantity" sortConfig={detailSortConfig} onSort={(k) => setDetailSortConfig((p) => toggleSort(p, k))} style={{ padding: '8px' }} />
-                                                                                <SortableTh label="Birim Fiyat" sortKey="unitPrice" sortConfig={detailSortConfig} onSort={(k) => setDetailSortConfig((p) => toggleSort(p, k))} style={{ padding: '8px' }} />
-                                                                                <SortableTh label="Tutar" sortKey="totalAmount" sortConfig={detailSortConfig} onSort={(k) => setDetailSortConfig((p) => toggleSort(p, k))} style={{ padding: '8px' }} />
-                                                                                <SortableTh label="Açıklama" sortKey="description" sortConfig={detailSortConfig} onSort={(k) => setDetailSortConfig((p) => toggleSort(p, k))} style={{ padding: '8px' }} />
+                                                                                <SortableTh label="Fiş No" sortKey="documentNo" sortConfig={detailSortConfig} onSort={(k, event) => setDetailSortConfig((p) => toggleSort(p, k, event.shiftKey))} style={{ padding: '8px' }} />
+                                                                                <SortableTh label="Tarih" sortKey="movementDate" sortConfig={detailSortConfig} onSort={(k, event) => setDetailSortConfig((p) => toggleSort(p, k, event.shiftKey))} style={{ padding: '8px' }} />
+                                                                                <SortableTh label="Tür" sortKey="movementType" sortConfig={detailSortConfig} onSort={(k, event) => setDetailSortConfig((p) => toggleSort(p, k, event.shiftKey))} style={{ padding: '8px' }} />
+                                                                                <SortableTh label="Depo" sortKey="warehouse" sortConfig={detailSortConfig} onSort={(k, event) => setDetailSortConfig((p) => toggleSort(p, k, event.shiftKey))} style={{ padding: '8px' }} />
+                                                                                <SortableTh label="Miktar" sortKey="quantity" sortConfig={detailSortConfig} onSort={(k, event) => setDetailSortConfig((p) => toggleSort(p, k, event.shiftKey))} style={{ padding: '8px' }} />
+                                                                                <SortableTh label="Birim Fiyat" sortKey="unitPrice" sortConfig={detailSortConfig} onSort={(k, event) => setDetailSortConfig((p) => toggleSort(p, k, event.shiftKey))} style={{ padding: '8px' }} />
+                                                                                <SortableTh label="Tutar" sortKey="totalAmount" sortConfig={detailSortConfig} onSort={(k, event) => setDetailSortConfig((p) => toggleSort(p, k, event.shiftKey))} style={{ padding: '8px' }} />
+                                                                                <SortableTh label="Açıklama" sortKey="description" sortConfig={detailSortConfig} onSort={(k, event) => setDetailSortConfig((p) => toggleSort(p, k, event.shiftKey))} style={{ padding: '8px' }} />
                                                                             </tr>
                                                                         </thead>
                                                                         <tbody>
@@ -965,20 +987,21 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                                 )}
                                             </Fragment>
                                         );
-                                    })
+                                    }}
+                                    />
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    <PaginationBar
+                    {itemGrouping.groupKeys.length === 0 && <PaginationBar
                         page={safePage}
                         totalPages={totalPages}
                         totalCount={totalCount}
                         pageSize={safeSize}
                         onPageChange={setPage}
                         onPageSizeChange={setPageSize}
-                    />
+                    />}
                 </>
             )}
 

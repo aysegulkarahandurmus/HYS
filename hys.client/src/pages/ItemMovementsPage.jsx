@@ -5,6 +5,9 @@ import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
 import useTablePreferences from '../hooks/useTablePreferences';
 import useColumnLayout from '../hooks/useColumnLayout';
 import ExcelExportButton from '../components/ExcelExportButton';
+import ColumnGroupingBar from '../components/ColumnGroupingBar';
+import GroupedTableRows from '../components/GroupedTableRows';
+import useTableGrouping from '../hooks/useTableGrouping';
 
 const MOVEMENTS_URL = 'https://localhost:7027/api/itemmovements';
 const BALANCES_URL = 'https://localhost:7027/api/itemmovements/balances';
@@ -104,6 +107,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
     const [movPage, setMovPage] = useState(1);
     const [movPageSize, setMovPageSize] = useState(10);
     const movementLayout = useColumnLayout('item-movements', MOVEMENT_COLUMN_KEYS);
+    const movementGrouping = useTableGrouping('item-movements', MOVEMENT_COLUMN_KEYS);
     const [movementColumnWidths, setMovementColumnWidths] = useTablePreferences('item-movements', {
         id: 65, documentNo: 130, movementDate: 115, movementType: 110, warehouse: 190,
         item: 190, quantity: 110, unitPrice: 115, totalAmount: 110, sourceType: 150, description: 190,
@@ -113,6 +117,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
     const [balPage, setBalPage] = useState(1);
     const [balPageSize, setBalPageSize] = useState(10);
     const balanceLayout = useColumnLayout('stock-balances', BALANCE_COLUMN_KEYS);
+    const balanceGrouping = useTableGrouping('stock-balances', BALANCE_COLUMN_KEYS);
     const [balanceColumnWidths, setBalanceColumnWidths] = useTablePreferences('stock-balances', {
         warehouse: 190, item: 190, itemUnit: 90, totalIn: 120, totalOut: 120,
         currentStock: 130, minimumStockLevel: 120, status: 130,
@@ -413,6 +418,8 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
     const visibleBalanceColumns = balanceLayout.visibleColumns
         .map((key) => BALANCE_COLUMNS.find((column) => column.key === key))
         .filter(Boolean);
+    const movementTableRows = movementGrouping.groupKeys.length > 0 ? sortedMovements : movPaging.pagedRows;
+    const balanceTableRows = balanceGrouping.groupKeys.length > 0 ? sortedBalances : balPaging.pagedRows;
     const totalMovementWidth = visibleMovementColumns.reduce((sum, column) => sum + (movementColumnWidths[column.key] ?? 120), 0);
     const totalBalanceWidth = visibleBalanceColumns.reduce((sum, column) => sum + (balanceColumnWidths[column.key] ?? 120), 0);
     const activeExportColumns = viewMode === 'movements' ? visibleMovementColumns : visibleBalanceColumns;
@@ -503,6 +510,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                 <p style={{ color: '#475569' }}>Stok verileri yükleniyor...</p>
             ) : viewMode === 'movements' ? (
                 <>
+                    <ColumnGroupingBar columns={MOVEMENT_COLUMNS} groupKeys={movementGrouping.groupKeys} setGroupKeys={movementGrouping.setGroupKeys} />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                         <table style={{ width: `${totalMovementWidth}px`, minWidth: `${totalMovementWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                             <colgroup>
@@ -512,7 +520,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                                 <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
                                     {visibleMovementColumns.map((column) => (
                                         <SortableTh key={column.key} label={column.label} sortKey={column.key} sortConfig={movSort}
-                                            onSort={(key) => setMovSort((previous) => toggleSort(previous, key))}
+                                            onSort={(key, event) => setMovSort((previous) => toggleSort(previous, key, event.shiftKey))}
                                             onResizeStart={(event) => resizeColumn(event, column.key, movementColumnWidths, setMovementColumnWidths)}
                                             onColumnDragStart={movementLayout.setDraggedColumn} onColumnDrop={movementLayout.moveColumn}
                                             style={{ width: `${movementColumnWidths[column.key] ?? 120}px` }} />
@@ -527,7 +535,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                                 </tr>
                             </thead>
                             <tbody>
-                                {movPaging.pagedRows.length === 0 ? (
+                                {movementTableRows.length === 0 ? (
                                     <tr>
                                         <td colSpan={Math.max(1, visibleMovementColumns.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             {movements.length === 0
@@ -536,7 +544,13 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                                         </td>
                                     </tr>
                                 ) : (
-                                    movPaging.pagedRows.map((m) => {
+                                    <GroupedTableRows
+                                        rows={movementTableRows}
+                                        groupKeys={movementGrouping.groupKeys}
+                                        columns={MOVEMENT_COLUMNS}
+                                        getGroupValue={(row, key) => MOVEMENT_COLUMNS.find((column) => column.key === key)?.cell(row)}
+                                        colSpan={visibleMovementColumns.length}
+                                        renderRow={(m) => {
                                         const isSelected = m.id === selectedId;
                                         const isIn = m.movementType === 1;
                                         return (
@@ -556,23 +570,25 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                                                 ))}
                                             </tr>
                                         );
-                                    })
+                                    }}
+                                    />
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    <PaginationBar
+                    {movementGrouping.groupKeys.length === 0 && <PaginationBar
                         page={movPaging.safePage}
                         totalPages={movPaging.totalPages}
                         totalCount={movPaging.totalCount}
                         pageSize={movPaging.safeSize}
                         onPageChange={setMovPage}
                         onPageSizeChange={setMovPageSize}
-                    />
+                    />}
                 </>
             ) : (
                 <>
+                    <ColumnGroupingBar columns={BALANCE_COLUMNS} groupKeys={balanceGrouping.groupKeys} setGroupKeys={balanceGrouping.setGroupKeys} />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                         <table style={{ width: `${totalBalanceWidth}px`, minWidth: `${totalBalanceWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
                             <colgroup>
@@ -582,7 +598,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                                 <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
                                     {visibleBalanceColumns.map((column) => (
                                         <SortableTh key={column.key} label={column.label} sortKey={column.key} sortConfig={balSort}
-                                            onSort={(key) => setBalSort((previous) => toggleSort(previous, key))}
+                                            onSort={(key, event) => setBalSort((previous) => toggleSort(previous, key, event.shiftKey))}
                                             onResizeStart={(event) => resizeColumn(event, column.key, balanceColumnWidths, setBalanceColumnWidths)}
                                             onColumnDragStart={balanceLayout.setDraggedColumn} onColumnDrop={balanceLayout.moveColumn}
                                             style={{ width: `${balanceColumnWidths[column.key] ?? 120}px` }} />
@@ -597,14 +613,20 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                                 </tr>
                             </thead>
                             <tbody>
-                                {balPaging.pagedRows.length === 0 ? (
+                                {balanceTableRows.length === 0 ? (
                                     <tr>
                                         <td colSpan={Math.max(1, visibleBalanceColumns.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             Henüz stok bakiyesi oluşmadı. Önce bir stok giriş hareketi ekle.
                                         </td>
                                     </tr>
                                 ) : (
-                                    balPaging.pagedRows.map((b) => (
+                                    <GroupedTableRows
+                                        rows={balanceTableRows}
+                                        groupKeys={balanceGrouping.groupKeys}
+                                        columns={BALANCE_COLUMNS}
+                                        getGroupValue={(row, key) => BALANCE_COLUMNS.find((column) => column.key === key)?.cell(row)}
+                                        colSpan={visibleBalanceColumns.length}
+                                        renderRow={(b) => (
                                         <tr key={`${b.warehouseId}-${b.itemId}`} style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: b.isBelowMinimum ? '#fffbeb' : '#ffffff' }}>
                                             {visibleBalanceColumns.map((column) => (
                                                 <td key={column.key} style={{ padding: '10px', fontWeight: ['warehouse', 'currentStock'].includes(column.key) ? '700' : 'normal', fontSize: column.key === 'currentStock' ? '15px' : undefined, color: column.key === 'totalIn' ? '#166534' : column.key === 'totalOut' ? '#991b1b' : column.key === 'minimumStockLevel' ? '#64748b' : undefined }}>
@@ -612,20 +634,21 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                                                 </td>
                                             ))}
                                         </tr>
-                                    ))
+                                    )}
+                                    />
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    <PaginationBar
+                    {balanceGrouping.groupKeys.length === 0 && <PaginationBar
                         page={balPaging.safePage}
                         totalPages={balPaging.totalPages}
                         totalCount={balPaging.totalCount}
                         pageSize={balPaging.safeSize}
                         onPageChange={setBalPage}
                         onPageSizeChange={setBalPageSize}
-                    />
+                    />}
                 </>
             )}
 

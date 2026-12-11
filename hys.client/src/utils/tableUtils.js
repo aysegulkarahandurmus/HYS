@@ -1,31 +1,54 @@
-export const toggleSort = (prev, key) => {
-    if (prev.key !== key) return { key, direction: 'asc' };
-    if (prev.direction === 'asc') return { key, direction: 'desc' };
-    return { key: null, direction: 'asc' };
+export const toggleSort = (previous, key, addSecondary = false) => {
+    const current = Array.isArray(previous)
+        ? previous
+        : previous?.key ? [previous] : [];
+
+    if (!addSecondary) {
+        const primary = current[0];
+        if (primary?.key === key) {
+            if (primary.direction === 'asc') return { key, direction: 'desc' };
+            return { key: null, direction: 'asc' };
+        }
+        return { key, direction: 'asc' };
+    }
+
+    const index = current.findIndex((entry) => entry.key === key);
+    if (index < 0) return [...current, { key, direction: 'asc' }];
+    if (current[index].direction === 'asc') {
+        return current.map((entry, entryIndex) => entryIndex === index ? { ...entry, direction: 'desc' } : entry);
+    }
+    return current.filter((entry) => entry.key !== key);
 };
 
 // Satırları seçili sütuna göre sırala (Sayı, Tarih, Boolean ve Türkçe metin uyumlu)
 export const sortRows = (rows, sortConfig, valueGetter) => {
-    if (!sortConfig?.key) return rows;
+    const sortEntries = Array.isArray(sortConfig)
+        ? sortConfig
+        : sortConfig?.key ? [sortConfig] : [];
+    if (sortEntries.length === 0) return rows;
 
-    const dir = sortConfig.direction === 'asc' ? 1 : -1;
     return [...rows].sort((a, b) => {
-        const aVal = valueGetter ? valueGetter(a, sortConfig.key) : a[sortConfig.key];
-        const bVal = valueGetter ? valueGetter(b, sortConfig.key) : b[sortConfig.key];
+        for (const entry of sortEntries) {
+            const dir = entry.direction === 'asc' ? 1 : -1;
+            const aVal = valueGetter ? valueGetter(a, entry.key) : a[entry.key];
+            const bVal = valueGetter ? valueGetter(b, entry.key) : b[entry.key];
 
-        if (aVal == null && bVal == null) return 0;
-        if (aVal == null) return 1;
-        if (bVal == null) return -1;
+            if (aVal == null && bVal == null) continue;
+            if (aVal == null) return 1;
+            if (bVal == null) return -1;
 
-        if (typeof aVal === 'number' && typeof bVal === 'number') {
-            return (aVal - bVal) * dir;
+            let comparison = 0;
+            if (typeof aVal === 'number' && typeof bVal === 'number') {
+                comparison = aVal - bVal;
+            } else if (typeof aVal === 'boolean' && typeof bVal === 'boolean') {
+                comparison = aVal === bVal ? 0 : aVal ? -1 : 1;
+            } else {
+                comparison = String(aVal).localeCompare(String(bVal), 'tr-TR', { numeric: true, sensitivity: 'base' });
+            }
+
+            if (comparison !== 0) return comparison * dir;
         }
-
-        if (typeof aVal === 'boolean' && typeof bVal === 'boolean') {
-            return (aVal === bVal ? 0 : aVal ? -1 : 1) * dir;
-        }
-
-        return String(aVal).localeCompare(String(bVal), 'tr-TR', { numeric: true, sensitivity: 'base' }) * dir;
+        return 0;
     });
 };
 

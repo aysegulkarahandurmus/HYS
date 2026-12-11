@@ -5,13 +5,17 @@
 
 // Tıklanabilir Sıralanabilir Sütun Başlığı
 export function SortableTh({ label, sortKey, sortConfig, onSort, onResizeStart, onColumnDragStart, onColumnDrop, style = {} }) {
-    const isActive = sortConfig?.key === sortKey;
-    const arrow = !isActive ? '⇅' : sortConfig.direction === 'asc' ? '▲' : '▼';
+    const sortEntries = Array.isArray(sortConfig)
+        ? sortConfig
+        : sortConfig?.key ? [sortConfig] : [];
+    const sortIndex = sortEntries.findIndex((entry) => entry.key === sortKey);
+    const isActive = sortIndex >= 0;
+    const arrow = !isActive ? '⇅' : sortEntries[sortIndex].direction === 'asc' ? '▲' : '▼';
 
     return (
         <th
             data-column-header="true"
-            onClick={() => onSort(sortKey)}
+            onClick={(event) => onSort(sortKey, event)}
             onDragOver={(event) => {
                 if (onColumnDrop) event.preventDefault();
             }}
@@ -24,7 +28,7 @@ export function SortableTh({ label, sortKey, sortConfig, onSort, onResizeStart, 
                 const insertBefore = event.clientX < bounds.left + bounds.width / 2;
                 onColumnDrop(sortKey, sourceKey || undefined, insertBefore);
             }}
-            title="Sıralamak için tıkla; genişliği değiştirmek için sağ kenarı sürükle"
+            title="Sıralamak için tıkla; ikinci ölçüt eklemek için Shift+tıkla; genişliği değiştirmek için sağ kenarı sürükle"
             style={{
                 padding: '10px',
                 cursor: 'pointer',
@@ -45,6 +49,7 @@ export function SortableTh({ label, sortKey, sortConfig, onSort, onResizeStart, 
             >
                 {label}</span>
             <span style={{ marginLeft: '5px', fontSize: '11px', color: isActive ? '#2563eb' : '#94a3b8' }}>
+                {isActive && sortEntries.length > 1 ? `${sortIndex + 1}` : ''}
                 {arrow}
             </span>
             {onResizeStart && (

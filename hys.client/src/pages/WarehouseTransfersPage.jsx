@@ -5,6 +5,9 @@ import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
 import useTablePreferences from '../hooks/useTablePreferences';
 import useColumnLayout from '../hooks/useColumnLayout';
 import ExcelExportButton from '../components/ExcelExportButton';
+import ColumnGroupingBar from '../components/ColumnGroupingBar';
+import GroupedTableRows from '../components/GroupedTableRows';
+import useTableGrouping from '../hooks/useTableGrouping';
 
 const TRANSFERS_URL = 'https://localhost:7027/api/itemmovements/transfers';
 const TRANSFER_POST_URL = 'https://localhost:7027/api/itemmovements/transfer';
@@ -87,6 +90,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const transferLayout = useColumnLayout('warehouse-transfers', TRANSFER_COLUMN_KEYS);
+    const transferGrouping = useTableGrouping('warehouse-transfers', TRANSFER_COLUMN_KEYS);
     const [columnWidths, setColumnWidths] = useTablePreferences('warehouse-transfers', {
         documentNo: 140, movementDate: 120, fromWarehouse: 210, toWarehouse: 210,
         item: 190, quantity: 120, sourceType: 160, description: 190,
@@ -355,6 +359,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
     const visibleTransferColumns = transferLayout.visibleColumns
         .map((key) => TRANSFER_COLUMNS.find((column) => column.key === key))
         .filter(Boolean);
+    const tableRows = transferGrouping.groupKeys.length > 0 ? sortedTransfers : pagedRows;
     const totalColumnWidth = visibleTransferColumns.reduce((sum, column) => sum + (columnWidths[column.key] ?? 140), 0);
     const resizeColumn = (event, key) => {
         event.preventDefault();
@@ -404,6 +409,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
                 <p style={{ color: '#475569' }}>Transfer kayıtları yükleniyor...</p>
             ) : (
                 <>
+                    <ColumnGroupingBar columns={TRANSFER_COLUMNS} groupKeys={transferGrouping.groupKeys} setGroupKeys={transferGrouping.setGroupKeys} />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                         <table style={{ width: `${totalColumnWidth}px`, minWidth: `${totalColumnWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
                             <colgroup>
@@ -413,7 +419,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
                                 <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
                                     {visibleTransferColumns.map((column) => (
                                         <SortableTh key={column.key} label={column.label} sortKey={column.key} sortConfig={sortConfig}
-                                            onSort={(key) => setSortConfig((previous) => toggleSort(previous, key))}
+                                            onSort={(key, event) => setSortConfig((previous) => toggleSort(previous, key, event.shiftKey))}
                                             onResizeStart={(event) => resizeColumn(event, column.key)}
                                             onColumnDragStart={transferLayout.setDraggedColumn} onColumnDrop={transferLayout.moveColumn}
                                             style={{ width: `${columnWidths[column.key] ?? 140}px` }} />
@@ -428,7 +434,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
                                 </tr>
                             </thead>
                             <tbody>
-                                {pagedRows.length === 0 ? (
+                                {tableRows.length === 0 ? (
                                     <tr>
                                         <td colSpan={Math.max(1, visibleTransferColumns.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             {transfers.length === 0
@@ -437,7 +443,13 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
                                         </td>
                                     </tr>
                                 ) : (
-                                    pagedRows.map((t) => {
+                                    <GroupedTableRows
+                                        rows={tableRows}
+                                        groupKeys={transferGrouping.groupKeys}
+                                        columns={TRANSFER_COLUMNS}
+                                        getGroupValue={(row, key) => TRANSFER_COLUMNS.find((column) => column.key === key)?.cell(row)}
+                                        colSpan={visibleTransferColumns.length}
+                                        renderRow={(t) => {
                                         const isSelected = t.documentNo === selectedDocNo;
                                         return (
                                             <tr
@@ -454,20 +466,21 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
                                                 ))}
                                             </tr>
                                         );
-                                    })
+                                    }}
+                                    />
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    <PaginationBar
+                    {transferGrouping.groupKeys.length === 0 && <PaginationBar
                         page={safePage}
                         totalPages={totalPages}
                         totalCount={totalCount}
                         pageSize={safeSize}
                         onPageChange={setPage}
                         onPageSizeChange={setPageSize}
-                    />
+                    />}
                 </>
             )}
 
