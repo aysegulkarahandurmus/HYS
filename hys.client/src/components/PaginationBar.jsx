@@ -15,7 +15,15 @@ export function SortableTh({ label, sortKey, sortConfig, onSort, onResizeStart, 
             onDragOver={(event) => {
                 if (onColumnDrop) event.preventDefault();
             }}
-            onDrop={() => onColumnDrop?.(sortKey)}
+            onDrop={(event) => {
+                if (!onColumnDrop) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const sourceKey = event.dataTransfer.getData('text/plain');
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const insertBefore = event.clientX < bounds.left + bounds.width / 2;
+                onColumnDrop(sortKey, sourceKey || undefined, insertBefore);
+            }}
             title="Sıralamak için tıkla; genişliği değiştirmek için sağ kenarı sürükle"
             style={{
                 padding: '10px',

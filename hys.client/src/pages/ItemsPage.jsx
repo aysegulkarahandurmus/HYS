@@ -87,7 +87,118 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         externalReferenceId: 150,
         isActive: 95,
     });
+    const itemColumnKeys = [
+        'id',
+        'code',
+        'name',
+        'unit',
+        'category',
+        'totalStock',
+        'minimumStockLevel',
+        'sourceType',
+        'externalReferenceId',
+        'isActive',
+    ];
+    const [columnOrder, setColumnOrder] = useState(() => {
+        try {
+            const saved = JSON.parse(
+                localStorage.getItem('hys-column-order-items')
+            );
 
+            if (!Array.isArray(saved)) return itemColumnKeys;
+
+            return [
+                ...saved.filter((key) => itemColumnKeys.includes(key)),
+                ...itemColumnKeys.filter((key) => !saved.includes(key)),
+            ];
+        } catch {
+            return itemColumnKeys;
+        }
+    });
+    const itemColumnLabels = {
+        id: 'ID',
+        code: 'Kod',
+        name: 'Malzeme Adı',
+        unit: 'Birim',
+        category: 'Tür / Kategori',
+        totalStock: 'Toplam Stok',
+        minimumStockLevel: 'Kritik Sınır',
+        sourceType: 'Kaynak',
+        externalReferenceId: 'Dış Ref',
+        isActive: 'Durum',
+    };
+    const itemFilterFields = {
+        id: 'id',
+        code: 'code',
+        name: 'name',
+        unit: 'unit',
+        category: 'category',
+        totalStock: 'totalStock',
+        minimumStockLevel: 'minStock',
+        sourceType: 'source',
+        externalReferenceId: 'externalRef',
+        isActive: 'status',
+    };
+
+    const itemFilterPlaceholders = {
+        id: 'Ara',
+        code: 'İçerir...',
+        name: 'İçerir...',
+        unit: 'İçerir...',
+        category: 'İçerir...',
+        totalStock: 'Ara...',
+        minimumStockLevel: 'Ara...',
+        sourceType: 'İçerir...',
+        externalReferenceId: 'İçerir...',
+        isActive: 'Aktif/Pasif',
+    };
+    const [hiddenColumns, setHiddenColumns] = useState(() => {
+        try {
+            const saved = JSON.parse(
+                localStorage.getItem('hys-hidden-columns-items')
+            );
+
+            return Array.isArray(saved)
+                ? saved.filter((key) => itemColumnKeys.includes(key))
+                : [];
+        } catch {
+            return [];
+        }
+    });
+
+    const [draggedColumn, setDraggedColumn] = useState(null);
+    const [columnPopupOffset, setColumnPopupOffset] = useState({ x: 0, y: 0 });
+    const popupDragStart = useRef(null);
+    const columnsMenuRef = useRef(null);
+
+    useEffect(() => {
+        localStorage.setItem(
+            'hys-hidden-columns-items',
+            JSON.stringify(hiddenColumns)
+        );
+    }, [hiddenColumns]);
+    useEffect(() => {
+        localStorage.setItem(
+            'hys-column-order-items',
+            JSON.stringify(columnOrder)
+        );
+    }, [columnOrder]);
+    useEffect(() => {
+        const closeMenuOnOutsideClick = (event) => {
+            if (
+                columnsMenuRef.current &&
+                !columnsMenuRef.current.contains(event.target) &&
+                !event.target.closest('[data-column-header="true"]')
+            ) {
+                columnsMenuRef.current.open = false;
+            }
+        };
+
+        document.addEventListener('mousedown', closeMenuOnOutsideClick);
+        return () => document.removeEventListener('mousedown', closeMenuOnOutsideClick);
+    }, []);
+
+    //const visibleItemColumnCount = itemColumnKeys.length - hiddenColumns.length;
     // Detay paneli (Sunucu taraflı sayfalı hareketler)
     const [detailWarehouseId, setDetailWarehouseId] = useState(null);
     const [detailPage, setDetailPage] = useState(1);
@@ -154,6 +265,41 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         window.addEventListener('mousemove', handleMove);
         window.addEventListener('mouseup', handleUp);
     };
+    const moveItemColumn = (targetKey, sourceKey = draggedColumn, insertBefore = false) => {
+        if (!sourceKey || sourceKey === targetKey) {
+            setDraggedColumn(null);
+            return;
+        }
+
+        setColumnOrder((currentOrder) => {
+            const nextOrder = currentOrder.filter((key) => key !== sourceKey);
+            const targetIndex = nextOrder.indexOf(targetKey);
+            if (targetIndex < 0) return currentOrder;
+
+            nextOrder.splice(targetIndex + (insertBefore ? 0 : 1), 0, sourceKey);
+            return nextOrder;
+        });
+        setHiddenColumns((current) =>
+            current.filter((key) => key !== sourceKey)
+        );
+        setDraggedColumn(null);
+    };
+    const hideDraggedColumn = (event) => {
+        event.preventDefault();
+
+        if (!draggedColumn || visibleItemColumnKeys.length <= 1) return;
+
+        setHiddenColumns((current) =>
+            current.includes(draggedColumn)
+                ? current
+                : [...current, draggedColumn]
+        );
+
+        setDraggedColumn(null);
+    };
+
+
+
     useEffect(() => {
         const closeMenu = () => setContextMenu(null);
         window.addEventListener('click', closeMenu);
@@ -366,7 +512,11 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                 body: JSON.stringify(payload),
             });
 
-            if (!response.ok) throw new Error(isEdit ? 'Malzeme güncellenemedi.' : 'Malzeme kaydedilemedi.');
+            if (!response.ok) {
+                throw new Error(
+                    isEdit ? 'Malzeme güncellenemedi.' : 'Malzeme kaydedilemedi.'
+                );
+            }
 
             setIsModalOpen(false);
             await fetchItems();
@@ -374,6 +524,15 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
             setError('İşlem hatası: ' + err.message);
         }
     };
+
+    const visibleItemColumnKeys = columnOrder.filter(
+        (key) => !hiddenColumns.includes(key)
+    );
+
+    const totalColumnWidth = visibleItemColumnKeys.reduce(
+        (total, key) => total + (columnWidths[key] ?? 100),
+        0
+    );
 
     return (
         <div style={{ padding: '24px 32px', backgroundColor: '#ffffff', minHeight: 'calc(100vh - 58px)', textAlign: 'left' }}>
@@ -393,23 +552,134 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                         rows={sortedItems}
                         fileName="Malzeme_Kartlari"
                         sheetName="Malzemeler"
-                        columns={[
-                            { key: 'id', header: 'ID', value: 'id' },
-                            { key: 'code', header: 'Kod', value: 'code' },
-                            { key: 'name', header: 'Malzeme Adı', value: 'name' },
-                            { key: 'unit', header: 'Birim', value: 'unit' },
-                            { key: 'category', header: 'Tür / Kategori', value: 'category' },
-                            { key: 'totalStock', header: 'Toplam Stok', value: (item) => item.totalStock ?? 0 },
-                            { key: 'minimumStockLevel', header: 'Kritik Sınır', value: 'minimumStockLevel' },
-                            {
-                                key: 'sourceType',
-                                header: 'Kaynak',
-                                value: (item) => SOURCE_LABELS[item.sourceType] || item.sourceType,
-                            },
-                            { key: 'externalReferenceId', header: 'Dış Ref', value: (item) => item.externalReferenceId || '-' },
-                            { key: 'isActive', header: 'Durum', value: (item) => item.isActive ? 'Aktif' : 'Pasif' },
-                        ]}
+                        columnWidths={columnWidths}
+                        columns={visibleItemColumnKeys.map((key) => ({
+                            key,
+                            header: itemColumnLabels[key],
+                            value: key === 'sourceType'
+                                ? (item) => SOURCE_LABELS[item.sourceType] || item.sourceType
+                                : key === 'externalReferenceId'
+                                    ? (item) => item.externalReferenceId || '-'
+                                    : key === 'isActive'
+                                        ? (item) => item.isActive ? 'Aktif' : 'Pasif'
+                                        : key === 'totalStock'
+                                            ? (item) => item.totalStock ?? 0
+                                            : key,
+                        }))}
                     />
+                <details ref={columnsMenuRef} style={{ position: 'relative' }}>
+                    <summary
+                        title="Gizli sütunları görmek için aç"
+                        style={{ cursor: 'pointer', listStyle: 'none' }}
+                    >
+                        ☷
+                    </summary>
+
+                    <div
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={hideDraggedColumn}
+                        style={{
+                            position: 'absolute',
+                            top: '30px',
+                            left: 0,
+                            zIndex: 10,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px',
+                            width: '210px',
+                            minHeight: hiddenColumns.length === 0 ? '110px' : undefined,
+                            maxHeight: '260px',
+                            overflowY: 'auto',
+                            padding: '0 10px 10px',
+                            background: '#fff',
+                            border: '1px dashed #cbd5e1',
+                            borderRadius: '6px',
+                            boxShadow: '0 4px 12px #0002',
+                            transform: `translate(${columnPopupOffset.x}px, ${columnPopupOffset.y}px)`,
+                        }}
+                    >
+                        <div
+                            onPointerDown={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                popupDragStart.current = {
+                                    pointerId: event.pointerId,
+                                    x: event.clientX,
+                                    y: event.clientY,
+                                    offsetX: columnPopupOffset.x,
+                                    offsetY: columnPopupOffset.y,
+                                };
+                                event.currentTarget.setPointerCapture(event.pointerId);
+                            }}
+                            onPointerMove={(event) => {
+                                const start = popupDragStart.current;
+                                if (!start || start.pointerId !== event.pointerId) return;
+                                setColumnPopupOffset({
+                                    x: start.offsetX + event.clientX - start.x,
+                                    y: start.offsetY + event.clientY - start.y,
+                                });
+                            }}
+                            onPointerUp={(event) => {
+                                if (popupDragStart.current?.pointerId === event.pointerId) {
+                                    popupDragStart.current = null;
+                                    event.currentTarget.releasePointerCapture(event.pointerId);
+                                }
+                            }}
+                            style={{
+                                margin: '0 -10px 2px',
+                                padding: '8px 10px',
+                                background: '#f8fafc',
+                                borderBottom: '1px solid #e2e8f0',
+                                cursor: 'move',
+                                touchAction: 'none',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: '#475569',
+                            }}
+                            title="Popup'ı taşımak için sürükle"
+                        >
+                            Gizli sütunlar · taşımak için sürükle
+                        </div>
+                        {hiddenColumns
+                            .slice()
+                            .sort((a, b) =>
+                                itemColumnLabels[a].localeCompare(itemColumnLabels[b], 'tr')
+                            )
+                            .length === 0 ? (
+                                <div style={{ display: 'grid', placeItems: 'center', flex: 1, minHeight: '64px', padding: '8px', color: '#64748b', fontSize: '12px', textAlign: 'center' }}>
+                                    Gizli sütun yok. Bir sütunu buraya sürükleyerek gizleyebilirsin.
+                                </div>
+                            ) : hiddenColumns
+                            .slice()
+                            .sort((a, b) =>
+                                itemColumnLabels[a].localeCompare(itemColumnLabels[b], 'tr')
+                            )
+                            .map((key) => (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    draggable
+                                    onDragStart={() => setDraggedColumn(key)}
+                                    onClick={() =>
+                                        setHiddenColumns((current) =>
+                                            current.filter((item) => item !== key)
+                                        )
+                                    }
+                                    title="Tabloya geri eklemek için başlığa sürükle veya tıkla"
+                                    style={{
+                                        padding: '6px 9px',
+                                        border: '1px solid #cbd5e1',
+                                        borderRadius: '5px',
+                                        background: '#f1f5f9',
+                                        cursor: 'grab',
+                                        textAlign: 'left',
+                                    }}
+                                >
+                                    {itemColumnLabels[key]}
+                                </button>
+                            ))}
+                    </div>
+                </details>
                 </h2>
                 <div style={{ fontSize: '13px', color: '#64748b' }}>
                     Filtrelenen: <strong>{totalCount}</strong> / Toplam: <strong>{items.length}</strong>
@@ -435,37 +705,67 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
             ) : (
                 <>
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+                            <table
+                                style={{
+                                    width: `${totalColumnWidth}px`,
+                                    minWidth: `${totalColumnWidth}px`,
+                                    tableLayout: 'fixed',
+                                    borderCollapse: 'collapse',
+                                    textAlign: 'left',
+                                    fontSize: '14px',
+                                }}
+                            >
+                                <colgroup>
+                                    {visibleItemColumnKeys.map((key) => (
+                                        <col
+                                            key={key}
+                                            style={{
+                                                width: `${columnWidths[key] ?? 100}px`,
+                                            }}
+                                        />
+                                    ))}
+                                </colgroup>
                             <thead>
-                                <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
-                                    <SortableTh label="ID" sortKey="id" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} style={{ width: '65px' }} />
-                                    <SortableTh label="Kod" sortKey="code" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} onResizeStart={(event) => resizeColumn(event, 'code')} style={{ width: `${columnWidths.code}px` }} />
-                                    <SortableTh label="Malzeme Adı" sortKey="name" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} onResizeStart={(event) => resizeColumn(event, 'name')} style={{ width: `${columnWidths.name}px` }} />
-                                    <SortableTh label="Birim" sortKey="unit" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} onResizeStart={(event) => resizeColumn(event, 'unit')} style={{ width: `${columnWidths.unit}px` }} />
-                                    <SortableTh label="Tür / Kategori" sortKey="category" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} onResizeStart={(event) => resizeColumn(event, 'category')} style={{ width: `${columnWidths.category}px` }} />
-                                    <SortableTh label="Toplam Stok" sortKey="totalStock" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} onResizeStart={(event) => resizeColumn(event, 'totalStock')} style={{ width: `${columnWidths.totalStock}px` }} />
-                                    <SortableTh label="Kritik Sınır" sortKey="minimumStockLevel" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} onResizeStart={(event) => resizeColumn(event, 'minimumStockLevel')} style={{ width: `${columnWidths.minimumStockLevel}px` }} />
-                                    <SortableTh label="Kaynak" sortKey="sourceType" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} onResizeStart={(event) => resizeColumn(event, 'sourceType')} style={{ width: `${columnWidths.sourceType}px` }} />
-                                    <SortableTh label="Dış Ref" sortKey="externalReferenceId" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} onResizeStart={(event) => resizeColumn(event, 'externalReferenceId')} style={{ width: `${columnWidths.externalReferenceId}px` }} />
-                                    <SortableTh label="Durum" sortKey="isActive" sortConfig={sortConfig} onSort={(k) => setSortConfig((p) => toggleSort(p, k))} style={{ width: '90px' }} />
-                                </tr>
-                                <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #cbd5e1' }}>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="Ara" value={filters.id} onChange={(e) => handleFilterChange('id', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.code} onChange={(e) => handleFilterChange('code', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.name} onChange={(e) => handleFilterChange('name', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.unit} onChange={(e) => handleFilterChange('unit', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.category} onChange={(e) => handleFilterChange('category', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="Ara..." value={filters.totalStock} onChange={(e) => handleFilterChange('totalStock', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="Ara..." value={filters.minStock} onChange={(e) => handleFilterChange('minStock', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.source} onChange={(e) => handleFilterChange('source', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="İçerir..." value={filters.externalRef} onChange={(e) => handleFilterChange('externalRef', e.target.value)} /></th>
-                                    <th style={{ padding: '5px' }}><input style={filterInputStyle} placeholder="Aktif/Pasif" value={filters.status} onChange={(e) => handleFilterChange('status', e.target.value)} /></th>
-                                </tr>
+                                    <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
+                                        {visibleItemColumnKeys.map((key) => (
+                                            <SortableTh
+                                                key={key}
+                                                label={itemColumnLabels[key]}
+                                                sortKey={key}
+                                                sortConfig={sortConfig}
+                                                onSort={(sortKey) =>
+                                                    setSortConfig((previous) => toggleSort(previous, sortKey))
+                                                }
+                                                onResizeStart={(event) => resizeColumn(event, key)}
+                                                onColumnDragStart={setDraggedColumn}
+                                                onColumnDrop={moveItemColumn}
+                                                style={{ width: `${columnWidths[key] ?? 100}px` }}
+                                            />
+                                        ))}
+                                    </tr>
+                                    <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #cbd5e1' }}>
+                                        {visibleItemColumnKeys.map((key) => {
+                                            const filterField = itemFilterFields[key];
+
+                                            return (
+                                                <th key={key} style={{ padding: '5px' }}>
+                                                    <input
+                                                        style={filterInputStyle}
+                                                        placeholder={itemFilterPlaceholders[key]}
+                                                        value={filters[filterField]}
+                                                        onChange={(event) =>
+                                                            handleFilterChange(filterField, event.target.value)
+                                                        }
+                                                    />
+                                                </th>
+                                            );
+                                        })}
+                                    </tr>
                             </thead>
                             <tbody>
                                 {pagedRows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={10} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+                                            <td colSpan={Math.max(1, visibleItemColumnKeys.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
                                             {items.length === 0
                                                 ? `Henüz kayıtlı malzeme yok. Alttaki "Ekle" butonunu veya ${shortcutMap.NEW_RECORD} kısayolunu kullanabilirsin.`
                                                 : 'Arama kriterine uygun malzeme bulunamadı.'}
@@ -485,28 +785,65 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                                     title="Detayları ve hareketleri görmek için tek tıkla, düzenlemek için çift tıkla / sağ tıkla"
                                                     style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: isSelected ? '#dbeafe' : '#ffffff', cursor: 'pointer', userSelect: 'none' }}
                                                 >
-                                                    <td style={{ padding: '10px' }}>{item.id}</td>
-                                                    <td style={{ padding: '10px', fontWeight: '600' }}>{item.code}</td>
-                                                    <td style={{ padding: '10px' }}>{item.name}</td>
-                                                    <td style={{ padding: '10px' }}>{item.unit}</td>
-                                                    <td style={{ padding: '10px' }}>{item.category}</td>
-                                                    <td style={{ padding: '10px', fontWeight: '700', color: isLow ? '#dc2626' : '#0f766e' }}>
-                                                        {total} {item.unit}
-                                                    </td>
-                                                    <td style={{ padding: '10px' }}>{item.minimumStockLevel}</td>
-                                                    <td style={{ padding: '10px' }}>{SOURCE_LABELS[item.sourceType] || item.sourceType}</td>
-                                                    <td style={{ padding: '10px' }}>{item.externalReferenceId || '-'}</td>
-                                                    <td style={{ padding: '10px' }}>
-                                                        <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', backgroundColor: item.isActive ? '#dcfce7' : '#fee2e2', color: item.isActive ? '#166534' : '#991b1b' }}>
-                                                            {item.isActive ? 'Aktif' : 'Pasif'}
-                                                        </span>
-                                                    </td>
+                                                    {visibleItemColumnKeys.map((key) => {
+                                                        if (key === 'totalStock') {
+                                                            return (
+                                                                <td
+                                                                    key={key}
+                                                                    style={{
+                                                                        padding: '10px',
+                                                                        fontWeight: '700',
+                                                                        color: isLow ? '#dc2626' : '#0f766e',
+                                                                    }}
+                                                                >
+                                                                    {total} {item.unit}
+                                                                </td>
+                                                            );
+                                                        }
+
+                                                        if (key === 'isActive') {
+                                                            return (
+                                                                <td key={key} style={{ padding: '10px' }}>
+                                                                    <span
+                                                                        style={{
+                                                                            padding: '2px 8px',
+                                                                            borderRadius: '999px',
+                                                                            fontSize: '12px',
+                                                                            backgroundColor: item.isActive ? '#dcfce7' : '#fee2e2',
+                                                                            color: item.isActive ? '#166534' : '#991b1b',
+                                                                        }}
+                                                                    >
+                                                                        {item.isActive ? 'Aktif' : 'Pasif'}
+                                                                    </span>
+                                                                </td>
+                                                            );
+                                                        }
+
+                                                        let value = item[key];
+                                                        if (key === 'sourceType') {
+                                                            value = SOURCE_LABELS[item.sourceType] || item.sourceType;
+                                                        } else if (key === 'externalReferenceId') {
+                                                            value = item.externalReferenceId || '-';
+                                                        }
+
+                                                        return (
+                                                            <td
+                                                                key={key}
+                                                                style={{
+                                                                    padding: '10px',
+                                                                    fontWeight: key === 'code' ? '600' : 'normal',
+                                                                }}
+                                                            >
+                                                                {value}
+                                                            </td>
+                                                        );
+                                                    })}
                                                 </tr>
 
                                                 {/* Seçili Satırın Alt Detayı: Depo Dağılımı + Sayfalı & Sıralanabilir Hareketler */}
                                                 {isSelected && (
                                                     <tr style={{ backgroundColor: '#f0f9ff', borderBottom: '2px solid #93c5fd' }}>
-                                                        <td colSpan={10} style={{ padding: '14px 18px' }}>
+                                                        <td colSpan={Math.max(1, visibleItemColumnKeys.length)} style={{ padding: '14px 18px' }}>
                                                             <div style={{ fontSize: '13px', fontWeight: '600', color: '#0369a1', marginBottom: '8px' }}>
                                                                 📦 {item.code} - {item.name} | Depo Bazlı Stok Dağılımı (Tıklayarak depo hareketlerini süzebilirsin):
                                                             </div>
@@ -560,7 +897,8 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                                                     <p style={{ padding: '12px', margin: 0, fontSize: '13px', color: '#475569' }}>Hareketler yükleniyor...</p>
                                                                 ) : sortedDetailMovements.length === 0 ? (
                                                                     <p style={{ padding: '12px', margin: 0, fontSize: '13px', color: '#64748b' }}>Bu malzeme için hareket kaydı bulunmuyor.</p>
-                                                                ) : (
+                                                                    ) : (
+
                                                                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                                                                         <thead>
                                                                             <tr style={{ backgroundColor: '#e0f2fe', borderBottom: '1px solid #bae6fd', color: '#0c4a6e' }}>
