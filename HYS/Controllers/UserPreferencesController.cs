@@ -1,0 +1,157 @@
+﻿using HYS.Data;
+using HYS.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace HYS.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class UserPreferencesController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+
+        public UserPreferencesController(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        // 1. Seçili Açılış Sayfasını getir (GET: api/userpreferences/startup-page)
+        [HttpGet("startup-page")]
+        public async Task<ActionResult<object>> GetStartupPage()
+        {
+            var pref = await _context.UserPreferences
+                .FirstOrDefaultAsync(p => p.PreferenceKey == "STARTUP_PAGE");
+
+            return Ok(new { startupPage = pref?.PreferenceValue ?? "" });
+        }
+
+        // 2. Açılış Sayfasını kaydet/güncelle (PUT: api/userpreferences/startup-page)
+        [HttpPut("startup-page")]
+        public async Task<ActionResult<object>> SetStartupPage(StartupPageDto dto)
+        {
+            var value = (dto.StartupPage ?? "").Trim();
+            var pref = await _context.UserPreferences
+                .FirstOrDefaultAsync(p => p.PreferenceKey == "STARTUP_PAGE");
+
+            if (pref == null)
+            {
+                pref = new UserPreference
+                {
+                    PreferenceKey = "STARTUP_PAGE",
+                    PreferenceValue = value
+                };
+                _context.UserPreferences.Add(pref);
+            }
+            else
+            {
+                pref.PreferenceValue = value;
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { startupPage = pref.PreferenceValue });
+        }
+
+        // 3. Sık Kullanılan ekranları listele (GET: api/userpreferences/favorites)
+        [HttpGet("favorites")]
+        public async Task<ActionResult<IEnumerable<FavoriteScreen>>> GetFavorites()
+        {
+            return await _context.FavoriteScreens
+                .OrderBy(f => f.SortOrder)
+                .ThenBy(f => f.Id)
+                .ToListAsync();
+        }
+
+        // 4. Sık Kullanılanlara yeni ekran ekle (POST: api/userpreferences/favorites)
+        [HttpPost("favorites")]
+        public async Task<ActionResult<FavoriteScreen>> AddFavorite(FavoriteScreen favorite)
+        {
+            if (string.IsNullOrWhiteSpace(favorite.ScreenId) || string.IsNullOrWhiteSpace(favorite.ScreenTitle))
+                return BadRequest("Ekran bilgisi boş olamaz.");
+
+            var alreadyExists = await _context.FavoriteScreens.AnyAsync(f => f.ScreenId == favorite.ScreenId);
+            if (alreadyExists)
+                return BadRequest("Bu ekran zaten Sık Kullanılanlar listesinde mevcut.");
+
+            var combo = string.IsNullOrWhiteSpace(favorite.ShortcutKey) ? null : favorite.ShortcutKey.Trim();
+            if (combo != null)
+            {
+                var conflictMsg = await CheckShortcutConflictAsync(combo, excludeFavoriteId: null);
+                if (conflictMsg != null) return BadRequest(conflictMsg);
+            }
+
+            var maxOrder = await _context.FavoriteScreens.MaxAsync(f => (int?)f.SortOrder) ?? 0;
+
+            var newFav = new FavoriteScreen
+            {
+                ScreenId = favorite.ScreenId.Trim(),
+                ScreenTitle = favorite.ScreenTitle.Trim(),
+                ShortcutKey = combo,
+                SortOrder = maxOrder + 1
+            };
+
+            _context.FavoriteScreens.Add(newFav);
+            await _context.SaveChangesAsync();
+            return Ok(newFav);
+        }
+
+        // 5. Sık Kullanılan ekranın kısayolunu güncelle (PUT: api/userpreferences/favorites/5)
+        [HttpPut("favorites/{id}")]
+        public async Task<ActionResult<FavoriteScreen>> UpdateFavorite(int id, FavoriteScreen updated)
+        {
+            var existing = await _context.FavoriteScreens.FindAsync(id);
+            if (existing == null)
+                return NotFound("Sık kullanılan kaydı bulunamadı.");
+
+            var combo = string.IsNullOrWhiteSpace(updated.ShortcutKey) ? null : updated.ShortcutKey.Trim();
+            if (combo != null)
+            {
+                var conflictMsg = await CheckShortcutConflictAsync(combo, excludeFavoriteId: id);
+                if (conflictMsg != null) return BadRequest(conflictMsg);
+            }
+
+            existing.ShortcutKey = combo;
+            await _context.SaveChangesAsync();
+            return Ok(existing);
+        }
+
+        // 6. Sık Kullanılanlardan çıkar (DELETE: api/userpreferences/favorites/5)
+        [HttpDelete("favorites/{id}")]
+        public async Task<IActionResult> DeleteFavorite(int id)
+        {
+            var existing = await _context.FavoriteScreens.FindAsync(id);
+            if (existing == null)
+                return NotFound("Kayıt bulunamadı.");
+
+            _context.FavoriteScreens.Remove(existing);
+            await _context.SaveChangesAsync();
+            return Ok();
+        }
+
+        private async Task<string?> CheckShortcutConflictAsync(string combo, int? excludeFavoriteId)
+        {
+            var normalized = combo.ToLowerInvariant();
+
+            var systemShortcuts = await _context.ShortcutSettings.ToListAsync();
+            var usedBySystem = systemShortcuts.FirstOrDefault(s => s.KeyCombo.Trim().ToLowerInvariant() == normalized);
+            if (usedBySystem != null)
+                return $"'{combo}' kısayolu '{usedBySystem.ActionName}' sistem işleminde zaten kullanılıyor.";
+
+            var favs = await _context.FavoriteScreens.ToListAsync();
+            var usedByFav = favs.FirstOrDefault(f =>
+                f.Id != excludeFavoriteId &&
+                !string.IsNullOrWhiteSpace(f.ShortcutKey) &&
+                f.ShortcutKey.Trim().ToLowerInvariant() == normalized);
+
+            if (usedByFav != null)
+                return $"'{combo}' kısayolu '{usedByFav.ScreenTitle}' sık kullanılanında zaten kullanılıyor.";
+
+            return null;
+        }
+    }
+
+    public class StartupPageDto
+    {
+        public string? StartupPage { get; set; }
+    }
+}

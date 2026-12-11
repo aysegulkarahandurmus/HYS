@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+  </Folder>
+  <Project Path="HYS.Client/hys.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="HYS/HYS.csproj" />
+</Solution>

@@ -1,0 +1,11 @@
+@HYS.API_HostAddress = http://localhost:5096
+
+GET {{HYS.API_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{HYS.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
