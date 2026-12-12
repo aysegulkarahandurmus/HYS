@@ -228,14 +228,33 @@
     ]
   },
   {
-    "id": "sales-planned",
-    "category": "Planlanan ekranlar",
-    "title": "Satış ve Hakediş Yönetimi",
+    "id": "sales-contracts",
+    "category": "Satış ve hakediş",
+    "title": "Sözleşme ve Birim Fiyat Tanımları",
+    "screenId": "contracts",
+    "keywords": ["satış", "sözleşme", "müşteri", "birim fiyat", "para birimi"],
+    "summary": "Müşteri sözleşmelerini ve sözleşmeye bağlı kodlu birim fiyat listesini yönetin.",
+    "steps": [
+      "Satış & Hakediş → Tanımlar → Sözleşme & Birim Fiyat Tanımları ekranını açın.",
+      "Sözleşme numarası, müşteri, geçerlilik tarihleri ve para birimini girin.",
+      "Sözleşmeye en az bir kodlu birim fiyat kalemi ekleyin. Aynı sözleşmede fiyat kodu tekrarlanamaz.",
+      "Hakedişler birim fiyatı belge satırında kopyalayarak saklar; sonraki fiyat değişiklikleri geçmiş hakediş tutarlarını değiştirmez."
+    ]
+  },
+  {
+    "id": "progress-billings",
+    "category": "Satış ve hakediş",
+    "title": "Hakediş Taslağı Oluşturma ve Onaylama",
     "screenId": "progress-billing",
-    "phase": "Faz 4",
-    "keywords": ["satış", "hakediş", "sözleşme", "birim fiyat"],
-    "summary": "Satış/hakediş işlemleri ve sözleşme-birim fiyat tanımları Faz 4 için planlanmıştır.",
-    "steps": ["İlgili menü ekranları tamamlandığında kılavuzun bu bölümü ayrıntılandırılacaktır."]
+    "keywords": ["hakediş", "metraj", "sözleşme dönemi", "onay", "taslak", "satış"],
+    "summary": "Sözleşme birim fiyatlarıyla hakediş taslağı hazırlayın ve onaylayın.",
+    "steps": [
+      "Satış & Hakediş → Hakediş & Satış İşlemleri ekranını açın.",
+      "Yeni Hakediş ile aktif sözleşme seçin; belge tarihini ve hakediş dönemini girin.",
+      "Birim fiyat kalemleri ve miktarları ekleyin. Tutarlar sunucuda hesaplanır.",
+      "Taslağı kaydedip düzenleyebilir, kontrol sonrası Onayla düğmesiyle kilitleyebilirsiniz.",
+      "Bu sürüm taslak ve onay akışını kapsar; fatura, tahsilat ve muhasebe entegrasyonu ayrı kapsamdır."
+    ]
   },
   {
     "id": "integration-connections",
@@ -253,16 +272,17 @@
     ]
   },
   {
-    "id": "ai-planned",
-    "category": "Planlanan ekranlar",
+    "id": "ai-assistant",
+    "category": "Aktarım ve yapay zekâ",
     "title": "Yapay Zekâ Asistanı",
     "screenId": "ai-assistant",
-    "phase": "Faz 5",
     "keywords": ["yapay zeka", "ai", "soru cevap", "tahmin", "stok tahmini", "kılavuz kaynağı"],
-    "summary": "AI asistanı ve tahminleme Faz 5 için planlanmıştır. Bu kılavuzun yapılandırılmış JSON içeriği ileride bilgi kaynağı olarak kullanılabilir.",
+    "summary": "Doğal dille stok, zimmet ve hakediş özeti almayı hedefleyen AI asistanı. Ekran tasarım prototipidir; sağlayıcı bağlantısı henüz yapılmamıştır.",
     "steps": [
-      "Kullanıcı arayüzündeki arama bu JSON içindeki başlık, özet, adımlar ve anahtar kelimeleri tarar.",
-      "İleride aynı içerik, uygulama içi sorulara yanıt vermesi için bir bilgi getirme (RAG) kaynağına aktarılabilir."
+      "Aktarım & Yapay Zekâ → Yapay Zeka Asistanı ekranını açın.",
+      "Örnek soru kartını seçerek soru alanına aktarabilir veya kendi sorunuzu yazabilirsiniz.",
+      "Bu prototip yanıt üretmez. Canlı kullanım için sağlayıcı seçimi, sunucu taraflı güvenli bağlantı ve kullanıcı yetki denetimi tamamlanmalıdır.",
+      "Tasarıma göre ilk sürüm salt okunur olacak; yanıtlar kaynak kapsamını gösterecek, yazma ve onay işlemlerini otomatik yapmayacaktır. Ayrıntılar docs/AI_ASSISTANT_DESIGN.md dosyasındadır."
     ]
   }
 ]

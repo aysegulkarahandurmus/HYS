@@ -9,6 +9,9 @@ import UserGuidePage from './pages/UserGuidePage';
 import ExternalConnectionsPage from './pages/ExternalConnectionsPage';
 import FixedAssetsPage from './pages/FixedAssetsPage';
 import AssetCustodiesPage from './pages/AssetCustodiesPage';
+import SalesContractsPage from './pages/SalesContractsPage';
+import ProgressBillingsPage from './pages/ProgressBillingsPage';
+import AIAssistantPage from './pages/AIAssistantPage';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
@@ -30,6 +33,9 @@ const READY_SCREENS = [
     { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları' },
     { id: 'asset-cards', label: 'Demirbaş Tanımları' },
     { id: 'custody', label: 'Zimmet İşlemleri' },
+    { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları' },
+    { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri' },
+    { id: 'ai-assistant', label: 'Yapay Zeka Asistanı' },
 ];
 
 const eventToCombo = (e) => {
@@ -101,13 +107,13 @@ const MENU_TREE = [
         label: 'Satış & Hakediş',
         icon: '📑',
         children: [
-            { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri', icon: '🔄', ready: false, phase: 'Faz 4' },
+            { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri', icon: '🔄', ready: true, phase: 'Faz 4' },
             {
                 key: 'satis-tanimlar',
                 label: 'Tanımlar',
                 icon: '📁',
                 screens: [
-                    { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları', ready: false, phase: 'Faz 4' },
+                    { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları', ready: true, phase: 'Faz 4' },
                 ],
             },
         ],
@@ -118,7 +124,7 @@ const MENU_TREE = [
         icon: '🤖',
         children: [
             { id: 'excel-import', label: 'Excel / Toplu Veri Aktarımı', icon: '📊', ready: true, phase: 'Faz 2' },
-            { id: 'ai-assistant', label: 'Yapay Zeka Asistanı', icon: '✨', ready: false, phase: 'Faz 5' },
+            { id: 'ai-assistant', label: 'Yapay Zeka Asistanı', icon: '✨', ready: true, phase: 'Faz 5 tasarım' },
             {
                 key: 'aktarim-tanimlar',
                 label: 'Tanımlar',
@@ -818,8 +824,11 @@ function App() {
                 {activePage === 'integration-params' && <ExternalConnectionsPage />}
                 {activePage === 'asset-cards' && <FixedAssetsPage shortcutMap={shortcutMap} />}
                 {activePage === 'custody' && <AssetCustodiesPage />}
+                {activePage === 'contracts' && <SalesContractsPage />}
+                {activePage === 'progress-billing' && <ProgressBillingsPage />}
+                {activePage === 'ai-assistant' && <AIAssistantPage />}
                 {activePage &&
-                    !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody'].includes(activePage) && (
+                    !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant'].includes(activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>
