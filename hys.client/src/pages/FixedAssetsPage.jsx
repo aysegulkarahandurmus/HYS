@@ -9,7 +9,7 @@ import useTableGrouping from '../hooks/useTableGrouping';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 
 const API_URL = 'https://localhost:7027/api/fixedassets';
-const KEYS = ['id', 'code', 'name', 'category', 'brand', 'model', 'serialNumber', 'purchaseDate', 'purchaseCost', 'isActive'];
+const KEYS = ['id', 'code', 'name', 'category', 'brand', 'model', 'serialNumber', 'custodyStatus', 'currentRecipientName', 'currentDepartment', 'purchaseDate', 'purchaseCost', 'isActive'];
 const COLUMNS = [
     { key: 'id', label: 'ID', value: 'id' },
     { key: 'code', label: 'Demirbaş Kodu', value: 'code' },
@@ -18,14 +18,17 @@ const COLUMNS = [
     { key: 'brand', label: 'Marka', value: (row) => row.brand || '-' },
     { key: 'model', label: 'Model', value: (row) => row.model || '-' },
     { key: 'serialNumber', label: 'Seri No', value: (row) => row.serialNumber || '-' },
+    { key: 'custodyStatus', label: 'Zimmet Durumu', value: (row) => row.custodyStatus || 'Boşta' },
+    { key: 'currentRecipientName', label: 'Zimmetli Kişi', value: (row) => row.currentRecipientName || '-' },
+    { key: 'currentDepartment', label: 'Zimmetli Birim', value: (row) => row.currentDepartment || '-' },
     { key: 'purchaseDate', label: 'Alış Tarihi', value: (row) => row.purchaseDate ? new Date(row.purchaseDate).toLocaleDateString('tr-TR') : '-' },
     { key: 'purchaseCost', label: 'Alış Bedeli', value: (row) => row.purchaseCost == null ? '-' : Number(row.purchaseCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) },
     { key: 'isActive', label: 'Durum', value: (row) => row.isActive ? 'Aktif' : 'Pasif' },
 ];
 const EMPTY = { code: '', name: '', category: 'Genel', brand: '', model: '', serialNumber: '', purchaseDate: '', purchaseCost: '', description: '', isActive: true };
-const FILTER_KEYS = { id: 'id', code: 'code', name: 'name', category: 'category', brand: 'brand', model: 'model', serialNumber: 'serialNumber', purchaseDate: 'purchaseDate', purchaseCost: 'purchaseCost', isActive: 'status' };
-const FILTER_HINTS = { id: 'Ara', code: 'İçerir…', name: 'İçerir…', category: 'İçerir…', brand: 'İçerir…', model: 'İçerir…', serialNumber: 'İçerir…', purchaseDate: 'İçerir…', purchaseCost: 'Ara…', isActive: 'Aktif/Pasif' };
-const DEFAULT_WIDTHS = { id: 65, code: 145, name: 200, category: 130, brand: 120, model: 120, serialNumber: 135, purchaseDate: 115, purchaseCost: 125, isActive: 85 };
+const FILTER_KEYS = { id: 'id', code: 'code', name: 'name', category: 'category', brand: 'brand', model: 'model', serialNumber: 'serialNumber', custodyStatus: 'custodyStatus', currentRecipientName: 'currentRecipientName', currentDepartment: 'currentDepartment', purchaseDate: 'purchaseDate', purchaseCost: 'purchaseCost', isActive: 'status' };
+const FILTER_HINTS = { id: 'Ara', code: 'İçerir…', name: 'İçerir…', category: 'İçerir…', brand: 'İçerir…', model: 'İçerir…', serialNumber: 'İçerir…', custodyStatus: 'Boşta/Zimmetli', currentRecipientName: 'İçerir…', currentDepartment: 'İçerir…', purchaseDate: 'İçerir…', purchaseCost: 'Ara…', isActive: 'Aktif/Pasif' };
+const DEFAULT_WIDTHS = { id: 65, code: 145, name: 200, category: 130, brand: 120, model: 120, serialNumber: 135, custodyStatus: 125, currentRecipientName: 160, currentDepartment: 140, purchaseDate: 115, purchaseCost: 125, isActive: 85 };
 const INPUT_STYLE = { width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#1e293b' };
 const BUTTON_STYLE = { padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#334155', fontWeight: 600, cursor: 'pointer' };
 
@@ -83,6 +86,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
         if (key === 'purchaseDate') return row.purchaseDate ? new Date(row.purchaseDate).getTime() : null;
         if (key === 'purchaseCost') return row.purchaseCost == null ? null : Number(row.purchaseCost);
         if (key === 'isActive') return row.isActive;
+        if (key === 'custodyStatus') return row.currentRecipientName ? 'Zimmetli' : 'Boşta';
         return row[key];
     }), [filteredRows, sortConfig]);
     const pagination = paginateRows(sortedRows, page, pageSize);
@@ -137,6 +141,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
     const formatCell = (asset, key) => {
         if (key === 'purchaseDate') return asset.purchaseDate ? new Date(asset.purchaseDate).toLocaleDateString('tr-TR') : '-';
         if (key === 'purchaseCost') return asset.purchaseCost == null ? '-' : Number(asset.purchaseCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+        if (key === 'custodyStatus') return <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', background: asset.currentRecipientName ? '#fef3c7' : '#dcfce7', color: asset.currentRecipientName ? '#92400e' : '#166534' }}>{asset.currentRecipientName ? 'Zimmetli' : 'Boşta'}</span>;
         if (key === 'isActive') return <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', background: asset.isActive ? '#dcfce7' : '#fee2e2', color: asset.isActive ? '#166534' : '#991b1b' }}>{asset.isActive ? 'Aktif' : 'Pasif'}</span>;
         return asset[key] ?? '-';
     };

@@ -14,8 +14,39 @@ public sealed class FixedAssetsController : ControllerBase
     public FixedAssetsController(AppDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<FixedAsset>>> GetAll(CancellationToken cancellationToken) =>
-        await _db.FixedAssets.OrderBy(asset => asset.Code).ToListAsync(cancellationToken);
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var assets = await _db.FixedAssets.OrderBy(asset => asset.Code).ToListAsync(cancellationToken);
+        var activeCustodies = await _db.AssetCustodies
+            .Where(record => record.ReturnedAt == null)
+            .Select(record => new { record.AssetId, record.RecipientName, record.Department, record.AssignedAt })
+            .ToListAsync(cancellationToken);
+        var custodyByAsset = activeCustodies.ToDictionary(record => record.AssetId);
+
+        return Ok(assets.Select(asset =>
+        {
+            custodyByAsset.TryGetValue(asset.Id, out var custody);
+            return new
+            {
+                asset.Id,
+                asset.Code,
+                asset.Name,
+                asset.Category,
+                asset.Brand,
+                asset.Model,
+                asset.SerialNumber,
+                asset.PurchaseDate,
+                asset.PurchaseCost,
+                asset.Description,
+                asset.IsActive,
+                asset.CreatedAt,
+                CurrentRecipientName = custody?.RecipientName,
+                CurrentDepartment = custody?.Department,
+                CurrentCustodyAssignedAt = custody?.AssignedAt,
+                CustodyStatus = custody is null ? "Boşta" : "Zimmetli",
+            };
+        }));
+    }
 
     [HttpPost]
     public async Task<ActionResult<FixedAsset>> Create([FromBody] FixedAsset asset, CancellationToken cancellationToken)

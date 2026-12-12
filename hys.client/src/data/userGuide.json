@@ -202,11 +202,12 @@
     "title": "Demirbaş Tanımları",
     "screenId": "asset-cards",
     "keywords": ["demirbaş", "zimmet", "varlık", "envanter", "personel"],
-    "summary": "Demirbaş kodu, kategori, marka/model, seri numarası, alış tarihi ve bedel bilgilerini yönetin.",
+    "summary": "Demirbaş kartlarını ve güncel zimmetli kişi/birim bilgisini yönetin.",
     "steps": [
       "Demirbaş & Zimmet → Tanımlar → Demirbaş Tanımları ekranını açın.",
       "Demirbaş Ekle ile kart oluşturun. Kod, ad ve kategori zorunludur; kod her kartta tekil olmalıdır.",
       "Başlığa tıklayarak sıralayın, Shift+tıklama ile ek sıralama ölçütü ekleyin. Başlığı sürükleyerek sütun sırasını ve gruplanacak alanı değiştirebilirsiniz.",
+      "Zimmet Durumu ve Zimmetli Kişi sütunları, her demirbaşın güncel teslim bilgisini gösterir.",
       "Sütun genişlikleri, gizlilik, gruplama ve Excel/Word/PDF çıktısı liste araç çubuğundan kullanılabilir.",
       "Zimmet verme ve iade geçmişini Demirbaş & Zimmet → Zimmet İşlemleri ekranından yönetin."
     ]
