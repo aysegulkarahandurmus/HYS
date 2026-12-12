@@ -226,7 +226,7 @@ const parseWarehouseCreationCommand = (value) => {
 const parseWarehouseUpdateCommand = (value) => {
     const normalized = normalizeTurkish(value);
     const hasWarehouse = /\bdepo\p{L}*/u.test(normalized);
-    const hasUpdateIntent = /\b(olsun|yap|degistir|duzenle|guncelle|yenile|pasif|aktif)\b/u.test(normalized);
+    const hasUpdateIntent = /\b(olsun|yap|degistir|duzenle|duzelt|guncelle|yenile|pasif|aktif)\b/u.test(normalized);
     if (!hasWarehouse || !hasUpdateIntent) return { isCommand: false, action: null };
 
     const statusMatch = value.match(/([\p{L}\p{N}][\p{L}\p{N}._/-]*)\s+kod(?:lu|u)\s+depo\p{L}*.*?\b(pasif\s+(?:et|yap|hale\s+getir)|pasife\s+al|aktif\s+(?:et|yap|hale\s+getir)|etkinleştir)\b/iu);
@@ -235,8 +235,8 @@ const parseWarehouseUpdateCommand = (value) => {
     }
 
     const patterns = [
-        /([\p{L}\p{N}][\p{L}\p{N}._/-]*)\s+kod(?:lu|u)\s+depo(?:su)?(?:nun)?(?:\s+tan(?:ı|i)m(?:ı|i))?\s+(?:ad(?:ı|i)\s+)?(.+?)\s+(?:olsun|yap|olarak\s+de(?:ğ|g)iştir|olarak\s+güncelle|olarak\s+duzenle)[.!?]*$/iu,
-        /([\p{L}\p{N}][\p{L}\p{N}._/-]*)\s+kod(?:lu|u)\s+depo(?:su)?(?:nun)?\s+(?:ad(?:ı|i)\s+)?(?:de(?:ğ|g)iştir|güncelle|duzenle)\s+(?:olarak\s+)?(.+?)[.!?]*$/iu,
+        /([\p{L}\p{N}][\p{L}\p{N}._/-]*)\s+(?:kod(?:lu|u)\s+)?depo(?:su)?(?:nun)?\s+(?:tan(?:ı|i)m(?:ı|i)(?:n(?:ı|i))?\s+)?(?:ad(?:ı|i)\s+)?(.+?)\s+(?:olsun|yap|olarak\s+de(?:ğ|g)iştir|olarak\s+güncelle|olarak\s+duzenle|olarak\s+duzelt)[.!?]*$/iu,
+        /([\p{L}\p{N}][\p{L}\p{N}._/-]*)\s+(?:kod(?:lu|u)\s+)?depo(?:su)?(?:nun)?\s+(?:tan(?:ı|i)m(?:ı|i)(?:n(?:ı|i))?\s+)?(?:ad(?:ı|i)\s+)?(?:de(?:ğ|g)iştir|güncelle|duzenle|düzelt)\s+(?:olarak\s+)?(.+?)[.!?]*$/iu,
     ];
     const match = patterns.map((pattern) => value.match(pattern)).find(Boolean);
     if (!match) return { isCommand: true, action: null };
