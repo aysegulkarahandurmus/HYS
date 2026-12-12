@@ -22,6 +22,26 @@ namespace HYS.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("HYS.Models.FixedAsset", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Brand").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("Category").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
+                    b.Property<string>("Code").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<string>("Description").HasColumnType("nvarchar(max)");
+                    b.Property<bool>("IsActive").HasColumnType("bit");
+                    b.Property<string>("Model").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(150).HasColumnType("nvarchar(150)");
+                    b.Property<decimal?>("PurchaseCost").HasColumnType("decimal(18,2)");
+                    b.Property<DateTime?>("PurchaseDate").HasColumnType("datetime2");
+                    b.Property<string>("SerialNumber").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.HasKey("Id");
+                    b.HasIndex("Code").IsUnique();
+                    b.ToTable("FixedAssets");
+                });
+
             modelBuilder.Entity("HYS.Models.ExternalConnectionProfile", b =>
                 {
                     b.Property<int>("Id")

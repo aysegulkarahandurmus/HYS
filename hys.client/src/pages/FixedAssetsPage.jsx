@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import PaginationBar, { SortableTh } from '../components/PaginationBar';
+import ExcelExportButton from '../components/ExcelExportButton';
+import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
+import ColumnGroupingBar from '../components/ColumnGroupingBar';
+import GroupedTableRows from '../components/GroupedTableRows';
+import useTablePreferences from '../hooks/useTablePreferences';
+import useTableGrouping from '../hooks/useTableGrouping';
+import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
+
+const API_URL = 'https://localhost:7027/api/fixedassets';
+const KEYS = ['id', 'code', 'name', 'category', 'brand', 'model', 'serialNumber', 'purchaseDate', 'purchaseCost', 'isActive'];
+const COLUMNS = [
+    { key: 'id', label: 'ID', value: 'id' },
+    { key: 'code', label: 'Demirbaş Kodu', value: 'code' },
+    { key: 'name', label: 'Demirbaş Adı', value: 'name' },
+    { key: 'category', label: 'Kategori', value: 'category' },
+    { key: 'brand', label: 'Marka', value: (row) => row.brand || '-' },
+    { key: 'model', label: 'Model', value: (row) => row.model || '-' },
+    { key: 'serialNumber', label: 'Seri No', value: (row) => row.serialNumber || '-' },
+    { key: 'purchaseDate', label: 'Alış Tarihi', value: (row) => row.purchaseDate ? new Date(row.purchaseDate).toLocaleDateString('tr-TR') : '-' },
+    { key: 'purchaseCost', label: 'Alış Bedeli', value: (row) => row.purchaseCost == null ? '-' : Number(row.purchaseCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) },
+    { key: 'isActive', label: 'Durum', value: (row) => row.isActive ? 'Aktif' : 'Pasif' },
+];
+const EMPTY = { code: '', name: '', category: 'Genel', brand: '', model: '', serialNumber: '', purchaseDate: '', purchaseCost: '', description: '', isActive: true };
+const FILTER_KEYS = { id: 'id', code: 'code', name: 'name', category: 'category', brand: 'brand', model: 'model', serialNumber: 'serialNumber', purchaseDate: 'purchaseDate', purchaseCost: 'purchaseCost', isActive: 'status' };
+const FILTER_HINTS = { id: 'Ara', code: 'İçerir…', name: 'İçerir…', category: 'İçerir…', brand: 'İçerir…', model: 'İçerir…', serialNumber: 'İçerir…', purchaseDate: 'İçerir…', purchaseCost: 'Ara…', isActive: 'Aktif/Pasif' };
+const DEFAULT_WIDTHS = { id: 65, code: 145, name: 200, category: 130, brand: 120, model: 120, serialNumber: 135, purchaseDate: 115, purchaseCost: 125, isActive: 85 };
+const INPUT_STYLE = { width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#1e293b' };
+const BUTTON_STYLE = { padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#334155', fontWeight: 600, cursor: 'pointer' };
+
+function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'Ctrl+D' } }) {
+    const [assets, setAssets] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+    const [selectedId, setSelectedId] = useState(null);
+    const [form, setForm] = useState(EMPTY);
+    const [editingId, setEditingId] = useState(null);
+    const [modalOpen, setModalOpen] = useState(false);
+    const [filters, setFilters] = useState(Object.fromEntries(KEYS.map((key) => [FILTER_KEYS[key], ''])));
+    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [columnWidths, setColumnWidths] = useTablePreferences('fixed-assets', DEFAULT_WIDTHS);
+    const [hiddenColumns, setHiddenColumns] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('hys-hidden-columns-fixed-assets')) || []; } catch { return []; }
+    });
+    const [columnOrder, setColumnOrder] = useState(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('hys-column-order-fixed-assets'));
+            return Array.isArray(saved) ? [...saved.filter((key) => KEYS.includes(key)), ...KEYS.filter((key) => !saved.includes(key))] : KEYS;
+        } catch { return KEYS; }
+    });
+    const [draggedColumn, setDraggedColumn] = useState(null);
+    const { groupKeys, setGroupKeys } = useTableGrouping('fixed-assets', KEYS);
+
+    const fetchAssets = useCallback(async () => {
+        try {
+            setError('');
+            const response = await fetch(API_URL);
+            if (!response.ok) throw new Error('Demirbaş listesi alınamadı.');
+            setAssets(await response.json());
+        } catch (fetchError) {
+            setError(fetchError.message || 'Demirbaş listesi alınamadı.');
+        } finally { setLoading(false); }
+    }, []);
+
+    useEffect(() => { fetchAssets(); }, [fetchAssets]);
+    useEffect(() => { localStorage.setItem('hys-hidden-columns-fixed-assets', JSON.stringify(hiddenColumns)); }, [hiddenColumns]);
+    useEffect(() => { localStorage.setItem('hys-column-order-fixed-assets', JSON.stringify(columnOrder)); }, [columnOrder]);
+
+    const visibleColumns = useMemo(() => columnOrder.filter((key) => !hiddenColumns.includes(key)), [columnOrder, hiddenColumns]);
+    const orderedColumns = useMemo(() => visibleColumns.map((key) => COLUMNS.find((column) => column.key === key)).filter(Boolean), [visibleColumns]);
+    const filteredRows = useMemo(() => assets.filter((asset) => KEYS.every((key) => {
+        const filter = String(filters[FILTER_KEYS[key]] || '').trim().toLocaleLowerCase('tr-TR');
+        if (!filter) return true;
+        const column = COLUMNS.find((item) => item.key === key);
+        const raw = typeof column.value === 'function' ? column.value(asset) : asset[column.value];
+        return String(raw ?? '').toLocaleLowerCase('tr-TR').includes(filter);
+    })), [assets, filters]);
+    const sortedRows = useMemo(() => sortRows(filteredRows, sortConfig, (row, key) => {
+        if (key === 'purchaseDate') return row.purchaseDate ? new Date(row.purchaseDate).getTime() : null;
+        if (key === 'purchaseCost') return row.purchaseCost == null ? null : Number(row.purchaseCost);
+        if (key === 'isActive') return row.isActive;
+        return row[key];
+    }), [filteredRows, sortConfig]);
+    const pagination = paginateRows(sortedRows, page, pageSize);
+    const selectedAsset = assets.find((asset) => asset.id === selectedId) || null;
+    const hasActiveFilter = Object.values(filters).some((value) => String(value).trim() !== '');
+
+    const resizeColumn = (event, key) => {
+        event.preventDefault(); event.stopPropagation();
+        const startX = event.clientX; const startWidth = columnWidths[key] ?? 120;
+        const handleMove = (moveEvent) => setColumnWidths((previous) => ({ ...previous, [key]: Math.max(65, startWidth + moveEvent.clientX - startX) }));
+        const handleUp = () => { window.removeEventListener('mousemove', handleMove); window.removeEventListener('mouseup', handleUp); };
+        window.addEventListener('mousemove', handleMove); window.addEventListener('mouseup', handleUp);
+    };
+
+    const moveColumn = (targetKey, sourceKey = draggedColumn, insertBefore = false) => {
+        if (!sourceKey || sourceKey === targetKey) return;
+        setColumnOrder((current) => {
+            const next = current.filter((key) => key !== sourceKey);
+            const targetIndex = next.indexOf(targetKey);
+            next.splice(targetIndex < 0 ? next.length : targetIndex + (insertBefore ? 0 : 1), 0, sourceKey);
+            return next;
+        });
+        setDraggedColumn(null);
+    };
+
+    const openNew = () => { setEditingId(null); setForm({ ...EMPTY }); setError(''); setMessage(''); setModalOpen(true); };
+    const openEdit = (asset) => {
+        setEditingId(asset.id);
+        setForm({ ...EMPTY, ...asset, purchaseDate: asset.purchaseDate ? asset.purchaseDate.slice(0, 10) : '', purchaseCost: asset.purchaseCost ?? '' });
+        setError(''); setMessage(''); setModalOpen(true);
+    };
+
+    const saveAsset = async (event) => {
+        event.preventDefault(); setError(''); setMessage('');
+        const body = { ...form, purchaseCost: form.purchaseCost === '' ? null : Number(form.purchaseCost), purchaseDate: form.purchaseDate || null };
+        try {
+            const response = await fetch(editingId ? `${API_URL}/${editingId}` : API_URL, {
+                method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+            });
+            if (!response.ok) {
+                let details = await response.text();
+                try { details = JSON.parse(details); } catch { /* Keep the plain API message. */ }
+                throw new Error(typeof details === 'string' ? details : details.title || Object.values(details.errors || {}).flat().join(' ') || 'Demirbaş kaydedilemedi.');
+            }
+            setModalOpen(false); setMessage(editingId ? 'Demirbaş güncellendi.' : 'Demirbaş eklendi.'); await fetchAssets();
+        } catch (saveError) { setError(saveError.message); }
+    };
+
+    const panelStyle = { padding: '18px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#fff' };
+    const setFilter = (key, value) => { setFilters((current) => ({ ...current, [FILTER_KEYS[key]]: value })); setPage(1); };
+    const clearFilters = () => { setFilters(Object.fromEntries(KEYS.map((key) => [FILTER_KEYS[key], '']))); setPage(1); };
+    const formatCell = (asset, key) => {
+        if (key === 'purchaseDate') return asset.purchaseDate ? new Date(asset.purchaseDate).toLocaleDateString('tr-TR') : '-';
+        if (key === 'purchaseCost') return asset.purchaseCost == null ? '-' : Number(asset.purchaseCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+        if (key === 'isActive') return <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', background: asset.isActive ? '#dcfce7' : '#fee2e2', color: asset.isActive ? '#166534' : '#991b1b' }}>{asset.isActive ? 'Aktif' : 'Pasif'}</span>;
+        return asset[key] ?? '-';
+    };
+
+    return (
+        <div style={{ padding: '24px 32px', backgroundColor: '#ffffff', minHeight: 'calc(100vh - 58px)', textAlign: 'left', color: '#1e293b' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '16px', gap: '14px', flexWrap: 'wrap' }}>
+                    <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '18px' }}>
+                        Demirbaş Tanımları
+                        <ExcelExportButton rows={sortedRows} columnWidths={columnWidths} fileName="Demirbas_Listesi" sheetName="Demirbaşlar" columns={orderedColumns.map((column) => ({ key: column.key, header: column.label, value: column.value }))} />
+                        <ColumnVisibilityMenu columns={COLUMNS} hiddenColumns={hiddenColumns} setHiddenColumns={setHiddenColumns} draggedColumn={draggedColumn} setDraggedColumn={setDraggedColumn} />
+                    </h2>
+                    <div style={{ fontSize: '13px', color: '#64748b' }}>
+                        Filtrelenen: <strong>{filteredRows.length}</strong> / Toplam: <strong>{assets.length}</strong>
+                        {hasActiveFilter && <button type="button" onClick={clearFilters} style={{ marginLeft: '10px', padding: '4px 10px', fontSize: '12px', backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}>Filtreleri Temizle</button>}
+                    </div>
+                </div>
+                {error && <div role="alert" style={{ ...panelStyle, marginBottom: '10px', background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
+                {message && <div role="status" style={{ ...panelStyle, marginBottom: '10px', background: '#dcfce7', color: '#166534' }}>{message}</div>}
+                <ColumnGroupingBar columns={COLUMNS} groupKeys={groupKeys} setGroupKeys={setGroupKeys} />
+                <div style={{ ...panelStyle, padding: 0, overflow: 'auto' }}>
+                    {loading ? <div style={{ padding: '24px' }}>Demirbaşlar yükleniyor…</div> : (
+                        <table style={{ width: '100%', minWidth: '900px', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
+                            <colgroup>{orderedColumns.map((column) => <col key={column.key} style={{ width: `${columnWidths[column.key] ?? DEFAULT_WIDTHS[column.key]}px` }} />)}</colgroup>
+                            <thead>
+                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
+                                    {orderedColumns.map((column) => <SortableTh key={column.key} label={column.label} sortKey={column.key} sortConfig={sortConfig} onSort={(key, event) => { setSortConfig((previous) => toggleSort(previous, key, event?.shiftKey)); setPage(1); }} onResizeStart={(event) => resizeColumn(event, column.key)} onColumnDragStart={setDraggedColumn} onColumnDrop={moveColumn} style={{ width: `${columnWidths[column.key] ?? DEFAULT_WIDTHS[column.key]}px`, textAlign: 'left' }} />)}
+                                </tr>
+                                <tr>{orderedColumns.map((column) => <th key={column.key} style={{ padding: '4px', background: '#fff' }}>{column.key === 'isActive' ? <select value={filters.status} onChange={(event) => setFilter(column.key, event.target.value)} style={INPUT_STYLE}><option value="">Tümü</option><option value="aktif">Aktif</option><option value="pasif">Pasif</option></select> : <input value={filters[FILTER_KEYS[column.key]]} onChange={(event) => setFilter(column.key, event.target.value)} placeholder={FILTER_HINTS[column.key]} style={INPUT_STYLE} />}</th>)}</tr>
+                            </thead>
+                            <tbody>
+                                {pagination.pagedRows.length === 0 ? <tr><td colSpan={Math.max(1, orderedColumns.length)} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>{assets.length ? 'Filtreye uygun demirbaş bulunamadı.' : 'Henüz demirbaş kaydı yok.'}</td></tr> : (
+                                    <GroupedTableRows rows={pagination.pagedRows} groupKeys={groupKeys.filter((key) => !hiddenColumns.includes(key))} columns={COLUMNS} getGroupValue={(row, key) => row[key]} colSpan={orderedColumns.length} renderRow={(asset) => <tr key={asset.id} onClick={() => setSelectedId(asset.id)} onDoubleClick={() => openEdit(asset)} title={`Seçmek için tıkla, düzenlemek için ${shortcutMap.EDIT_RECORD} / çift tıkla`} style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: asset.id === selectedId ? '#dbeafe' : '#fff', cursor: 'pointer' }}>{orderedColumns.map((column) => <td key={column.key} style={{ padding: '9px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{formatCell(asset, column.key)}</td>)}</tr>} />
+                                )}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+                <div style={{ marginTop: '10px' }}><PaginationBar page={pagination.safePage} totalPages={pagination.totalPages} totalCount={pagination.totalCount} pageSize={pagination.safeSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /></div>
+                <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <button type="button" onClick={openNew} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>+ Ekle ({shortcutMap.NEW_RECORD})</button>
+                    <button type="button" onClick={() => selectedAsset && openEdit(selectedAsset)} disabled={!selectedAsset} style={{ padding: '10px 20px', backgroundColor: selectedAsset ? '#0f766e' : '#cbd5e1', color: selectedAsset ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedAsset ? 'pointer' : 'not-allowed' }}>✎ Düzenle ({shortcutMap.EDIT_RECORD})</button>
+                    <span style={{ fontSize: '12px', color: '#64748b', marginLeft: 'auto' }}>Satırı seçip düzenleyebilir veya çift tıklayabilirsin.</span>
+                </div>
+
+            {modalOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'grid', placeItems: 'center', padding: '18px', background: '#0f172a80' }}>
+                <form onSubmit={saveAsset} style={{ width: 'min(720px, 96vw)', maxHeight: '92vh', overflowY: 'auto', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>
+                    <h2 style={{ margin: '0 0 16px', fontSize: '19px' }}>{editingId ? 'Demirbaş Kartını Düzenle' : 'Yeni Demirbaş Kartı'}</h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                        {[['code', 'Demirbaş Kodu', true], ['name', 'Demirbaş Adı', true], ['category', 'Kategori', true], ['brand', 'Marka'], ['model', 'Model'], ['serialNumber', 'Seri Numarası']].map(([key, label, required]) => <label key={key} style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>{label}<input required={!!required} maxLength={key === 'code' ? 40 : key === 'name' ? 150 : key === 'category' ? 80 : 100} value={form[key] || ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>)}
+                        <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Alış Tarihi<input type="date" value={form.purchaseDate || ''} onChange={(event) => setForm((current) => ({ ...current, purchaseDate: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>
+                        <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Alış Bedeli<input type="number" min="0" step="0.01" value={form.purchaseCost ?? ''} onChange={(event) => setForm((current) => ({ ...current, purchaseCost: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>
+                    </div>
+                    <label style={{ display: 'block', marginTop: '12px', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Açıklama<textarea value={form.description || ''} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={3} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400, resize: 'vertical' }} /></label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '14px 0' }}><input type="checkbox" checked={!!form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Aktif</label>
+                    {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><button type="button" onClick={() => setModalOpen(false)} style={BUTTON_STYLE}>İptal</button><button type="submit" style={{ ...BUTTON_STYLE, border: 0, background: '#2563eb', color: '#fff' }}>Kaydet</button></div>
+                </form>
+            </div>}
+        </div>
+    );
+}
+
+export default FixedAssetsPage;

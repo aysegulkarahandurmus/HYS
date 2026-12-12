@@ -17,6 +17,16 @@ namespace HYS.Data
         public DbSet<UserPreference> UserPreferences { get; set; }
         public DbSet<FavoriteScreen> FavoriteScreens { get; set; }
         public DbSet<ExternalConnectionProfile> ExternalConnectionProfiles { get; set; }
+        public DbSet<FixedAsset> FixedAssets { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<FixedAsset>()
+                .HasIndex(asset => asset.Code)
+                .IsUnique();
+
+            base.OnModelCreating(modelBuilder);
+        }
 
     }
 }
