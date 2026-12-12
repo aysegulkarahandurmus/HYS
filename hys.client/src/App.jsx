@@ -12,6 +12,9 @@ import AssetCustodiesPage from './pages/AssetCustodiesPage';
 import SalesContractsPage from './pages/SalesContractsPage';
 import ProgressBillingsPage from './pages/ProgressBillingsPage';
 import AIAssistantPage from './pages/AIAssistantPage';
+import AuthPage from './pages/AuthPage';
+import UserAdminPage from './pages/UserAdminPage';
+import { apiFetch, clearAccessToken, getAccessToken } from './apiClient';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
@@ -35,7 +38,7 @@ const READY_SCREENS = [
     { id: 'custody', label: 'Zimmet İşlemleri' },
     { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları' },
     { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri' },
-    { id: 'ai-assistant', label: 'Yapay Zeka Asistanı' },
+    { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi' },
 ];
 
 const eventToCombo = (e) => {
@@ -147,6 +150,7 @@ const MENU_TREE = [
                 screens: [
                     { id: 'shortcuts', label: '⌨ Kısayol Ayarları', ready: true },
                     { id: 'startup-setting', label: '🚀 Açılış Sayfası Ayarı', ready: true },
+                    { id: 'user-admin', label: '👥 Kullanıcı ve Yetki Yönetimi', ready: true },
                 ],
             },
         ],
@@ -154,9 +158,11 @@ const MENU_TREE = [
 ];
 
 function App() {
+    const [authStatus, setAuthStatus] = useState({ state: 'checking', user: null });
     const [activePage, setActivePage] = useState(null);
     const [startupPage, setStartupPage] = useState('');
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [isAiPanelOpen, setIsAiPanelOpen] = useState(true);
 
     const [expandedGroups, setExpandedGroups] = useState({ malzeme: true });
     const [expandedSubGroups, setExpandedSubGroups] = useState({ 'malzeme-tanimlar': true });
@@ -186,6 +192,50 @@ function App() {
     };
     const retryTimerRef = useRef(null);
 
+    const hasPermission = (code) => authStatus.user?.permissions?.includes(code) === true;
+    const screenPermissions = {
+        items: 'items.read', 'stock-movements': 'stock-movements.read', 'warehouse-transfer': 'warehouse-transfers.read',
+        warehouses: 'warehouses.read', 'excel-import': 'data-import.read', 'integration-params': 'integrations.read',
+        'asset-cards': 'fixed-assets.read', custody: 'asset-custodies.read', contracts: 'contracts.read',
+        'progress-billing': 'progress-billings.read', 'user-admin': 'users.manage',
+    };
+    const canOpenScreen = (screenId) => {
+        if (['home', 'help', 'favorites', 'ai-assistant'].includes(screenId)) return true;
+        if (['shortcuts', 'startup-setting'].includes(screenId)) return hasPermission('settings.read');
+        const permission = screenPermissions[screenId];
+        return permission ? hasPermission(permission) : false;
+    };
+
+    useEffect(() => {
+        let cancelled = false;
+        const initializeAuth = async () => {
+            try {
+                const statusResponse = await apiFetch('https://localhost:7027/api/auth/status');
+                const status = await statusResponse.json();
+                if (!statusResponse.ok) throw new Error('HYS API oturum durumu alınamadı.');
+                if (status.requiresInitialSetup) {
+                    clearAccessToken();
+                    if (!cancelled) setAuthStatus({ state: 'setup', user: null });
+                    return;
+                }
+                if (!getAccessToken()) {
+                    if (!cancelled) setAuthStatus({ state: 'login', user: null });
+                    return;
+                }
+                const meResponse = await apiFetch('https://localhost:7027/api/auth/me');
+                if (!meResponse.ok) throw new Error('Oturum doğrulanamadı.');
+                const user = await meResponse.json();
+                if (!cancelled) setAuthStatus({ state: 'authenticated', user });
+            } catch {
+                if (!cancelled) setAuthStatus({ state: 'error', user: null });
+            }
+        };
+        const onSessionExpired = () => setAuthStatus({ state: 'login', user: null });
+        window.addEventListener('hys:session-expired', onSessionExpired);
+        initializeAuth();
+        return () => { cancelled = true; window.removeEventListener('hys:session-expired', onSessionExpired); };
+    }, []);
+
     const shortcutMap = { ...DEFAULT_SHORTCUT_MAP };
     shortcuts.forEach((s) => {
         shortcutMap[s.actionKey] = s.keyCombo;
@@ -193,12 +243,16 @@ function App() {
 
     const fetchInitialPreferences = async (retryAttempt = 0) => {
         if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+        if (!hasPermission('settings.read')) {
+            setActivePage('home');
+            return;
+        }
 
         try {
             const [scRes, stRes, favRes] = await Promise.all([
-                fetch(SHORTCUTS_URL),
-                fetch(STARTUP_URL),
-                fetch(FAVORITES_URL),
+                apiFetch(SHORTCUTS_URL),
+                apiFetch(STARTUP_URL),
+                apiFetch(FAVORITES_URL),
             ]);
             if (!scRes.ok || !stRes.ok || !favRes.ok) throw new Error('Ayarlar alınamadı.');
 
@@ -211,7 +265,7 @@ function App() {
             setShortcuts(scData);
             setStartupPage(stData.startupPage || '');
             setFavorites(favData);
-            setActivePage(stData.startupPage || 'home');
+            setActivePage(stData.startupPage && canOpenScreen(stData.startupPage) ? stData.startupPage : 'home');
         } catch {
             if (retryAttempt < 4) {
                 retryTimerRef.current = setTimeout(() => fetchInitialPreferences(retryAttempt + 1), 1500);
@@ -222,11 +276,12 @@ function App() {
     };
 
     useEffect(() => {
+        if (authStatus.state !== 'authenticated') return undefined;
         fetchInitialPreferences();
         return () => {
             if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         };
-    }, []);
+    }, [authStatus.state]);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -273,7 +328,8 @@ function App() {
                         if (matchedFav) {
                             e.preventDefault();
                             setIsMenuOpen(false);
-                            setActivePage(matchedFav.screenId);
+                            if (matchedFav.screenId === 'ai-assistant') setIsAiPanelOpen(true);
+                            else setActivePage(matchedFav.screenId);
                         }
                     }
                 }
@@ -299,7 +355,7 @@ function App() {
     const handleSaveShortcuts = async () => {
         try {
             setShortcutError('');
-            const response = await fetch(SHORTCUTS_URL, {
+            const response = await apiFetch(SHORTCUTS_URL, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(draftShortcuts),
@@ -315,7 +371,7 @@ function App() {
     const handleResetShortcuts = async () => {
         try {
             setShortcutError('');
-            const response = await fetch(`${SHORTCUTS_URL}/reset`, { method: 'POST' });
+            const response = await apiFetch(`${SHORTCUTS_URL}/reset`, { method: 'POST' });
             if (!response.ok) throw new Error('Sıfırlama başarısız.');
             const resetData = await response.json();
             setShortcuts(resetData);
@@ -326,7 +382,7 @@ function App() {
     };
 
     const handleSaveStartupPage = async () => {
-        const response = await fetch(STARTUP_URL, {
+        const response = await apiFetch(STARTUP_URL, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ startupPage: draftStartupPage }),
@@ -343,10 +399,10 @@ function App() {
     const isCurrentFavorite = favorites.some((f) => f.screenId === activePage);
 
     const handleQuickAddCurrentToFavorites = async () => {
-        if (!currentReadyScreen || isCurrentFavorite) return;
+        if (!currentReadyScreen || isCurrentFavorite || !hasPermission('settings.update')) return;
 
         try {
-            const response = await fetch(FAVORITES_URL, {
+            const response = await apiFetch(FAVORITES_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -369,6 +425,11 @@ function App() {
 
     const handleScreenClick = (screen) => {
         setIsMenuOpen(false);
+        if (!canOpenScreen(screen.id)) return;
+        if (screen.id === 'ai-assistant') {
+            setIsAiPanelOpen(true);
+            return;
+        }
         if (screen.id === 'shortcuts') {
             openShortcutModal();
             return;
@@ -382,6 +443,11 @@ function App() {
 
     const handleGuideNavigate = (screenId) => {
         setIsMenuOpen(false);
+        if (!canOpenScreen(screenId)) return;
+        if (screenId === 'ai-assistant') {
+            setIsAiPanelOpen(true);
+            return;
+        }
         if (screenId === 'shortcuts') {
             openShortcutModal();
             return;
@@ -421,6 +487,28 @@ function App() {
     }
 
     const modalBusy = isShortcutModalOpen || isStartupModalOpen;
+
+    const visibleMenuTree = MENU_TREE.map((group) => group.children
+        ? { ...group, children: group.children.map((child) => child.screens
+            ? { ...child, screens: child.screens.filter((screen) => canOpenScreen(screen.id)) }
+            : child).filter((child) => child.screens ? child.screens.length > 0 : canOpenScreen(child.id)) }
+        : group).filter((group) => !group.children || group.children.length > 0);
+    const visibleReadyScreens = READY_SCREENS.filter((screen) => canOpenScreen(screen.id));
+
+    const handleAuthenticated = (user) => setAuthStatus({ state: 'authenticated', user });
+    const handleLogout = () => {
+        clearAccessToken();
+        setAuthStatus({ state: 'login', user: null });
+        setActivePage(null);
+        setIsMenuOpen(false);
+        setShortcuts([]);
+        setFavorites([]);
+        setStartupPage('');
+    };
+
+    if (authStatus.state === 'checking') return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#64748b', fontFamily: 'system-ui, sans-serif' }}>HYS oturumu kontrol ediliyor…</div>;
+    if (authStatus.state === 'setup' || authStatus.state === 'login') return <AuthPage mode={authStatus.state} onAuthenticated={handleAuthenticated} />;
+    if (authStatus.state === 'error') return <AuthPage mode="login" onAuthenticated={handleAuthenticated} />;
 
     return (
         <div style={{ width: '100%', minHeight: '100vh', backgroundColor: '#f1f5f9', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
@@ -528,6 +616,17 @@ function App() {
                     >
                         ❔
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => setIsAiPanelOpen((open) => !open)}
+                        title={isAiPanelOpen ? 'Yapay Zeka Asistanını kapat' : 'Yapay Zeka Asistanını aç'}
+                        aria-label={isAiPanelOpen ? 'Yapay Zeka Asistanını kapat' : 'Yapay Zeka Asistanını aç'}
+                        style={{ display: 'grid', placeItems: 'center', minWidth: '36px', height: '36px', padding: '0 9px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: isAiPanelOpen ? '#2563eb' : '#1e293b', color: '#e2e8f0', fontSize: '16px', cursor: 'pointer' }}
+                    >
+                        ✨
+                    </button>
+                    <span style={{ color: '#cbd5e1', fontSize: 12, whiteSpace: 'nowrap' }}>{authStatus.user?.displayName}</span>
+                    <button type="button" onClick={handleLogout} title="Oturumu kapat" style={{ padding: '7px 10px', border: '1px solid #334155', borderRadius: 6, background: '#1e293b', color: '#e2e8f0', cursor: 'pointer' }}>Çıkış</button>
                 </div>
             </header>
 
@@ -561,7 +660,7 @@ function App() {
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            {MENU_TREE.map((group) => {
+                            {visibleMenuTree.map((group) => {
                                 if (group.directScreenId) {
                                     const isActive = activePage === group.directScreenId;
                                     return (
@@ -727,7 +826,7 @@ function App() {
             )}
 
             {/* Aktif Sayfa İçeriği */}
-            <main>
+            <main className={isAiPanelOpen ? 'hys-page-shell' : undefined}>
                 {activePage === null && (
                     <div style={{ padding: '64px 32px', textAlign: 'center', color: '#64748b' }}>
                         HYS ERP yükleniyor...
@@ -741,13 +840,13 @@ function App() {
                             Sol üstteki <strong>☰</strong> menüsünden açmak istediğiniz ekranı seçebilirsiniz.
                         </p>
 
-                        {favorites.length > 0 && (
+                        {favorites.filter((favorite) => canOpenScreen(favorite.screenId)).length > 0 && (
                             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '20px' }}>
-                                {favorites.map((fav) => (
+                                {favorites.filter((favorite) => canOpenScreen(favorite.screenId)).map((fav) => (
                                     <button
                                         key={fav.id}
                                         type="button"
-                                        onClick={() => setActivePage(fav.screenId)}
+                                        onClick={() => fav.screenId === 'ai-assistant' ? setIsAiPanelOpen(true) : setActivePage(fav.screenId)}
                                         style={{ padding: '10px 16px', backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', color: '#1e293b', fontSize: '14px' }}
                                     >
                                         ⭐ {fav.screenTitle}
@@ -782,10 +881,10 @@ function App() {
 
                 {activePage === 'favorites' && (
                     <FavoritesPage
-                        favorites={favorites}
-                        availableScreens={READY_SCREENS}
+                        favorites={favorites.filter((favorite) => canOpenScreen(favorite.screenId))}
+                        availableScreens={visibleReadyScreens}
                         onFavoritesChange={setFavorites}
-                        onNavigate={(screenId) => setActivePage(screenId)}
+                        onNavigate={handleGuideNavigate}
                         onCapturingChange={setIsCapturingFavoriteKey}
                     />
                 )}
@@ -826,15 +925,24 @@ function App() {
                 {activePage === 'custody' && <AssetCustodiesPage />}
                 {activePage === 'contracts' && <SalesContractsPage />}
                 {activePage === 'progress-billing' && <ProgressBillingsPage />}
-                {activePage === 'ai-assistant' && <AIAssistantPage />}
+                {activePage === 'user-admin' && <UserAdminPage />}
                 {activePage &&
-                    !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant'].includes(activePage) && (
+                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin'].includes(activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>
                         </div>
                     )}
             </main>
+
+            <AIAssistantPage
+                isOpen={isAiPanelOpen}
+                onClose={() => setIsAiPanelOpen(false)}
+                screenId={activePage || 'home'}
+                screenTitle={breadcrumb[breadcrumb.length - 1] || 'Ana Ekran'}
+                permissions={authStatus.user?.permissions || []}
+                onNavigate={handleGuideNavigate}
+            />
 
             {/* Ortak Kısayol Ayarları Popup'ı */}
             {isShortcutModalOpen && (

@@ -6,6 +6,7 @@
         public int Id { get; set; }
         public string PreferenceKey { get; set; } = string.Empty;
         public string PreferenceValue { get; set; } = string.Empty;
+        public int? UserId { get; set; }
     }
 
     // Kullanıcının Sık Kullanılan ekranlarını ve özel kısayollarını tutar
@@ -16,5 +17,6 @@
         public string ScreenTitle { get; set; } = string.Empty; // Örn: "Depo Tanımları"
         public string? ShortcutKey { get; set; }                // Örn: "F4", "Alt+1"
         public int SortOrder { get; set; } = 0;
+        public int? UserId { get; set; }
     }
 }

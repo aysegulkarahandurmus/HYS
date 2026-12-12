@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import ExcelExportButton from '../components/ExcelExportButton';
@@ -71,7 +72,7 @@ function ProgressBillingsPage() {
     const fetchData = useCallback(async () => {
         try {
             setError('');
-            const [documentsResponse, contractsResponse] = await Promise.all([fetch(API_URL), fetch(CONTRACTS_URL)]);
+            const [documentsResponse, contractsResponse] = await Promise.all([apiFetch(API_URL), apiFetch(CONTRACTS_URL)]);
             if (!documentsResponse.ok || !contractsResponse.ok) throw new Error('Hakediş veya sözleşme kayıtları alınamadı.');
             const [documentData, contractData] = await Promise.all([documentsResponse.json(), contractsResponse.json()]);
             setDocuments(documentData); setContracts(contractData);
@@ -147,7 +148,7 @@ function ProgressBillingsPage() {
         event.preventDefault(); setSaving(true); setError(''); setMessage('');
         try {
             const payload = { ...form, contractId: Number(form.contractId), lines: form.lines.map((line) => ({ unitPriceId: Number(line.unitPriceId), quantity: Number(line.quantity) })) };
-            const response = await fetch(editingId ? `${API_URL}/${editingId}` : API_URL, { method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const response = await apiFetch(editingId ? `${API_URL}/${editingId}` : API_URL, { method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             if (!response.ok) throw new Error(await getError(response, 'Hakediş kaydedilemedi.'));
             setModalOpen(false); setMessage(editingId ? 'Taslak hakediş güncellendi.' : 'Taslak hakediş oluşturuldu.'); await fetchData();
         } catch (saveError) { setError(saveError.message); }
@@ -158,7 +159,7 @@ function ProgressBillingsPage() {
         if (!window.confirm(`“${selectedDocument.documentNo}” hakedişini onaylamak istiyor musun? Onaylanan kayıt düzenlenemez.`)) return;
         setError(''); setMessage('');
         try {
-            const response = await fetch(`${API_URL}/${selectedDocument.id}/approve`, { method: 'POST' });
+            const response = await apiFetch(`${API_URL}/${selectedDocument.id}/approve`, { method: 'POST' });
             if (!response.ok) throw new Error(await getError(response, 'Hakediş onaylanamadı.'));
             setMessage('Hakediş onaylandı; artık değiştirilemez.'); await fetchData();
         } catch (approveError) { setError(approveError.message); }

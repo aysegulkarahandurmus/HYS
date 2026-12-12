@@ -2,6 +2,7 @@
 using HYS.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace HYS.Controllers
 {
@@ -16,12 +17,15 @@ namespace HYS.Controllers
             _context = context;
         }
 
+        private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
         // 1. Seçili Açılış Sayfasını getir (GET: api/userpreferences/startup-page)
         [HttpGet("startup-page")]
         public async Task<ActionResult<object>> GetStartupPage()
         {
             var pref = await _context.UserPreferences
-                .FirstOrDefaultAsync(p => p.PreferenceKey == "STARTUP_PAGE");
+                .FirstOrDefaultAsync(p => p.PreferenceKey == "STARTUP_PAGE" && p.UserId == CurrentUserId);
+            pref ??= await _context.UserPreferences.FirstOrDefaultAsync(p => p.PreferenceKey == "STARTUP_PAGE" && p.UserId == null);
 
             return Ok(new { startupPage = pref?.PreferenceValue ?? "" });
         }
@@ -32,14 +36,15 @@ namespace HYS.Controllers
         {
             var value = (dto.StartupPage ?? "").Trim();
             var pref = await _context.UserPreferences
-                .FirstOrDefaultAsync(p => p.PreferenceKey == "STARTUP_PAGE");
+                .FirstOrDefaultAsync(p => p.PreferenceKey == "STARTUP_PAGE" && p.UserId == CurrentUserId);
 
             if (pref == null)
             {
                 pref = new UserPreference
                 {
                     PreferenceKey = "STARTUP_PAGE",
-                    PreferenceValue = value
+                    PreferenceValue = value,
+                    UserId = CurrentUserId,
                 };
                 _context.UserPreferences.Add(pref);
             }
@@ -56,10 +61,19 @@ namespace HYS.Controllers
         [HttpGet("favorites")]
         public async Task<ActionResult<IEnumerable<FavoriteScreen>>> GetFavorites()
         {
-            return await _context.FavoriteScreens
-                .OrderBy(f => f.SortOrder)
-                .ThenBy(f => f.Id)
-                .ToListAsync();
+            var favorites = await _context.FavoriteScreens.Where(f => f.UserId == CurrentUserId)
+                .OrderBy(f => f.SortOrder).ThenBy(f => f.Id).ToListAsync();
+            if (favorites.Count == 0)
+            {
+                var legacy = await _context.FavoriteScreens.Where(f => f.UserId == null).OrderBy(f => f.SortOrder).ThenBy(f => f.Id).ToListAsync();
+                favorites = legacy.Select(f => new FavoriteScreen { ScreenId = f.ScreenId, ScreenTitle = f.ScreenTitle, ShortcutKey = f.ShortcutKey, SortOrder = f.SortOrder, UserId = CurrentUserId }).ToList();
+                if (favorites.Count > 0)
+                {
+                    _context.FavoriteScreens.AddRange(favorites);
+                    await _context.SaveChangesAsync();
+                }
+            }
+            return favorites;
         }
 
         // 4. Sık Kullanılanlara yeni ekran ekle (POST: api/userpreferences/favorites)
@@ -69,7 +83,7 @@ namespace HYS.Controllers
             if (string.IsNullOrWhiteSpace(favorite.ScreenId) || string.IsNullOrWhiteSpace(favorite.ScreenTitle))
                 return BadRequest("Ekran bilgisi boş olamaz.");
 
-            var alreadyExists = await _context.FavoriteScreens.AnyAsync(f => f.ScreenId == favorite.ScreenId);
+            var alreadyExists = await _context.FavoriteScreens.AnyAsync(f => f.UserId == CurrentUserId && f.ScreenId == favorite.ScreenId);
             if (alreadyExists)
                 return BadRequest("Bu ekran zaten Sık Kullanılanlar listesinde mevcut.");
 
@@ -80,14 +94,15 @@ namespace HYS.Controllers
                 if (conflictMsg != null) return BadRequest(conflictMsg);
             }
 
-            var maxOrder = await _context.FavoriteScreens.MaxAsync(f => (int?)f.SortOrder) ?? 0;
+            var maxOrder = await _context.FavoriteScreens.Where(f => f.UserId == CurrentUserId).MaxAsync(f => (int?)f.SortOrder) ?? 0;
 
             var newFav = new FavoriteScreen
             {
                 ScreenId = favorite.ScreenId.Trim(),
                 ScreenTitle = favorite.ScreenTitle.Trim(),
                 ShortcutKey = combo,
-                SortOrder = maxOrder + 1
+                SortOrder = maxOrder + 1,
+                UserId = CurrentUserId
             };
 
             _context.FavoriteScreens.Add(newFav);
@@ -99,7 +114,7 @@ namespace HYS.Controllers
         [HttpPut("favorites/{id}")]
         public async Task<ActionResult<FavoriteScreen>> UpdateFavorite(int id, FavoriteScreen updated)
         {
-            var existing = await _context.FavoriteScreens.FindAsync(id);
+            var existing = await _context.FavoriteScreens.FirstOrDefaultAsync(f => f.Id == id && f.UserId == CurrentUserId);
             if (existing == null)
                 return NotFound("Sık kullanılan kaydı bulunamadı.");
 
@@ -119,7 +134,7 @@ namespace HYS.Controllers
         [HttpDelete("favorites/{id}")]
         public async Task<IActionResult> DeleteFavorite(int id)
         {
-            var existing = await _context.FavoriteScreens.FindAsync(id);
+            var existing = await _context.FavoriteScreens.FirstOrDefaultAsync(f => f.Id == id && f.UserId == CurrentUserId);
             if (existing == null)
                 return NotFound("Kayıt bulunamadı.");
 
@@ -132,12 +147,12 @@ namespace HYS.Controllers
         {
             var normalized = combo.ToLowerInvariant();
 
-            var systemShortcuts = await _context.ShortcutSettings.ToListAsync();
+            var systemShortcuts = await _context.ShortcutSettings.Where(s => s.UserId == CurrentUserId).ToListAsync();
             var usedBySystem = systemShortcuts.FirstOrDefault(s => s.KeyCombo.Trim().ToLowerInvariant() == normalized);
             if (usedBySystem != null)
                 return $"'{combo}' kısayolu '{usedBySystem.ActionName}' sistem işleminde zaten kullanılıyor.";
 
-            var favs = await _context.FavoriteScreens.ToListAsync();
+            var favs = await _context.FavoriteScreens.Where(f => f.UserId == CurrentUserId).ToListAsync();
             var usedByFav = favs.FirstOrDefault(f =>
                 f.Id != excludeFavoriteId &&
                 !string.IsNullOrWhiteSpace(f.ShortcutKey) &&

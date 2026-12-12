@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
@@ -367,7 +368,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         try {
             setLoading(true);
             setError('');
-            const response = await fetch(API_URL);
+            const response = await apiFetch(API_URL);
             if (!response.ok) throw new Error('Malzemeler getirilirken sunucu hatası oluştu.');
             setItems(await response.json());
             setLoading(false);
@@ -398,7 +399,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                 setDetailLoading(true);
                 const whParam = detailWarehouseId !== null ? `&warehouseId=${detailWarehouseId}` : '';
                 const url = `${MOVEMENTS_BY_ITEM_URL}/${selectedId}?page=${detailPage}&pageSize=${detailPageSize}${whParam}`;
-                const res = await fetch(url);
+                const res = await apiFetch(url);
                 if (!res.ok) throw new Error('Hareketler alınamadı.');
                 const data = await res.json();
                 if (!cancelled) {
@@ -510,7 +511,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
             const url = isEdit ? `${API_URL}/${editingId}` : API_URL;
             const method = isEdit ? 'PUT' : 'POST';
 
-            const response = await fetch(url, {
+            const response = await apiFetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),

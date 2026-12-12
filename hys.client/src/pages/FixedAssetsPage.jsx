@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import ExcelExportButton from '../components/ExcelExportButton';
@@ -61,7 +62,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
     const fetchAssets = useCallback(async () => {
         try {
             setError('');
-            const response = await fetch(API_URL);
+            const response = await apiFetch(API_URL);
             if (!response.ok) throw new Error('Demirbaş listesi alınamadı.');
             setAssets(await response.json());
         } catch (fetchError) {
@@ -123,7 +124,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
         event.preventDefault(); setError(''); setMessage('');
         const body = { ...form, purchaseCost: form.purchaseCost === '' ? null : Number(form.purchaseCost), purchaseDate: form.purchaseDate || null };
         try {
-            const response = await fetch(editingId ? `${API_URL}/${editingId}` : API_URL, {
+            const response = await apiFetch(editingId ? `${API_URL}/${editingId}` : API_URL, {
                 method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
             });
             if (!response.ok) {

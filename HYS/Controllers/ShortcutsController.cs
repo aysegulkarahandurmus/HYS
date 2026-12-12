@@ -2,6 +2,7 @@
 using HYS.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace HYS.Controllers
 {
@@ -16,35 +17,37 @@ namespace HYS.Controllers
             _context = context;
         }
 
-        private static List<ShortcutSetting> GetDefaultShortcuts() => new()
+        private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        private List<ShortcutSetting> GetDefaultShortcuts() => new()
         {
             new ShortcutSetting
             {
                 ActionKey = "NEW_RECORD",
                 ActionName = "Yeni Kayıt Aç",
                 KeyCombo = "Ctrl+A",
-                DefaultCombo = "Ctrl+A"
+                DefaultCombo = "Ctrl+A", UserId = CurrentUserId
             },
             new ShortcutSetting
             {
                 ActionKey = "EDIT_RECORD",
                 ActionName = "Seçili Kaydı Düzenle",
                 KeyCombo = "Ctrl+D",
-                DefaultCombo = "Ctrl+D"
+                DefaultCombo = "Ctrl+D", UserId = CurrentUserId
             },
             new ShortcutSetting
             {
                 ActionKey = "SAVE_RECORD",
                 ActionName = "Kaydet (Form Açıkken)",
                 KeyCombo = "Ctrl+S",
-                DefaultCombo = "Ctrl+S"
+                DefaultCombo = "Ctrl+S", UserId = CurrentUserId
             },
             new ShortcutSetting
             {
                 ActionKey = "CLOSE_MODAL",
                 ActionName = "Pencereyi Kapat / İptal",
                 KeyCombo = "Escape",
-                DefaultCombo = "Escape"
+                DefaultCombo = "Escape", UserId = CurrentUserId
             }
         };
 
@@ -52,10 +55,13 @@ namespace HYS.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ShortcutSetting>>> GetShortcuts()
         {
-            var list = await _context.ShortcutSettings.OrderBy(s => s.Id).ToListAsync();
+            var list = await _context.ShortcutSettings.Where(s => s.UserId == CurrentUserId).OrderBy(s => s.Id).ToListAsync();
             if (list.Count == 0)
             {
-                list = GetDefaultShortcuts();
+                var savedDefaults = await _context.ShortcutSettings.Where(s => s.UserId == null).OrderBy(s => s.Id).ToListAsync();
+                list = savedDefaults.Count > 0
+                    ? savedDefaults.Select(s => new ShortcutSetting { ActionKey = s.ActionKey, ActionName = s.ActionName, KeyCombo = s.KeyCombo, DefaultCombo = s.DefaultCombo, UserId = CurrentUserId }).ToList()
+                    : GetDefaultShortcuts();
                 _context.ShortcutSettings.AddRange(list);
                 await _context.SaveChangesAsync();
             }
@@ -78,7 +84,7 @@ namespace HYS.Controllers
                 return BadRequest("Aynı kısayol tuşu birden fazla işleme atanamaz.");
             }
 
-            var existingList = await _context.ShortcutSettings.ToListAsync();
+            var existingList = await _context.ShortcutSettings.Where(s => s.UserId == CurrentUserId).ToListAsync();
             foreach (var item in updatedList)
             {
                 var existing = existingList.FirstOrDefault(x => x.ActionKey == item.ActionKey);
@@ -96,7 +102,7 @@ namespace HYS.Controllers
         [HttpPost("reset")]
         public async Task<ActionResult<IEnumerable<ShortcutSetting>>> ResetShortcuts()
         {
-            var existingList = await _context.ShortcutSettings.OrderBy(s => s.Id).ToListAsync();
+            var existingList = await _context.ShortcutSettings.Where(s => s.UserId == CurrentUserId).OrderBy(s => s.Id).ToListAsync();
             foreach (var item in existingList)
             {
                 item.KeyCombo = item.DefaultCombo;

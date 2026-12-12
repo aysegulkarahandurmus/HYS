@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
@@ -216,10 +217,10 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
             setLoading(true);
             setError('');
             const [trfRes, balRes, whRes, itRes] = await Promise.all([
-                fetch(TRANSFERS_URL),
-                fetch(BALANCES_URL),
-                fetch(WAREHOUSES_URL),
-                fetch(ITEMS_URL),
+                apiFetch(TRANSFERS_URL),
+                apiFetch(BALANCES_URL),
+                apiFetch(WAREHOUSES_URL),
+                apiFetch(ITEMS_URL),
             ]);
 
             if (!trfRes.ok || !balRes.ok || !whRes.ok || !itRes.ok) {
@@ -332,7 +333,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
             const url = isEdit ? `${TRANSFER_POST_URL}/${encodeURIComponent(editingDocNo)}` : TRANSFER_POST_URL;
             const method = isEdit ? 'PUT' : 'POST';
 
-            const response = await fetch(url, {
+            const response = await apiFetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),

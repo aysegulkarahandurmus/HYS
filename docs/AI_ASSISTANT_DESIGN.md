@@ -1,39 +1,52 @@
-# HYS ERP Yapay Zekâ Asistanı Tasarımı
+# HYS kullanıcı, yetki ve AI asistanı
 
-## Amaç ve kapsam
+## İlk kurulum ve oturum açma
 
-Asistan, yetkili kullanıcının HYS ERP kayıtları hakkında Türkçe soru sorup anlaşılır, kaynağı gösterilen özetler almasını sağlar. İlk sürüm salt okunur olmalıdır. Kayıt ekleme, düzenleme, stok hareketi oluşturma, hakediş onaylama veya silme işlemlerini model doğrudan yapmamalıdır.
+Uygulama veritabanına ilk kullanıcı ve rol migration'ları uygulandıktan sonra oturum ekranı açılır. İlk çalıştırmada kullanıcı adı, ad soyad ve en az 10 karakterlik parola ile ilk yönetici oluşturulur. Kurulum API'de kullanıcı tablosu boşken yalnızca bir kez kabul edilir; sonraki kullanıcıları yönetici ekranından ekleyin. Kullanıcı parolaları PBKDF2-SHA256 ile tuzlu ve tekrarlı biçimde saklanır. Beş hatalı girişten sonra hesap 10 dakika bekletilir. Oturum anahtarı sunucunun Data Protection anahtarıyla korunur ve 8 saat sonra sona erer.
 
-## Kullanıcı deneyimi
+## Rol ve izin modeli
 
-- Asistan menüden açılır; örnek sorular malzeme/stok, demirbaş/zimmet ve sözleşme/hakediş alanlarını kapsar.
-- Kullanıcı soru yazabilir ve ilgili veri kapsamını (modül, tarih aralığı, depo/sözleşme gibi) belirtebilir.
-- Yanıt, kısa sonuç, kullanılan kapsam ve kaynak kayıt bağlantılarıyla sunulur. Toplamlar gibi hesaplamalar modelin metin üretimine bırakılmayıp API/SQL uygulama katmanında hesaplanır.
-- Veri bulunamadığında veya kapsam belirsiz olduğunda asistan bunu belirtir ve netleştirme ister.
-- UI prototipi sağlayıcı bağlı olmadığını açıkça gösterir; sahte AI yanıtı üretmez.
+Kullanıcı bir role atanır. Yönetim ekranında roller için görüntüleme, oluşturma, düzenleme, silme ve özel işlem izinleri seçilebilir. İzinler her API çağrısında sunucuda veritabanından tekrar okunur. Menü öğelerinin gizlenmesi yalnızca kullanım kolaylığıdır; asıl denetim API middleware/controller katmanındadır. Bilinmeyen API rotaları varsayılan olarak reddedilir. Son etkin yönetici hesabının kapatılması veya yönetici izninin kaldırılması engellenir.
 
-## Önerilen mimari
+Örnek: malzeme kartı görüntüleme `items.read`; malzeme oluşturma `items.create`; hakediş onayı `progress-billings.approve` iznini gerektirir. Kişisel açılış sayfası, sık kullanılanlar ve kısayollar `UserId` ile kullanıcıya ayrılır. Eski kullanıcısız ayarlar, kullanıcı ilk kez açtığında o kullanıcıya kopyalanır.
 
-1. React istemcisi yalnızca HYS API'sine istek gönderir; sağlayıcı anahtarı tarayıcıya verilmez.
-2. `AiAssistantController` kullanıcının kimliğini ve izinlerini doğrular, istek başına uzunluk/kota sınırlarını uygular.
-3. Uygulama katmanındaki izinli araçlar, sabit ve tipli sorgular sunar: stok özeti, stok hareket özeti, zimmet durumu, sözleşme ve hakediş özeti. Modelden SQL üretip çalıştırması istenmez.
-4. Sağlayıcı bağımsız bir `IAiProvider` arayüzü ve sunucu yapılandırması kullanılır. Sağlayıcı/model seçimi kararlaştırılınca adaptör ve güvenli secret yönetimi eklenir.
-5. Sağlayıcıya yalnızca soruyu yanıtlamak için gereken, kimliksizleştirilmiş/azaltılmış sonuç verisi aktarılır. Hassas alanlar ve kişisel veriler varsayılan olarak dışarı gönderilmez.
+## AI stok sorguları
 
-## Güvenlik ve doğruluk
+Gemini Developer API ve `gemini-3.8-flash` kullanılır. Anahtar yalnızca HYS API sunucusundaki `Gemini:ApiKey` yapılandırmasında tutulur:
 
-- Her araç çağrısı API tarafında mevcut kullanıcı yetkisini ve kapsam filtresini uygular; modelin talimatı yetkiyi genişletemez.
-- Parametreli sorgular ve sabit rapor uçları kullanılır; serbest SQL, komut çalıştırma ve yazma araçları yoktur.
-- Girdi boyutu, istek sıklığı ve çıktı boyutu sınırlanır. Hata/iz kayıtlarında sırlar ve gereksiz kişisel veri tutulmaz.
-- Yanıt, kullanılan kaynakları ve hesaplanan dönem/filtreleri gösterir. Kritik kararlar için kullanıcı doğrulaması gerekir.
-- Yapay zekâ çıktısı öneri/özet niteliğindedir; doğrulanmış iş kaydı veya muhasebe belgesi yerine geçmez.
+```powershell
+dotnet user-secrets set "Gemini:ApiKey" "GOOGLE_AI_STUDIO_API_ANAHTARI" --project HYS
+```
 
-## Karar bekleyenler ve uygulama sırası
+AI stok raporu için kullanıcının rolünde şu üç izin birlikte bulunmalıdır:
 
-1. Kurumun kabul ettiği sağlayıcı, bölge/veri aktarım koşulları ve bütçe belirlenir.
-2. Kullanıcı girişi/yetkilendirme tamamlanır; asistan erişimi rol bazında tanımlanır.
-3. Salt okunur rapor araçları ve kaynak kayıt bağlantıları API'de hazırlanır.
-4. Sağlayıcı adaptörü, güvenli secret yönetimi, kota ve denetim kaydı eklenir.
-5. Örnek sorular ve hatalı/belirsiz yanıt senaryoları kullanıcılarla doğrulanır; ardından canlı kullanım açılır.
+- `ai.stock.read` — AI stok özeti aracını kullanma
+- `items.read` — malzeme kartlarını görüntüleme
+- `stock-movements.read` — stok hareketlerini görüntüleme
 
-Şu anki istemci ekranı yalnızca tasarım prototipidir; AI API'si veya sağlayıcı bağlantısı içermez.
+İzin yoksa stok aracı Gemini'ye sunulmaz ve API tarafında da çağrı engellenir. İzin varsa model yalnızca sabit `get_stock_summary` aracını çalıştırabilir. HYS API EF Core ile aktif malzemeleri ve hareketleri okur, tüm depoların girişlerini eksi çıkışlarını hesaplar ve sınırlı özet döndürür. Serbest SQL ve yazma araçları yoktur. Rol izinleri her istekte yeniden yüklendiğinden değişiklik sonraki API isteğinde etkili olur.
+
+Bu sürümde yetki modül/işlem düzeyindedir; depo veya satır bazlı veri kapsamı henüz yoktur. AI izni olan bir kullanıcı, malzeme ve hareket okuma izinleriyle tüm depoların toplam stok özetini sorgulayabilir. Depo bazlı kısıtlama gerekiyorsa bu yetki modeli genişletilmeden canlı kullanım açılmamalıdır.
+
+## Ücretsiz Gemini veri paylaşımı
+
+Ücretsiz Gemini katmanında soru ve içerik Google ürünlerini geliştirmek için kullanılabilir. Stok sorgusunda kullanıcının sorusu ve sonuçtaki malzeme kodu, adı, birimi ve stok seviyeleri Gemini'ye gönderilir. Panel bu akışı açıklar. Ekran açma ve depo oluşturma taslağı komutları tarayıcıda yerel eşleşir; depo kodu/adı Gemini'ye gönderilmez. Depo kaydı mevcut API'ye yalnızca kullanıcı onayıyla gönderilir.
+
+Google'ın güncel veri koşullarını inceleyin; paylaşılmasına izin verilmeyen gerçek iş verilerini ücretsiz katmanla kullanmayın. Daha hassas veri için kurum koşullarını karşılayan sağlayıcı veya yerel model değerlendirilmelidir.
+
+## Mimari notlar
+
+1. React API çağrılarına Bearer oturum anahtarını ekler. Anahtar `sessionStorage` içinde tutulur; Gemini anahtarı istemciye verilmez.
+2. HYS API özel Data Protection tabanlı 8 saatlik Bearer oturumu doğrular; her istek kullanıcının etkinlik durumunu ve güncel rol izinlerini denetler.
+3. Parolalar PBKDF2-SHA256, 310.000 iterasyon ve rastgele salt ile saklanır.
+4. `PermissionMiddleware` API controller/HTTP işlemine göre izin kontrolü yapar. AI stok aracında üç izin ayrı olarak kontrol edilir.
+5. Kullanıcı ve rol kayıtları `AppUsers`, `AppRoles`, `AppPermissions`, `AppRolePermissions` tablolarındadır. Şema değişiklikleri EF Core migration ile uygulanır.
+6. Yerel geliştirmede `Program.cs` migration'ları otomatik uygular. Dağıtımda migration'ı kontrollü biçimde uygulayın; uygulama başlangıcında canlı şema değişikliğini otomatikleştirmeyin.
+
+## Elle doğrulama adımları
+
+1. HYS API'yi başlatın; `AddUserRolesPermissions` ve `AddUserScopedSettingsAndLoginLockout` migration'ları Development ortamında uygulanır.
+2. İlk yönetici hesabını oluşturup giriş yapın. Sistem menüsünden kullanıcı/rol ekranının açıldığını doğrulayın.
+3. Yeni bir test rolü oluşturun, yalnızca gerekli modül/işlem izinlerini verin ve bir kullanıcıyı o role atayın.
+4. Yetkisiz modülün menüde görünmediğini ve API isteğinin 403 döndürdüğünü doğrulayın.
+5. AI stok aracına üç izin verildiğinde “stoğu en yüksek olan malzeme hangisi?” sorusunu deneyin; izinlerden biri eksikse stok sorgusunun reddedildiğini doğrulayın.

@@ -1,0 +1,36 @@
+namespace HYS.Models;
+
+public sealed class AppUser
+{
+    public int Id { get; set; }
+    public string UserName { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public bool IsActive { get; set; } = true;
+    public int FailedLoginCount { get; set; }
+    public DateTime? LockoutUntilUtc { get; set; }
+    public int RoleId { get; set; }
+    public AppRole Role { get; set; } = null!;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class AppRole
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public ICollection<AppRolePermission> Permissions { get; set; } = new List<AppRolePermission>();
+}
+
+public sealed class AppPermission
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+}
+
+public sealed class AppRolePermission
+{
+    public int RoleId { get; set; }
+    public AppRole Role { get; set; } = null!;
+    public string PermissionCode { get; set; } = string.Empty;
+    public AppPermission Permission { get; set; } = null!;
+}

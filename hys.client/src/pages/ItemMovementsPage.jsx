@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
@@ -250,10 +251,10 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
             setLoading(true);
             setError('');
             const [movRes, balRes, whRes, itRes] = await Promise.all([
-                fetch(MOVEMENTS_URL),
-                fetch(BALANCES_URL),
-                fetch(WAREHOUSES_URL),
-                fetch(ITEMS_URL),
+                apiFetch(MOVEMENTS_URL),
+                apiFetch(BALANCES_URL),
+                apiFetch(WAREHOUSES_URL),
+                apiFetch(ITEMS_URL),
             ]);
 
             if (!movRes.ok || !balRes.ok || !whRes.ok || !itRes.ok) {
@@ -390,7 +391,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
             const url = isEdit ? `${MOVEMENTS_URL}/${editingId}` : MOVEMENTS_URL;
             const method = isEdit ? 'PUT' : 'POST';
 
-            const response = await fetch(url, {
+            const response = await apiFetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),

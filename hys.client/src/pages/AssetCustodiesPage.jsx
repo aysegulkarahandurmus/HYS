@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import ExcelExportButton from '../components/ExcelExportButton';
@@ -61,7 +62,7 @@ function AssetCustodiesPage() {
     const fetchData = useCallback(async () => {
         try {
             setError('');
-            const [custodyResponse, assetResponse] = await Promise.all([fetch(API_URL), fetch(ASSETS_URL)]);
+            const [custodyResponse, assetResponse] = await Promise.all([apiFetch(API_URL), apiFetch(ASSETS_URL)]);
             if (!custodyResponse.ok || !assetResponse.ok) throw new Error('Zimmet veya demirbaş listesi alınamadı.');
             const [custodyData, assetData] = await Promise.all([custodyResponse.json(), assetResponse.json()]);
             setRecords(custodyData);
@@ -123,7 +124,7 @@ function AssetCustodiesPage() {
     const submitAssignment = async (event) => {
         event.preventDefault(); setSaving(true); setError(''); setMessage('');
         try {
-            const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...assignment, assetId: Number(assignment.assetId) }) });
+            const response = await apiFetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...assignment, assetId: Number(assignment.assetId) }) });
             if (!response.ok) throw new Error(await response.text() || 'Zimmet kaydedilemedi.');
             setAssignOpen(false); setAssignment({ assetId: '', recipientName: '', department: '', assignmentNote: '' });
             setMessage('Zimmet kaydedildi.'); await fetchData();
@@ -136,7 +137,7 @@ function AssetCustodiesPage() {
         if (!selectedRecord) return;
         setSaving(true); setError(''); setMessage('');
         try {
-            const response = await fetch(`${API_URL}/${selectedRecord.id}/return`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnNote }) });
+            const response = await apiFetch(`${API_URL}/${selectedRecord.id}/return`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnNote }) });
             if (!response.ok) throw new Error(await response.text() || 'İade kaydedilemedi.');
             setReturnOpen(false); setReturnNote(''); setMessage('Demirbaş iadesi kaydedildi.'); await fetchData();
         } catch (saveError) { setError(saveError.message); }

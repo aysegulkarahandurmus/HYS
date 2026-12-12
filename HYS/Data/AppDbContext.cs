@@ -23,9 +23,44 @@ namespace HYS.Data
         public DbSet<ContractUnitPrice> ContractUnitPrices { get; set; }
         public DbSet<ProgressBilling> ProgressBillings { get; set; }
         public DbSet<ProgressBillingLine> ProgressBillingLines { get; set; }
+        public DbSet<AppUser> AppUsers { get; set; }
+        public DbSet<AppRole> AppRoles { get; set; }
+        public DbSet<AppPermission> AppPermissions { get; set; }
+        public DbSet<AppRolePermission> AppRolePermissions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<AppPermission>().HasKey(permission => permission.Code);
+
+            modelBuilder.Entity<AppUser>()
+                .HasIndex(user => user.UserName)
+                .IsUnique();
+
+            modelBuilder.Entity<AppRole>()
+                .HasIndex(role => role.Name)
+                .IsUnique();
+
+            modelBuilder.Entity<AppUser>()
+                .HasOne(user => user.Role)
+                .WithMany()
+                .HasForeignKey(user => user.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AppRolePermission>()
+                .HasKey(permission => new { permission.RoleId, permission.PermissionCode });
+
+            modelBuilder.Entity<AppRolePermission>()
+                .HasOne(permission => permission.Role)
+                .WithMany(role => role.Permissions)
+                .HasForeignKey(permission => permission.RoleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<AppRolePermission>()
+                .HasOne(permission => permission.Permission)
+                .WithMany()
+                .HasForeignKey(permission => permission.PermissionCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<FixedAsset>()
                 .HasIndex(asset => asset.Code)
                 .IsUnique();

@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useEffect, useState } from 'react';
 
 const API_URL = 'https://localhost:7027/api/externalconnections';
@@ -33,7 +34,7 @@ function ExternalConnectionsPage() {
     const fetchProfiles = async () => {
         try {
             setError('');
-            const response = await fetch(API_URL);
+            const response = await apiFetch(API_URL);
             if (!response.ok) throw new Error('Bağlantı tanımları alınamadı.');
             setProfiles(await response.json());
         } catch (fetchError) {
@@ -87,7 +88,7 @@ function ExternalConnectionsPage() {
         };
 
         try {
-            const response = await fetch(form.id ? `${API_URL}/${form.id}` : API_URL, {
+            const response = await apiFetch(form.id ? `${API_URL}/${form.id}` : API_URL, {
                 method: form.id ? 'PUT' : 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(requestBody),
@@ -108,7 +109,7 @@ function ExternalConnectionsPage() {
         setError('');
         setProfiles((current) => current.map((item) => item.id === profile.id ? { ...item, testing: true } : item));
         try {
-            const response = await fetch(`${API_URL}/${profile.id}/test`, { method: 'POST' });
+            const response = await apiFetch(`${API_URL}/${profile.id}/test`, { method: 'POST' });
             const result = await response.json();
             if (!response.ok) throw new Error(result.message || 'Bağlantı testi başarısız.');
             setMessage(`${profile.name}: ${result.message}`);
@@ -124,7 +125,7 @@ function ExternalConnectionsPage() {
         setError('');
         setMessage('');
         try {
-            const response = await fetch(`${API_URL}/${profile.id}`, { method: 'DELETE' });
+            const response = await apiFetch(`${API_URL}/${profile.id}`, { method: 'DELETE' });
             if (!response.ok) throw new Error('Bağlantı silinemedi.');
             setMessage('Bağlantı tanımı silindi.');
             await fetchProfiles();
@@ -144,7 +145,7 @@ function ExternalConnectionsPage() {
 
         setInspecting(true);
         try {
-            const response = await fetch(`${API_URL}/${profile.id}/objects`);
+            const response = await apiFetch(`${API_URL}/${profile.id}/objects`);
             const result = await response.json();
             if (!response.ok) throw new Error(result.title || result || 'Kaynak tabloları okunamadı.');
             setSourceObjects(result);
@@ -164,7 +165,7 @@ function ExternalConnectionsPage() {
         setSourcePreview(null);
         setError('');
         try {
-            const response = await fetch(`${API_URL}/${inspectProfile.id}/preview?${query}`);
+            const response = await apiFetch(`${API_URL}/${inspectProfile.id}/preview?${query}`);
             const result = await response.json();
             if (!response.ok) throw new Error(typeof result === 'string' ? result : result.title || 'Kaynak verisi alınamadı.');
             setSourcePreview(result);

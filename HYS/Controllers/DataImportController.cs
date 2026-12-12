@@ -132,6 +132,16 @@ namespace HYS.Controllers
             [FromForm] string targetType,
             [FromForm] string mappingJson)
         {
+            var requiredPermissions = targetType.ToLowerInvariant() switch
+            {
+                "warehouses" => new[] { "warehouses.create", "warehouses.update" },
+                "items" => new[] { "items.create", "items.update" },
+                "movements" => new[] { "stock-movements.create" },
+                _ => null,
+            };
+            if (requiredPermissions is null) return BadRequest("Geçersiz aktarım türü.");
+            if (requiredPermissions.Any(permission => !User.HasClaim("permission", permission))) return Forbid();
+
             if (file == null || file.Length == 0)
                 return BadRequest("Lütfen bir dosya seçin.");
 

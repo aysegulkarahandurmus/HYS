@@ -7,5 +7,6 @@
         public string ActionName { get; set; } = string.Empty;   // Ekranda görünen ad (Örn: Yeni Kayıt Aç)
         public string KeyCombo { get; set; } = string.Empty;     // Kullanıcının seçtiği tuş (Örn: Ctrl+A)
         public string DefaultCombo { get; set; } = string.Empty; // Fabrika ayarı (Sıfırlama için)
+        public int? UserId { get; set; }
     }
 }

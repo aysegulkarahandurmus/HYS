@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
@@ -277,7 +278,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
         try {
             setLoading(true);
             setError('');
-            const response = await fetch(API_URL);
+            const response = await apiFetch(API_URL);
             if (!response.ok) throw new Error('Depolar getirilirken sunucu hatası oluştu.');
             setWarehouses(await response.json());
             setLoading(false);
@@ -365,7 +366,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
             const url = isEdit ? `${API_URL}/${editingId}` : API_URL;
             const method = isEdit ? 'PUT' : 'POST';
 
-            const response = await fetch(url, {
+            const response = await apiFetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),

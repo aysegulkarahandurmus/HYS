@@ -29,6 +29,20 @@ namespace HYS.Controllers
         [HttpPost]
         public async Task<ActionResult<Warehouse>> CreateWarehouse(Warehouse warehouse)
         {
+            var code = warehouse.Code?.Trim();
+            var name = warehouse.Name?.Trim();
+            if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
+            {
+                return BadRequest("Depo kodu ve adı zorunludur.");
+            }
+
+            if (await _context.Warehouses.AnyAsync(existing => existing.Code == code))
+            {
+                return Conflict($"'{code}' depo kodu zaten kullanılıyor.");
+            }
+
+            warehouse.Code = code;
+            warehouse.Name = name;
             warehouse.CreatedAt = DateTime.UtcNow;
             _context.Warehouses.Add(warehouse);
             await _context.SaveChangesAsync();

@@ -7,3 +7,4 @@
 **/appsettings.Development.json
 **/*.csproj.user
 *.slnLaunch.user
+.codex-tools/

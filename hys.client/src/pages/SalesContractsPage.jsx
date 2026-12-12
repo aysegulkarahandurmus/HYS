@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import ExcelExportButton from '../components/ExcelExportButton';
@@ -63,7 +64,7 @@ function SalesContractsPage() {
     const fetchContracts = useCallback(async () => {
         try {
             setError('');
-            const response = await fetch(API_URL);
+            const response = await apiFetch(API_URL);
             if (!response.ok) throw new Error('Sözleşmeler alınamadı.');
             setContracts(await response.json());
         } catch (fetchError) { setError(fetchError.message); }
@@ -114,7 +115,7 @@ function SalesContractsPage() {
         event.preventDefault(); setSaving(true); setError(''); setMessage('');
         try {
             const payload = { ...form, endDate: form.endDate || null, unitPrices: form.unitPrices.map((price) => ({ ...price, unitPrice: Number(price.unitPrice) })) };
-            const response = await fetch(editingId ? `${API_URL}/${editingId}` : API_URL, { method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const response = await apiFetch(editingId ? `${API_URL}/${editingId}` : API_URL, { method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             if (!response.ok) throw new Error(await getError(response, 'Sözleşme kaydedilemedi.'));
             setModalOpen(false); setMessage(editingId ? 'Sözleşme güncellendi.' : 'Sözleşme oluşturuldu.'); await fetchContracts();
         } catch (saveError) { setError(saveError.message); }

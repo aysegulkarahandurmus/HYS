@@ -1,3 +1,4 @@
+import { apiFetch } from '../apiClient';
 import { useCallback, useEffect, useState } from 'react';
 
 const FAVORITES_URL = 'https://localhost:7027/api/userpreferences/favorites';
@@ -45,7 +46,7 @@ function FavoritesPage({
         setError('');
 
         try {
-            const response = await fetch(`${FAVORITES_URL}/${fav.id}`, {
+            const response = await apiFetch(`${FAVORITES_URL}/${fav.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -115,7 +116,7 @@ function FavoritesPage({
         if (!screenObj) return;
 
         try {
-            const response = await fetch(FAVORITES_URL, {
+            const response = await apiFetch(FAVORITES_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -141,7 +142,7 @@ function FavoritesPage({
         setError('');
 
         try {
-            const response = await fetch(`${FAVORITES_URL}/${favId}`, {
+            const response = await apiFetch(`${FAVORITES_URL}/${favId}`, {
                 method: 'DELETE',
             });
 
