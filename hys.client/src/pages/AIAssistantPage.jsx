@@ -4,6 +4,8 @@ import userGuide from '../data/userGuide.json';
 
 const API_URL = 'https://localhost:7027/api/aiassistant';
 const WAREHOUSES_URL = 'https://localhost:7027/api/warehouses';
+const ITEMS_URL = 'https://localhost:7027/api/items';
+const MOVEMENTS_URL = 'https://localhost:7027/api/itemmovements';
 const ADMIN_URL = 'https://localhost:7027/api/admin';
 
 const SCREEN_COMMANDS = [
@@ -150,10 +152,67 @@ const parseWarehouseCreationCommand = (value) => {
     const code = match[1].trim();
     const name = match[2]
         .trim()
-        .replace(/\s+deposunu$/iu, ' deposu')
-        .replace(/\s+depoyu$/iu, ' depo');
+        .replace(/\s+deposu(?:nu)?$/iu, '')
+        .replace(/\s+depoyu$/iu, '');
     if (!code || !name || name.length > 120 || code.length > 50) return { isCommand: true, action: null };
-    return { isCommand: true, action: { type: 'create_warehouse', code, name, location: null, status: 'pending' } };
+    const sourceType = /\bkaynak\s+manuel\b/iu.test(value) ? 1 : 5;
+    return { isCommand: true, action: { type: 'create_warehouse', code, name, location: null, sourceType, status: 'pending' } };
+};
+
+const parseItemCreationCommand = (value) => {
+    const normalized = normalizeTurkish(value);
+    const isCommand = /\bmalzeme\w*\b/u.test(normalized) && /\b(olustur|ekle|tanimla|ac|kaydet)\b/u.test(normalized);
+    if (!isCommand) return { isCommand: false, action: null };
+
+    const patterns = [
+        /(?:^|\s)([\p{L}\p{N}][\p{L}\p{N}._/-]*)\s+kod(?:u|lu)(?:\s+ile)?\s+(.+?)\s+malzeme(?:si)?\s+(?:kartini\s+)?(?:oluştur|olustur|ekle|tanımla|tanimla|aç|ac|kaydet)\b/iu,
+        /kod(?:u)?\s*[:=]?\s*([\p{L}\p{N}._/-]+).*?(?:adı|adi|ad)\s*[:=]?\s*(.+?)(?:\s+(?:malzeme(?:si)?\s+)?(?:oluştur|olustur|ekle|tanımla|tanimla|aç|ac|kaydet))\b/iu,
+    ];
+    const match = patterns.map((pattern) => value.match(pattern)).find(Boolean);
+    if (!match) return { isCommand: true, action: null };
+
+    const code = match[1].trim();
+    const details = match[2].trim();
+    const name = details.replace(/\s+(?:malzeme\w*|kart\w*)$/iu, '').trim();
+    const unit = value.match(/\bbirimi\s+([\p{L}]+)\b/iu)?.[1] || 'Adet';
+    const category = value.match(/\bkategorisi\s+(.+?)(?:\s+(?:minimum\s+stok|malzeme|kart|oluştur|olustur|ekle|aç|ac)\b|$)/iu)?.[1]?.trim() || 'Genel';
+    const minimumStockLevelText = value.match(/\bminimum\s+stok(?:\s+seviyesi)?\s+(\d+(?:[.,]\d+)?)/iu)?.[1];
+    const minimumStockLevel = minimumStockLevelText ? Number(minimumStockLevelText.replace(',', '.')) : 0;
+    if (!code || !name || code.length > 50 || name.length > 150 || unit.length > 30 || category.length > 100 || !Number.isFinite(minimumStockLevel) || minimumStockLevel < 0)
+        return { isCommand: true, action: null };
+    return { isCommand: true, action: { type: 'create_item', code, name, unit, category, minimumStockLevel, status: 'pending' } };
+};
+
+const parseTransferCommand = (value) => {
+    const normalized = normalizeTurkish(value);
+    const isCommand = /\btransfer\w*\b/u.test(normalized) && /\bdepo\w*\b/u.test(normalized);
+    if (!isCommand) return { isCommand: false, action: null };
+
+    const targetFirstMatch = value.match(/(.+?)\s+deposuna\s+(.+?)\s+deposundan\s+([\p{L}\p{N}._/-]+)\s+kod(?:u|lu)\s+malzeme(?:den|sinden)?\s+(\d+(?:[.,]\d+)?)\s+(?:adet|kg|gr|g|lt|l|mt|m|kutu|paket)?/iu);
+    if (targetFirstMatch) {
+        const toWarehouse = targetFirstMatch[1].trim();
+        const fromWarehouse = targetFirstMatch[2].trim();
+        const itemCode = targetFirstMatch[3].trim();
+        const quantity = Number(targetFirstMatch[4].replace(',', '.'));
+        if (itemCode && fromWarehouse && toWarehouse && Number.isFinite(quantity) && quantity > 0)
+            return { isCommand: true, action: { type: 'create_transfer', itemCode, quantity, fromWarehouse, toWarehouse, status: 'pending' } };
+    }
+
+    const patterns = [
+        /([\p{L}\p{N}._/-]+)\s+kod(?:u|lu)(?:\s+ile)?\s+(\d+(?:[.,]\d+)?)\s+(?:[\p{L}]+\s+)?(.+?)\s+deposundan\s+(.+?)\s+deposuna\b/iu,
+        /(.+?)\s+deposundan\s+(.+?)\s+deposuna\s+([\p{L}\p{N}._/-]+)\s+kod(?:u|lu)\s+(\d+(?:[.,]\d+)?)\s+(?:adet|kg|gr|g|lt|l|mt|m|kutu|paket)?/iu,
+    ];
+    const firstMatch = value.match(patterns[0]);
+    const match = firstMatch || value.match(patterns[1]);
+    if (!match) return { isCommand: true, action: null };
+    const isReversePattern = !firstMatch;
+    const itemCode = (isReversePattern ? match[3] : match[1]).trim();
+    const quantity = Number((isReversePattern ? match[4] : match[2]).replace(',', '.'));
+    const fromWarehouse = (isReversePattern ? match[1] : match[3]).trim();
+    const toWarehouse = (isReversePattern ? match[2] : match[4]).trim();
+    if (!itemCode || !fromWarehouse || !toWarehouse || !Number.isFinite(quantity) || quantity <= 0)
+        return { isCommand: true, action: null };
+    return { isCommand: true, action: { type: 'create_transfer', itemCode, quantity, fromWarehouse, toWarehouse, status: 'pending' } };
 };
 
 const QUICK_QUESTIONS = [
@@ -174,7 +233,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
     const listRef = useRef(null);
     const messages = conversation.screenId === screenId ? conversation.messages : [];
     const apiError = errorState.screenId === screenId ? errorState.message : '';
-    const localCommandAvailable = Boolean(findNavigationCommand(draft, permissions) || parseWarehouseCreationCommand(draft).isCommand || (isUserPermissionCommand(draft) && permissions.includes('users.manage')));
+    const localCommandAvailable = Boolean(findNavigationCommand(draft, permissions) || parseWarehouseCreationCommand(draft).isCommand || parseItemCreationCommand(draft).isCommand || parseTransferCommand(draft).isCommand || (isUserPermissionCommand(draft) && permissions.includes('users.manage')));
 
     const guideEntry = useMemo(
         () => userGuide.find((item) => item.screenId === screenId),
@@ -380,6 +439,36 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
             return;
         }
 
+        const itemCommand = parseItemCreationCommand(question);
+        if (itemCommand.isCommand) {
+            const canCreateItem = permissions.includes('items.create') && permissions.includes('items.read');
+            const assistantMessage = !canCreateItem
+                ? { role: 'assistant', content: 'Malzeme kartı oluşturmak için malzeme görüntüleme ve oluşturma yetkisi gerekiyor. İsteğin Gemini’ye gönderilmedi.' }
+                : itemCommand.action
+                    ? { role: 'assistant', content: 'Malzeme kartı taslağı hazır. Kaydetmeden önce bilgileri kontrol edip onayla; bu komut Gemini’ye gönderilmedi.', action: itemCommand.action }
+                    : { role: 'assistant', content: 'Malzeme kartı bilgisini eşleştiremedim. Örnek: “MLZ-101 kodu ile Çimento malzemesi oluştur, birimi kg, minimum stok 20”. Bu komut Gemini’ye gönderilmedi.' };
+            setConversation({ screenId, messages: [...messages, { role: 'user', content: question }, assistantMessage] });
+            setDraft('');
+            setNavigationNotice(null);
+            setErrorState({ screenId, message: '' });
+            return;
+        }
+
+        const transferCommand = parseTransferCommand(question);
+        if (transferCommand.isCommand) {
+            const canTransfer = permissions.includes('warehouse-transfers.create') && permissions.includes('warehouse-transfers.read') && permissions.includes('items.read') && permissions.includes('warehouses.read');
+            const assistantMessage = !canTransfer
+                ? { role: 'assistant', content: 'Transfer için transfer oluşturma ve görüntüleme, malzeme görüntüleme ve depo görüntüleme yetkileri gerekiyor. İsteğin Gemini’ye gönderilmedi.' }
+                : transferCommand.action
+                    ? { role: 'assistant', content: 'Transfer taslağı hazır. Kaynak, hedef, malzeme ve miktarı kontrol edip onayla; stok kontrolünü HYS API yapacak. Bu komut Gemini’ye gönderilmedi.', action: transferCommand.action }
+                    : { role: 'assistant', content: 'Transfer bilgisini eşleştiremedim. Örnekler: “MLZ-101 kodu ile 5 kg A deposundan B deposuna transfer et” veya “1000 deposuna 3000 deposundan 1000 kodlu malzemeden 5 adet transfer et”. Bu komut Gemini’ye gönderilmedi.' };
+            setConversation({ screenId, messages: [...messages, { role: 'user', content: question }, assistantMessage] });
+            setDraft('');
+            setNavigationNotice(null);
+            setErrorState({ screenId, message: '' });
+            return;
+        }
+
         const nextMessages = [...messages, { role: 'user', content: question }];
         setConversation({ screenId, messages: nextMessages });
         setDraft('');
@@ -448,7 +537,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                     code: action.code.trim(),
                     name: action.name.trim(),
                     location: action.location?.trim() || null,
-                    sourceType: 1,
+                    sourceType: action.sourceType || 5,
                     externalReferenceId: null,
                     isActive: true,
                 }),
@@ -459,6 +548,72 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
             }
             const created = await response.json();
             updateMessageAction(messageIndex, (current) => ({ ...current, status: 'created', createdId: created.id }));
+        } catch (error) {
+            updateMessageAction(messageIndex, (current) => ({ ...current, status: 'error', error: error.message }));
+        } finally {
+            setCreatingMessageIndex(null);
+        }
+    };
+
+    const confirmItemCreation = async (messageIndex, action) => {
+        if (creatingMessageIndex !== null) return;
+        setCreatingMessageIndex(messageIndex);
+        updateMessageAction(messageIndex, (current) => ({ ...current, status: 'saving', error: '' }));
+        try {
+            const listResponse = await apiFetch(ITEMS_URL);
+            if (!listResponse.ok) throw new Error('Malzeme listesi alınamadı; kayıt oluşturulmadı.');
+            const existingItems = await listResponse.json();
+            if (existingItems.some((item) => String(item.code).trim().toLocaleLowerCase('tr-TR') === action.code.trim().toLocaleLowerCase('tr-TR'))) {
+                updateMessageAction(messageIndex, (current) => ({ ...current, status: 'exists' }));
+                return;
+            }
+            const response = await apiFetch(ITEMS_URL, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    code: action.code.trim(), name: action.name.trim(), unit: action.unit.trim(),
+                    category: action.category.trim(), minimumStockLevel: action.minimumStockLevel,
+                    isActive: true, sourceType: 1, externalReferenceId: null,
+                }),
+            });
+            if (!response.ok) throw new Error((await response.text()) || 'Malzeme kaydedilemedi.');
+            const created = await response.json();
+            updateMessageAction(messageIndex, (current) => ({ ...current, status: 'created', createdId: created.id }));
+        } catch (error) {
+            updateMessageAction(messageIndex, (current) => ({ ...current, status: 'error', error: error.message }));
+        } finally {
+            setCreatingMessageIndex(null);
+        }
+    };
+
+    const confirmTransferCreation = async (messageIndex, action) => {
+        if (creatingMessageIndex !== null) return;
+        setCreatingMessageIndex(messageIndex);
+        updateMessageAction(messageIndex, (current) => ({ ...current, status: 'saving', error: '' }));
+        try {
+            const [itemsResponse, warehousesResponse] = await Promise.all([apiFetch(ITEMS_URL), apiFetch(WAREHOUSES_URL)]);
+            if (!itemsResponse.ok || !warehousesResponse.ok) throw new Error('Malzeme veya depo listesi alınamadı; transfer oluşturulmadı.');
+            const [items, warehouses] = await Promise.all([itemsResponse.json(), warehousesResponse.json()]);
+            const itemMatches = items.filter((item) => [item.code, item.name].some((value) => normalizeTurkish(value || '') === normalizeTurkish(action.itemCode)));
+            const fromMatches = warehouses.filter((warehouse) => [warehouse.code, warehouse.name].some((value) => normalizeTurkish(value || '') === normalizeTurkish(action.fromWarehouse)));
+            const toMatches = warehouses.filter((warehouse) => [warehouse.code, warehouse.name].some((value) => normalizeTurkish(value || '') === normalizeTurkish(action.toWarehouse)));
+            if (itemMatches.length !== 1) throw new Error(itemMatches.length ? 'Malzeme birden fazla kayıtla eşleşti; kodunu açıkça yaz.' : `“${action.itemCode}” kodlu malzeme bulunamadı.`);
+            if (fromMatches.length !== 1) throw new Error(fromMatches.length ? 'Kaynak depo birden fazla kayıtla eşleşti; depo kodunu yaz.' : `“${action.fromWarehouse}” kaynak deposu bulunamadı.`);
+            if (toMatches.length !== 1) throw new Error(toMatches.length ? 'Hedef depo birden fazla kayıtla eşleşti; depo kodunu yaz.' : `“${action.toWarehouse}” hedef deposu bulunamadı.`);
+            const response = await apiFetch(`${MOVEMENTS_URL}/transfer`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    movementDate: new Date().toISOString(), fromWarehouseId: fromMatches[0].id,
+                    toWarehouseId: toMatches[0].id, itemId: itemMatches[0].id, quantity: action.quantity,
+                    unitPrice: 0, description: 'HYS AI Asistanı üzerinden oluşturuldu', sourceType: 5,
+                }),
+            });
+            if (!response.ok) {
+                const message = await response.text();
+                try { throw new Error(JSON.parse(message).message || message); }
+                catch (error) { if (error instanceof SyntaxError) throw new Error(message || 'Transfer kaydedilemedi.'); throw error; }
+            }
+            const result = await response.json();
+            updateMessageAction(messageIndex, (current) => ({ ...current, status: 'created', documentNo: result.documentNo || result.DocumentNo }));
         } catch (error) {
             updateMessageAction(messageIndex, (current) => ({ ...current, status: 'error', error: error.message }));
         } finally {
@@ -641,7 +796,11 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                         <div><b>Kod:</b> {message.action.code}</div>
                                         <div><b>Ad:</b> {message.action.name}</div>
                                         <div><b>Konum:</b> {message.action.location || 'Belirtilmedi'}</div>
+                                        <div><b>Kaynak:</b> {message.action.sourceType === 1 ? 'Manuel' : 'Yapay Zekâ'}</div>
                                     </div>
+                                    {['pending', 'error'].includes(message.action.status) && <select aria-label="Depo kaynak türü" value={message.action.sourceType || 5} onChange={(event) => updateMessageAction(index, (current) => ({ ...current, sourceType: Number(event.target.value) }))} style={{ width: '100%', marginTop: 9, padding: 7, border: '1px solid #cbd5e1', borderRadius: 6 }}>
+                                        <option value="5">Yapay Zekâ</option><option value="1">Manuel</option>
+                                    </select>}
                                     {message.action.status === 'pending' || !message.action.status || message.action.status === 'error' ? (
                                         <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                             <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmWarehouseCreation(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600, cursor: creatingMessageIndex !== null ? 'wait' : 'pointer' }}>
@@ -667,7 +826,31 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     {message.action.error && <div role="alert" style={{ marginTop: 8, color: '#b91c1c', fontSize: 12 }}>{message.action.error}</div>}
                                 </div>
                             )}
-            {['update_user_permission', 'update_role_permission', 'update_group_permission', 'assign_user_role', 'assign_group_role', 'choose_permission_target', 'choose_role_assignment', 'choose_group_role_assignment', 'create_user', 'create_role', 'create_group', 'add_user_to_group', 'invalid_request'].includes(message.action?.type) && (
+                            {['create_item', 'create_transfer'].includes(message.action?.type) && (
+                                <div style={{ width: 'min(100%, 310px)', boxSizing: 'border-box', marginTop: 8, padding: 12, border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff' }}>
+                                    <strong style={{ display: 'block', marginBottom: 8, color: '#0f172a', fontSize: 13 }}>{message.action.type === 'create_item' ? 'Malzeme kartı oluşturma onayı' : 'Depo transferi onayı'}</strong>
+                                    <div style={{ color: '#334155', fontSize: 12, lineHeight: 1.7 }}>
+                                        {message.action.type === 'create_item' ? <>
+                                            <div><b>Kod:</b> {message.action.code}</div><div><b>Ad:</b> {message.action.name}</div>
+                                            <div><b>Birim / kategori:</b> {message.action.unit} / {message.action.category}</div>
+                                            <div><b>Minimum stok:</b> {message.action.minimumStockLevel}</div>
+                                        </> : <>
+                                            <div><b>Malzeme kodu:</b> {message.action.itemCode}</div><div><b>Miktar:</b> {message.action.quantity}</div>
+                                            <div><b>Kaynak:</b> {message.action.fromWarehouse}</div><div><b>Hedef:</b> {message.action.toWarehouse}</div>
+                                        </>}
+                                    </div>
+                                    {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
+                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => message.action.type === 'create_item' ? confirmItemCreation(index, message.action) : confirmTransferCreation(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600, cursor: creatingMessageIndex !== null ? 'wait' : 'pointer' }}>{message.action.status === 'error' ? 'Tekrar dene' : message.action.type === 'create_item' ? 'Malzemeyi oluştur' : 'Transferi kaydet'}</button>
+                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12, cursor: 'pointer' }}>Vazgeç</button>
+                                    </div>}
+                                    {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>İşlem kaydediliyor…</div>}
+                                    {message.action.status === 'created' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>{message.action.type === 'create_item' ? 'Malzeme kartı oluşturuldu.' : `Transfer kaydedildi${message.action.documentNo ? ` (${message.action.documentNo})` : ''}.`}</div>}
+                                    {message.action.status === 'exists' && <div style={{ marginTop: 8, color: '#9a3412', fontSize: 12 }}>Bu malzeme kodu zaten kayıtlı; yeniden oluşturmadım.</div>}
+                                    {message.action.status === 'cancelled' && <div style={{ marginTop: 8, color: '#64748b', fontSize: 12 }}>İşlem iptal edildi.</div>}
+                                    {message.action.error && <div role="alert" style={{ marginTop: 8, color: '#b91c1c', fontSize: 12 }}>{message.action.error}</div>}
+                                </div>
+                            )}
+                            {['update_user_permission', 'update_role_permission', 'update_group_permission', 'assign_user_role', 'assign_group_role', 'choose_permission_target', 'choose_role_assignment', 'choose_group_role_assignment', 'create_user', 'create_role', 'create_group', 'add_user_to_group', 'invalid_request'].includes(message.action?.type) && (
                                 <div style={{ width: 'min(100%, 310px)', boxSizing: 'border-box', marginTop: 8, padding: 12, border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff' }}>
                                     <strong style={{ display: 'block', marginBottom: 8, color: '#0f172a', fontSize: 13 }}>{message.action.type === 'invalid_request' ? 'İstek bilgisi' : 'Yönetim işlemi onayı'}</strong>
                                     <div style={{ color: '#334155', fontSize: 12, lineHeight: 1.7 }}>

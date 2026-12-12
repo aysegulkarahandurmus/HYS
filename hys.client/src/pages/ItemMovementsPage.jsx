@@ -20,6 +20,7 @@ const SOURCE_LABELS = {
     2: 'Excel / CSV',
     3: 'Dış ERP Veritabanı',
     4: 'Dış API',
+    5: 'Yapay Zekâ',
 };
 
 const inputStyle = {
