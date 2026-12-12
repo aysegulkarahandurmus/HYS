@@ -16,6 +16,7 @@ import AuthPage from './pages/AuthPage';
 import UserAdminPage from './pages/UserAdminPage';
 import AccountSecurityPage from './pages/AccountSecurityPage';
 import AppearanceSettingsPage from './pages/AppearanceSettingsPage';
+import AuditLogsPage from './pages/AuditLogsPage';
 import { apiFetch, clearAccessToken, getAccessToken } from './apiClient';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
@@ -45,6 +46,7 @@ const READY_SCREENS = [
     { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi' },
     { id: 'account-security', label: 'Hesap Güvenliği' },
     { id: 'appearance-settings', label: 'Görünüm ve Kişiselleştirme' },
+    { id: 'audit-logs', label: 'İşlem Geçmişi' },
 ];
 
 const eventToCombo = (e) => {
@@ -149,6 +151,7 @@ const MENU_TREE = [
         label: 'Sistem',
         icon: '⚙',
         children: [
+            { id: 'audit-logs', label: 'İşlem Geçmişi', icon: '🧾', ready: true },
             {
                 key: 'sistem-tanimlar',
                 label: 'Tanımlar',
@@ -207,6 +210,7 @@ function App() {
         warehouses: 'warehouses.read', 'excel-import': 'data-import.read', 'integration-params': 'integrations.read',
         'asset-cards': 'fixed-assets.read', custody: 'asset-custodies.read', contracts: 'contracts.read',
         'progress-billing': 'progress-billings.read', 'user-admin': 'users.manage',
+        'audit-logs': 'audit-logs.read',
     };
     const canOpenScreen = (screenId) => {
         if (['home', 'help', 'favorites', 'ai-assistant', 'account-security', 'appearance-settings'].includes(screenId)) return true;
@@ -961,8 +965,9 @@ function App() {
                 {activePage === 'user-admin' && <UserAdminPage />}
                 {activePage === 'account-security' && <AccountSecurityPage />}
                 {activePage === 'appearance-settings' && <AppearanceSettingsPage value={appearance} onChange={setAppearance} />}
+                {activePage === 'audit-logs' && <AuditLogsPage />}
                 {activePage &&
-                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin', 'account-security', 'appearance-settings'].includes(activePage) && (
+                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>

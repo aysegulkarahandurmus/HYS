@@ -1,12 +1,19 @@
 ﻿using HYS.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage;
+using System.Security.Claims;
+using System.Text.Json;
 
 namespace HYS.Data
 {
     public class AppDbContext : DbContext
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+        private readonly IHttpContextAccessor? _httpContextAccessor;
+
+        public AppDbContext(DbContextOptions<AppDbContext> options, IHttpContextAccessor? httpContextAccessor = null) : base(options)
         {
+            _httpContextAccessor = httpContextAccessor;
         }
 
         // Veritabanında oluşacak tablolarımız:
@@ -31,9 +38,137 @@ namespace HYS.Data
         public DbSet<AppUserGroup> AppUserGroups { get; set; }
         public DbSet<AppUserGroupMember> AppUserGroupMembers { get; set; }
         public DbSet<AppUserGroupPermission> AppUserGroupPermissions { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
+
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+            SaveChangesAsync(true, cancellationToken);
+
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            ChangeTracker.DetectChanges();
+            var snapshots = ChangeTracker.Entries()
+                .Where(entry => entry.Entity is not AuditLog && entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                .Select(CreateSnapshot)
+                .Where(snapshot => snapshot is not null)
+                .Cast<AuditSnapshot>()
+                .ToList();
+
+            if (snapshots.Count == 0)
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+            IDbContextTransaction? transaction = null;
+            if (Database.IsRelational() && Database.CurrentTransaction is null)
+                transaction = await Database.BeginTransactionAsync(cancellationToken);
+
+            try
+            {
+                var affectedRows = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+                var user = _httpContextAccessor?.HttpContext?.User;
+                var actorId = int.TryParse(user?.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedActorId) ? parsedActorId : (int?)null;
+                var actorName = user?.FindFirstValue("display_name") ?? user?.Identity?.Name ?? "system";
+
+                foreach (var snapshot in snapshots)
+                {
+                    var primaryKey = snapshot.Entry.Metadata.FindPrimaryKey();
+                    var entityId = primaryKey is null
+                        ? ""
+                        : string.Join(",", primaryKey.Properties.Select(property => $"{property.Name}={snapshot.Entry.Property(property.Name).CurrentValue}"));
+                    var oldValues = snapshot.State == EntityState.Added ? null : snapshot.OldValues;
+                    var newValues = snapshot.State == EntityState.Deleted ? null
+                        : snapshot.State == EntityState.Added ? ReadValues(snapshot.Entry, snapshot.Entry.Properties.Select(property => property.Metadata.Name))
+                        : snapshot.NewValues;
+                    var changedFields = snapshot.State == EntityState.Added
+                        ? (newValues?.Keys ?? Enumerable.Empty<string>())
+                        : snapshot.State == EntityState.Deleted
+                            ? (oldValues?.Keys ?? Enumerable.Empty<string>())
+                            : (snapshot.NewValues?.Keys ?? Enumerable.Empty<string>());
+
+                    AuditLogs.Add(new AuditLog
+                    {
+                        EntityName = snapshot.Entry.Metadata.ClrType.Name,
+                        EntityId = entityId,
+                        Action = snapshot.State switch
+                        {
+                            EntityState.Added => "Created",
+                            EntityState.Modified => "Updated",
+                            EntityState.Deleted => "Deleted",
+                            _ => "Changed",
+                        },
+                        ChangedAtUtc = DateTime.UtcNow,
+                        ChangedByUserId = actorId,
+                        ChangedByUserName = actorName.Length > 160 ? actorName[..160] : actorName,
+                        ChangedFieldsJson = JsonSerializer.Serialize(changedFields),
+                        OldValuesJson = oldValues is null ? null : JsonSerializer.Serialize(oldValues),
+                        NewValuesJson = newValues is null ? null : JsonSerializer.Serialize(newValues),
+                    });
+                }
+
+                await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+                if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+                return affectedRows;
+            }
+            catch
+            {
+                if (transaction is not null) await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
+            finally
+            {
+                if (transaction is not null) await transaction.DisposeAsync();
+            }
+        }
+
+        private static AuditSnapshot? CreateSnapshot(EntityEntry entry)
+        {
+            var state = entry.State;
+            if (state == EntityState.Modified)
+            {
+                var changed = entry.Properties
+                    .Where(property => property.IsModified && !IsInternalAuditField(entry.Entity.GetType(), property.Metadata.Name) && !Equals(property.OriginalValue, property.CurrentValue))
+                    .ToArray();
+                if (changed.Length == 0) return null;
+                return new AuditSnapshot(entry, state,
+                    ReadValues(entry, changed.Select(property => property.Metadata.Name), useOriginalValues: true),
+                    ReadValues(entry, changed.Select(property => property.Metadata.Name)));
+            }
+
+            var propertyNames = entry.Properties.Select(property => property.Metadata.Name);
+            return new AuditSnapshot(entry, state,
+                state == EntityState.Added ? null : ReadValues(entry, propertyNames),
+                state == EntityState.Deleted ? null : ReadValues(entry, propertyNames));
+        }
+
+        private static Dictionary<string, object?> ReadValues(EntityEntry entry, IEnumerable<string> propertyNames, bool useOriginalValues = false)
+        {
+            var values = new Dictionary<string, object?>();
+            foreach (var name in propertyNames)
+            {
+                if (IsInternalAuditField(entry.Entity.GetType(), name)) continue;
+                var property = entry.Property(name);
+                values[name] = IsSensitive(name) ? "[redacted]" : useOriginalValues ? property.OriginalValue : property.CurrentValue;
+            }
+            return values;
+        }
+
+        private static bool IsSensitive(string name) =>
+            name.Contains("Password", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Secret", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Token", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Recovery", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Protected", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Credential", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("ConnectionString", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("ApiKey", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsInternalAuditField(Type entityType, string name) =>
+            entityType == typeof(AppUser) && name is nameof(AppUser.FailedLoginCount) or nameof(AppUser.LockoutUntilUtc) or nameof(AppUser.SecurityVersion) or nameof(AppUser.LastTwoFactorStep);
+
+        private sealed record AuditSnapshot(EntityEntry Entry, EntityState State, Dictionary<string, object?>? OldValues, Dictionary<string, object?>? NewValues);
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<AuditLog>().HasIndex(log => log.ChangedAtUtc);
+            modelBuilder.Entity<AuditLog>().HasIndex(log => new { log.EntityName, log.EntityId });
             modelBuilder.Entity<AppPermission>().HasKey(permission => permission.Code);
 
             modelBuilder.Entity<AppUser>()

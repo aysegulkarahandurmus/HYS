@@ -51,6 +51,7 @@ public sealed class PermissionMiddleware(RequestDelegate next)
         var isDelete = HttpMethods.IsDelete(method);
 
         if (controller == "admin") return "users.manage";
+        if (controller == "audit-logs") return isRead ? "audit-logs.read" : null;
         if (controller == "aiassistant") return null; // Chat is authenticated; each data tool checks its own permissions.
         if (controller == "shortcuts" || controller == "userpreferences")
             return isRead ? "settings.read" : (isCreate || isUpdate || isDelete) ? "settings.update" : null;

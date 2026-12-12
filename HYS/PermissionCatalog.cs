@@ -43,6 +43,7 @@ public static class PermissionCatalog
         new PermissionDefinition("settings.read", "Kişisel ayarları görüntüle", "Sistem"),
         new PermissionDefinition("settings.update", "Kişisel ayarları değiştir", "Sistem"),
         new PermissionDefinition("users.manage", "Kullanıcı ve rol yönetimi", "Yönetim"),
+        new PermissionDefinition("audit-logs.read", "İşlem geçmişini görüntüle", "Yönetim"),
     };
 
     public static readonly string[] Codes = All.Select(permission => permission.Code).ToArray();

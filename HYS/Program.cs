@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddAuthentication("HysToken")
     .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>("HysToken", _ => { });
 builder.Services.AddAuthorization(options =>
