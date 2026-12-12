@@ -26,7 +26,7 @@ const SCREEN_COMMANDS = [
     { id: 'custody', label: 'Zimmet İşlemleri', aliases: ['zimmet listesi', 'zimmet islemleri', 'zimmetler'] },
     { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları', aliases: ['sozlesme listesi', 'sozlesme tanimlari', 'birim fiyat listesi'] },
     { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri', aliases: ['hakedis listesi', 'hakedis islemleri', 'hakedisler'] },
-    { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi', aliases: ['kullanici yetki ekrani', 'kullanici yonetimi', 'rol izinleri'] },
+    { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi', aliases: ['kullanici yetki ekrani', 'kullanici yonetimi', 'kullanici listesi', 'kullanicilar', 'rol izinleri', 'rol listesi', 'roller', 'yetki grubu listesi', 'kullanici gruplari', 'gruplar'] },
     { id: 'account-security', label: 'Hesap Güvenliği', aliases: ['hesap guvenligi', 'parola degistirme', 'authenticator ayarlari', 'iki faktorlu dogrulama'] },
     { id: 'appearance-settings', label: 'Görünüm ve Kişiselleştirme', aliases: ['gorunum ayarlari', 'tema ayarlari', 'renk semasi', 'arayuz kisellestirme'] },
     { id: 'audit-logs', label: 'İşlem Geçmişi', aliases: ['işlem geçmişi', 'islem gecmisi', 'işlem kayıtları', 'islem kayitlari', 'denetim kayıtları', 'denetim kayitlari', 'son işlemler', 'son islemler', 'son kayıt', 'son kayit'] },
@@ -61,6 +61,8 @@ const LOCAL_DATASETS = {
     'progress-billing': { title: 'Hakedişler', url: 'https://localhost:7027/api/progress-billings', permission: 'progress-billings.read', fields: [['documentNo', 'Belge no'], ['contractNumber', 'Sözleşme'], ['customerName', 'Müşteri'], ['documentDate', 'Tarih'], ['status', 'Durum'], ['totalAmount', 'Toplam']], groupBy: 'customerName', value: 'totalAmount' },
     'integration-params': { title: 'Dış bağlantılar', url: 'https://localhost:7027/api/externalconnections', permission: 'integrations.read', fields: [['name', 'Ad'], ['type', 'Tür'], ['isActive', 'Durum']], groupBy: 'type', value: 'count' },
     'user-admin': { title: 'Kullanıcılar', url: `${ADMIN_URL}/users`, permission: 'users.manage', fields: [['userName', 'Kullanıcı'], ['displayName', 'Ad'], ['roleName', 'Rol'], ['isActive', 'Durum']], groupBy: 'roleName', value: 'count' },
+    'user-roles': { title: 'Roller', url: `${ADMIN_URL}/roles`, permission: 'users.manage', fields: [['name', 'Rol'], ['isSystemAdmin', 'Sistem yöneticisi'], ['permissionCodes', 'İzinler']], groupBy: 'name', value: 'count' },
+    'user-groups': { title: 'Kullanıcı grupları', url: `${ADMIN_URL}/groups`, permission: 'users.manage', fields: [['name', 'Grup'], ['roleName', 'Rol']], groupBy: 'roleName', value: 'count' },
     'audit-logs': { title: 'İşlem geçmişi', url: AUDIT_LOGS_URL, permission: 'audit-logs.read', fields: [['changedAtUtc', 'Tarih'], ['changedByUserName', 'Kullanıcı'], ['action', 'İşlem'], ['entityName', 'Kayıt türü'], ['entityId', 'Kayıt kimliği'], ['changedFieldsJson', 'Değişen alanlar'], ['oldValuesJson', 'Önceki değerler'], ['newValuesJson', 'Yeni değerler']], groupBy: 'changedByUserName', value: 'count' },
 };
 
@@ -72,7 +74,13 @@ const findLocalDataQuery = (value) => {
         .flatMap((screen) => screen.aliases.map((alias) => ({ screen, alias: normalizeTurkish(alias) })))
         .filter(({ screen, alias }) => LOCAL_DATASETS[screen.id] && normalized.includes(alias))
         .sort((left, right) => right.alias.length - left.alias.length)[0]?.screen;
-    return target ? { screen: target, dataset: LOCAL_DATASETS[target.id], report: /\b(rapor|pivot|toplam|kac)\b/u.test(normalized) } : null;
+    if (!target) return null;
+    const datasetKey = target.id === 'user-admin'
+        ? /\b(grup|gruplar|grubu|gruplari)\b/u.test(normalized) ? 'user-groups'
+            : /\b(rol|roller|rolu|rolleri)\b/u.test(normalized) ? 'user-roles'
+                : 'user-admin'
+        : target.id;
+    return { screen: target, dataset: LOCAL_DATASETS[datasetKey], report: /\b(rapor|pivot|toplam|kac)\b/u.test(normalized) };
 };
 
 const buildLocalReport = (rows, dataset, isReport) => {
@@ -1561,6 +1569,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                                         let value = row?.[key];
                                                         if (typeof value === 'boolean') value = value ? 'Aktif' : 'Pasif';
                                                         if (typeof value === 'number') value = value.toLocaleString('tr-TR');
+                                                        if (Array.isArray(value)) value = value.join(', ');
                                                         if (typeof value === 'string' && /date|assignedAt|returnedAt/i.test(key) && value) value = new Date(value).toLocaleDateString('tr-TR');
                                                         return <td key={key} style={{ padding: 6, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>{value ?? '—'}</td>;
                                                     })}
