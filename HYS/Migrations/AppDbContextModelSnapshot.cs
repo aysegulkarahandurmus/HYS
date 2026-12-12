@@ -22,6 +22,73 @@ namespace HYS.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("HYS.Models.SalesContract", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("CurrencyCode").IsRequired().HasMaxLength(3).HasColumnType("nvarchar(3)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<string>("CustomerName").IsRequired().HasMaxLength(150).HasColumnType("nvarchar(150)");
+                    b.Property<DateTime?>("EndDate").HasColumnType("datetime2");
+                    b.Property<bool>("IsActive").HasColumnType("bit");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(150).HasColumnType("nvarchar(150)");
+                    b.Property<string>("Number").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<DateTime>("StartDate").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("Number").IsUnique();
+                    b.ToTable("SalesContracts");
+                });
+
+            modelBuilder.Entity("HYS.Models.ContractUnitPrice", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Code").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<int>("ContractId").HasColumnType("int");
+                    b.Property<string>("Description").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<decimal>("UnitPrice").HasColumnType("decimal(18,2)");
+                    b.Property<string>("Unit").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.HasKey("Id");
+                    b.HasIndex("ContractId", "Code").IsUnique();
+                    b.ToTable("ContractUnitPrices");
+                });
+
+            modelBuilder.Entity("HYS.Models.ProgressBilling", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime?>("ApprovedAt").HasColumnType("datetime2");
+                    b.Property<int>("ContractId").HasColumnType("int");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<DateTime>("DocumentDate").HasColumnType("datetime2");
+                    b.Property<string>("DocumentNo").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<string>("Note").HasColumnType("nvarchar(max)");
+                    b.Property<DateTime>("PeriodEnd").HasColumnType("datetime2");
+                    b.Property<DateTime>("PeriodStart").HasColumnType("datetime2");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<decimal>("TotalAmount").HasColumnType("decimal(18,2)");
+                    b.HasKey("Id");
+                    b.HasIndex("ContractId");
+                    b.HasIndex("DocumentNo").IsUnique();
+                    b.ToTable("ProgressBillings");
+                });
+
+            modelBuilder.Entity("HYS.Models.ProgressBillingLine", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Description").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<decimal>("LineAmount").HasColumnType("decimal(18,2)");
+                    b.Property<string>("PriceCode").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.Property<int>("ProgressBillingId").HasColumnType("int");
+                    b.Property<decimal>("Quantity").HasColumnType("decimal(18,4)");
+                    b.Property<decimal>("UnitPrice").HasColumnType("decimal(18,2)");
+                    b.Property<string>("Unit").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.HasKey("Id");
+                    b.HasIndex("ProgressBillingId");
+                    b.ToTable("ProgressBillingLines");
+                });
+
             modelBuilder.Entity("HYS.Models.AssetCustody", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
@@ -170,6 +237,49 @@ namespace HYS.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Items");
+                });
+
+            modelBuilder.Entity("HYS.Models.ContractUnitPrice", b =>
+                {
+                    b.HasOne("HYS.Models.SalesContract", "Contract")
+                        .WithMany("UnitPrices")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Contract");
+                });
+
+            modelBuilder.Entity("HYS.Models.ProgressBilling", b =>
+                {
+                    b.HasOne("HYS.Models.SalesContract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Contract");
+                });
+
+            modelBuilder.Entity("HYS.Models.ProgressBillingLine", b =>
+                {
+                    b.HasOne("HYS.Models.ProgressBilling", "ProgressBilling")
+                        .WithMany("Lines")
+                        .HasForeignKey("ProgressBillingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProgressBilling");
+                });
+
+            modelBuilder.Entity("HYS.Models.SalesContract", b =>
+                {
+                    b.Navigation("UnitPrices");
+                });
+
+            modelBuilder.Entity("HYS.Models.ProgressBilling", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("HYS.Models.AssetCustody", b =>

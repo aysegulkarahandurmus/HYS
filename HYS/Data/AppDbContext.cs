@@ -19,6 +19,10 @@ namespace HYS.Data
         public DbSet<ExternalConnectionProfile> ExternalConnectionProfiles { get; set; }
         public DbSet<FixedAsset> FixedAssets { get; set; }
         public DbSet<AssetCustody> AssetCustodies { get; set; }
+        public DbSet<SalesContract> SalesContracts { get; set; }
+        public DbSet<ContractUnitPrice> ContractUnitPrices { get; set; }
+        public DbSet<ProgressBilling> ProgressBillings { get; set; }
+        public DbSet<ProgressBillingLine> ProgressBillingLines { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -36,6 +40,36 @@ namespace HYS.Data
                 .WithMany()
                 .HasForeignKey(record => record.AssetId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SalesContract>()
+                .HasIndex(contract => contract.Number)
+                .IsUnique();
+
+            modelBuilder.Entity<ContractUnitPrice>()
+                .HasIndex(price => new { price.ContractId, price.Code })
+                .IsUnique();
+
+            modelBuilder.Entity<ContractUnitPrice>()
+                .HasOne(price => price.Contract)
+                .WithMany(contract => contract.UnitPrices)
+                .HasForeignKey(price => price.ContractId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ProgressBilling>()
+                .HasIndex(document => document.DocumentNo)
+                .IsUnique();
+
+            modelBuilder.Entity<ProgressBilling>()
+                .HasOne(document => document.Contract)
+                .WithMany()
+                .HasForeignKey(document => document.ContractId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ProgressBillingLine>()
+                .HasOne(line => line.ProgressBilling)
+                .WithMany(document => document.Lines)
+                .HasForeignKey(line => line.ProgressBillingId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             base.OnModelCreating(modelBuilder);
         }
