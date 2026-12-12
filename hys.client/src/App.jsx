@@ -6,6 +6,7 @@ import WarehouseTransfersPage from './pages/WarehouseTransfersPage';
 import FavoritesPage from './pages/FavoritesPage';
 import DataImportPage from './pages/DataImportPage';
 import UserGuidePage from './pages/UserGuidePage';
+import ExternalConnectionsPage from './pages/ExternalConnectionsPage';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
@@ -24,6 +25,7 @@ const READY_SCREENS = [
     { id: 'warehouse-transfer', label: 'Depo Transfer' },
     { id: 'warehouses', label: 'Depo Tanımları' },
     { id: 'excel-import', label: 'Excel / Toplu Veri Aktarımı' },
+    { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları' },
 ];
 
 const eventToCombo = (e) => {
@@ -118,7 +120,7 @@ const MENU_TREE = [
                 label: 'Tanımlar',
                 icon: '📁',
                 screens: [
-                    { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları', ready: false, phase: 'Faz 2' },
+                    { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları', ready: true, phase: 'Faz 2B' },
                 ],
             },
         ],
@@ -809,8 +811,9 @@ function App() {
                 {activePage === 'excel-import' && <DataImportPage
                     shortcutMap={shortcutMap}
                     isShortcutModalOpen={modalBusy} /> }
+                {activePage === 'integration-params' && <ExternalConnectionsPage />}
                 {activePage &&
-                    !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import'].includes(activePage) && (
+                    !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params'].includes(activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>

@@ -16,6 +16,7 @@ namespace HYS.Data
         public DbSet<ItemMovement> ItemMovements { get; set; }
         public DbSet<UserPreference> UserPreferences { get; set; }
         public DbSet<FavoriteScreen> FavoriteScreens { get; set; }
+        public DbSet<ExternalConnectionProfile> ExternalConnectionProfiles { get; set; }
 
     }
 }

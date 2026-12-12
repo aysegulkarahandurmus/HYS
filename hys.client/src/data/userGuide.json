@@ -217,14 +217,19 @@
     "steps": ["İlgili menü ekranları tamamlandığında kılavuzun bu bölümü ayrıntılandırılacaktır."]
   },
   {
-    "id": "integration-planned",
-    "category": "Planlanan ekranlar",
+    "id": "integration-connections",
+    "category": "Aktarım ve yapay zekâ",
     "title": "ERP ve API Bağlantı Tanımları",
     "screenId": "integration-params",
-    "phase": "Faz 2B",
     "keywords": ["dış erp", "api", "veritabanı", "entegrasyon", "bağlantı", "veri çekme"],
-    "summary": "Dış ERP veritabanı ve API bağlantılarıyla veri çekme motoru Faz 2B kapsamında planlanmıştır.",
-    "steps": ["Bu ekran şu anda planlama aşamasındadır; bağlantı bilgileri henüz girilemez."]
+    "summary": "SQL Server veya REST API bağlantı profillerini kaydedin, erişimi deneyin ve kaynak veriyi önizleyin.",
+    "steps": [
+      "Aktarım & Yapay Zekâ → Tanımlar → ERP / API Bağlantı Tanımları ekranında Yeni Bağlantı seçin.",
+      "SQL Server için sunucu/veritabanı ve kimlik doğrulama; REST API için adres ve gerekiyorsa token veya API anahtarı girin.",
+      "Parola ve anahtarlar korumalı biçimde saklanır; ekran yanıtlarında gizli tutulur. Düzenleme sırasında gizli alanı boş bırakmak kayıtlı değeri korur.",
+      "Bağlantıyı Dene ile erişimi kontrol edin. Kaynağı İncele ile SQL tablolarını listeleyip 50 satıra kadar önizleyin veya REST API için göreli adres girip yanıtı görüntüleyin.",
+      "Bu adım kaynak veriyi yalnızca gösterir; HYS alanlarına eşleştirerek kaydetme motoru Faz 2B'nin sıradaki adımıdır."
+    ]
   },
   {
     "id": "ai-planned",
