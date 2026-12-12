@@ -22,6 +22,22 @@ namespace HYS.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("HYS.Models.AssetCustody", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("AssignedAt").HasColumnType("datetime2");
+                    b.Property<string>("AssignmentNote").HasColumnType("nvarchar(max)");
+                    b.Property<int>("AssetId").HasColumnType("int");
+                    b.Property<string>("Department").HasMaxLength(120).HasColumnType("nvarchar(120)");
+                    b.Property<string>("RecipientName").IsRequired().HasMaxLength(150).HasColumnType("nvarchar(150)");
+                    b.Property<string>("ReturnNote").HasColumnType("nvarchar(max)");
+                    b.Property<DateTime?>("ReturnedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("AssetId").IsUnique().HasFilter("[ReturnedAt] IS NULL");
+                    b.ToTable("AssetCustodies");
+                });
+
             modelBuilder.Entity("HYS.Models.FixedAsset", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
@@ -154,6 +170,17 @@ namespace HYS.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Items");
+                });
+
+            modelBuilder.Entity("HYS.Models.AssetCustody", b =>
+                {
+                    b.HasOne("HYS.Models.FixedAsset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Asset");
                 });
 
             modelBuilder.Entity("HYS.Models.ItemMovement", b =>

@@ -208,7 +208,21 @@
       "Demirbaş Ekle ile kart oluşturun. Kod, ad ve kategori zorunludur; kod her kartta tekil olmalıdır.",
       "Başlığa tıklayarak sıralayın, Shift+tıklama ile ek sıralama ölçütü ekleyin. Başlığı sürükleyerek sütun sırasını ve gruplanacak alanı değiştirebilirsiniz.",
       "Sütun genişlikleri, gizlilik, gruplama ve Excel/Word/PDF çıktısı liste araç çubuğundan kullanılabilir.",
-      "Bu ekranda kartlar yönetilir. Zimmet verme ve iade geçmişi sonraki adımda eklenecektir."
+      "Zimmet verme ve iade geçmişini Demirbaş & Zimmet → Zimmet İşlemleri ekranından yönetin."
+    ]
+  },
+  {
+    "id": "custody-operations",
+    "category": "Demirbaş ve zimmet",
+    "title": "Zimmet Verme ve İade Alma",
+    "screenId": "custody",
+    "keywords": ["zimmet ver", "demirbaş iade", "teslim alan", "zimmet geçmişi", "birim"],
+    "summary": "Demirbaşları kişilere teslim edin, iade alın ve geçmiş zimmet hareketlerini izleyin.",
+    "steps": [
+      "Demirbaş & Zimmet → Zimmet İşlemleri ekranını açın.",
+      "Zimmet Ver düğmesinden aktif ve boşta olan demirbaşı, teslim alan kişiyi ve birimi seçin.",
+      "İade almak için zimmet kaydını seçip İade Al düğmesine tıklayın; isterseniz iade notu ekleyin.",
+      "Demirbaş aynı anda yalnızca bir kişiye zimmetlenebilir. İade edilen kayıtlar geçmiş listesinde tutulur."
     ]
   },
   {

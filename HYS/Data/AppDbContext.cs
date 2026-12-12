@@ -18,12 +18,24 @@ namespace HYS.Data
         public DbSet<FavoriteScreen> FavoriteScreens { get; set; }
         public DbSet<ExternalConnectionProfile> ExternalConnectionProfiles { get; set; }
         public DbSet<FixedAsset> FixedAssets { get; set; }
+        public DbSet<AssetCustody> AssetCustodies { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<FixedAsset>()
                 .HasIndex(asset => asset.Code)
                 .IsUnique();
+
+            modelBuilder.Entity<AssetCustody>()
+                .HasIndex(record => record.AssetId)
+                .IsUnique()
+                .HasFilter("[ReturnedAt] IS NULL");
+
+            modelBuilder.Entity<AssetCustody>()
+                .HasOne(record => record.Asset)
+                .WithMany()
+                .HasForeignKey(record => record.AssetId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             base.OnModelCreating(modelBuilder);
         }

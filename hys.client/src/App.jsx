@@ -8,6 +8,7 @@ import DataImportPage from './pages/DataImportPage';
 import UserGuidePage from './pages/UserGuidePage';
 import ExternalConnectionsPage from './pages/ExternalConnectionsPage';
 import FixedAssetsPage from './pages/FixedAssetsPage';
+import AssetCustodiesPage from './pages/AssetCustodiesPage';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
@@ -28,6 +29,7 @@ const READY_SCREENS = [
     { id: 'excel-import', label: 'Excel / Toplu Veri Aktarımı' },
     { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları' },
     { id: 'asset-cards', label: 'Demirbaş Tanımları' },
+    { id: 'custody', label: 'Zimmet İşlemleri' },
 ];
 
 const eventToCombo = (e) => {
@@ -83,7 +85,7 @@ const MENU_TREE = [
         label: 'Demirbaş & Zimmet',
         icon: '🏷',
         children: [
-            { id: 'custody', label: 'Zimmet İşlemleri', icon: '🔄', ready: false, phase: 'Faz 3' },
+            { id: 'custody', label: 'Zimmet İşlemleri', icon: '🔄', ready: true, phase: 'Faz 3' },
             {
                 key: 'demirbas-tanimlar',
                 label: 'Tanımlar',
@@ -815,8 +817,9 @@ function App() {
                     isShortcutModalOpen={modalBusy} /> }
                 {activePage === 'integration-params' && <ExternalConnectionsPage />}
                 {activePage === 'asset-cards' && <FixedAssetsPage shortcutMap={shortcutMap} />}
+                {activePage === 'custody' && <AssetCustodiesPage />}
                 {activePage &&
-                    !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards'].includes(activePage) && (
+                    !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody'].includes(activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>
