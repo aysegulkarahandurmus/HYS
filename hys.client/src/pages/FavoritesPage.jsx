@@ -319,8 +319,16 @@ function FavoritesPage({
                 <button
                     type="submit"
                     disabled={availableToAdd.length === 0}
+                    title={availableToAdd.length === 0
+                        ? 'Eklenecek uygun ekran bulunmuyor'
+                        : `${availableToAdd.find((screen) => screen.id === selectedScreenIdForAdd)?.label || 'Seçili ekran'} ekranını sık kullanılanlara ekle`}
+                    aria-label={availableToAdd.length === 0
+                        ? 'Eklenecek uygun ekran bulunmuyor'
+                        : `${availableToAdd.find((screen) => screen.id === selectedScreenIdForAdd)?.label || 'Seçili ekran'} ekranını sık kullanılanlara ekle`}
                     style={{
-                        padding: '10px 20px',
+                        width: 40,
+                        height: 40,
+                        padding: 0,
                         backgroundColor:
                             availableToAdd.length === 0 ? '#cbd5e1' : '#2563eb',
                         color: '#ffffff',
@@ -331,9 +339,10 @@ function FavoritesPage({
                             availableToAdd.length === 0
                                 ? 'not-allowed'
                                 : 'pointer',
+                        fontSize: 20,
                     }}
                 >
-                    + Sık Kullanılanlara Ekle
+                    <span aria-hidden="true">＋</span>
                 </button>
             </form>
 

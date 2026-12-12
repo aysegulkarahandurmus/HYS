@@ -579,24 +579,27 @@ function App() {
                     </button>
 
                     {/* Herhangi bir çalışma ekranı açıkken tek tıkla otomatik Sık Kullanılanlara ekle */}
-                    {currentReadyScreen && (
+                    {currentReadyScreen && hasPermission('settings.update') && (
                         <button
                             type="button"
                             onClick={handleQuickAddCurrentToFavorites}
                             disabled={isCurrentFavorite}
-                            title={isCurrentFavorite ? 'Bu ekran zaten Sık Kullanılanlarınızda' : `${currentReadyScreen.label} ekranını Sık Kullanılanlara ekle`}
+                            title={isCurrentFavorite ? `${currentReadyScreen.label} zaten sık kullanılanlarda` : `${currentReadyScreen.label} ekranını sık kullanılanlara ekle`}
+                            aria-label={isCurrentFavorite ? `${currentReadyScreen.label} sık kullanılanlarda` : `${currentReadyScreen.label} ekranını sık kullanılanlara ekle`}
                             style={{
-                                padding: '7px 12px',
+                                width: '36px',
+                                height: '36px',
+                                padding: 0,
                                 borderRadius: '6px',
                                 border: '1px solid #334155',
                                 backgroundColor: isCurrentFavorite ? '#064e3b' : '#2563eb',
                                 color: isCurrentFavorite ? '#a7f3d0' : '#ffffff',
-                                fontSize: '12px',
+                                fontSize: '20px',
                                 fontWeight: '600',
                                 cursor: isCurrentFavorite ? 'default' : 'pointer',
                             }}
                         >
-                            {isCurrentFavorite ? '✓ Sık Kullanılanlarda' : '+ ⭐ Sık Kullanılanlara Ekle'}
+                            {isCurrentFavorite ? '★' : '☆'}
                         </button>
                     )}
                 </div>

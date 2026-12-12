@@ -18,7 +18,7 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> GetRoles(CancellationToken cancellationToken)
     {
         var roles = await db.AppRoles.AsNoTracking().Include(role => role.Permissions).OrderBy(role => role.Name).ToListAsync(cancellationToken);
-        return Ok(roles.Select(role => new { role.Id, role.Name, permissionCodes = role.Permissions.Select(permission => permission.PermissionCode).ToArray() }));
+        return Ok(roles.Select(role => new { role.Id, role.Name, isSystemAdmin = role.Name == "Sistem Yöneticisi", permissionCodes = PermissionCatalog.EnsureAdministratorPermissions(role.Permissions.Select(permission => permission.PermissionCode)) }));
     }
 
     [HttpPost("roles")]
@@ -33,7 +33,7 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
         var role = new AppRole { Name = name, Permissions = codes.Select(code => new AppRolePermission { PermissionCode = code }).ToList() };
         db.AppRoles.Add(role);
         await db.SaveChangesAsync(cancellationToken);
-        return Ok(new { role.Id, role.Name, permissionCodes = codes });
+        return Ok(new { role.Id, role.Name, isSystemAdmin = false, permissionCodes = codes });
     }
 
     [HttpPut("roles/{id:int}")]
@@ -41,15 +41,26 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
     {
         var role = await db.AppRoles.Include(item => item.Permissions).SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (role is null) return NotFound(new { message = "Rol bulunamadı." });
-        var name = request.Name?.Trim();
+        var isSystemAdmin = role.Name == "Sistem Yöneticisi";
+        var name = isSystemAdmin ? role.Name : request.Name?.Trim();
         if (string.IsNullOrWhiteSpace(name) || name.Length > 80) return BadRequest(new { message = "Rol adı zorunludur ve 80 karakteri geçemez." });
         if (await db.AppRoles.AnyAsync(item => item.Id != id && item.Name == name, cancellationToken)) return Conflict(new { message = "Bu rol adı zaten kullanılıyor." });
         var codes = NormalizePermissions(request.PermissionCodes);
         if (codes is null) return BadRequest(new { message = "İzin listesinde tanımsız bir izin var." });
+        if (isSystemAdmin) codes = PermissionCatalog.Codes;
 
-        var assignedUsers = await db.AppUsers.Where(user => user.RoleId == id && user.IsActive).Select(user => user.Id).ToListAsync(cancellationToken);
-        if (assignedUsers.Count > 0 && !codes.Contains("users.manage") &&
-            !await db.AppUsers.AnyAsync(user => user.IsActive && user.RoleId != id && user.Role.Permissions.Any(permission => permission.PermissionCode == "users.manage"), cancellationToken))
+        var activeUsers = await db.AppUsers.Where(user => user.IsActive)
+            .Include(user => user.Role).ThenInclude(userRole => userRole.Permissions)
+            .Include(user => user.PermissionOverrides)
+            .ToListAsync(cancellationToken);
+        var hasActiveAdministrator = activeUsers.Any(user =>
+        {
+            var effectiveCodes = user.RoleId == id
+                ? EffectivePermissionResolver.Resolve(role.Name, codes, user.PermissionOverrides)
+                : EffectivePermissionResolver.Resolve(user.Role.Name, user.Role.Permissions.Select(permission => permission.PermissionCode), user.PermissionOverrides);
+            return effectiveCodes.Contains("users.manage", StringComparer.Ordinal);
+        });
+        if (!hasActiveAdministrator)
             return Conflict(new { message = "En az bir etkin yönetici hesabında kullanıcı yönetimi izni kalmalıdır." });
 
         await EnsurePermissionRowsAsync(cancellationToken);
@@ -57,14 +68,96 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
         db.AppRolePermissions.RemoveRange(role.Permissions);
         role.Permissions = codes.Select(code => new AppRolePermission { RoleId = role.Id, PermissionCode = code }).ToList();
         await db.SaveChangesAsync(cancellationToken);
-        return Ok(new { role.Id, role.Name, permissionCodes = codes });
+        return Ok(new { role.Id, role.Name, isSystemAdmin, permissionCodes = codes });
     }
 
     [HttpGet("users")]
     public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
     {
         var users = await db.AppUsers.AsNoTracking().Include(user => user.Role).OrderBy(user => user.UserName).ToListAsync(cancellationToken);
-        return Ok(users.Select(user => new { user.Id, user.UserName, user.DisplayName, user.IsActive, user.RoleId, roleName = user.Role.Name, user.CreatedAt }));
+        return Ok(users.Select(user => new { user.Id, user.UserName, user.DisplayName, user.IsActive, user.RoleId, roleName = user.Role.Name, isSystemAdmin = user.Role.Name == "Sistem Yöneticisi", user.CreatedAt }));
+    }
+
+    [HttpGet("users/{id:int}/permissions")]
+    public async Task<IActionResult> GetUserPermissions(int id, CancellationToken cancellationToken)
+    {
+        var user = await db.AppUsers.AsNoTracking()
+            .Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.PermissionOverrides)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (user is null) return NotFound(new { message = "Kullanıcı bulunamadı." });
+
+        var roleCodes = PermissionCatalog.EnsureAdministratorPermissions(user.Role.Permissions.Select(permission => permission.PermissionCode));
+        return Ok(new
+        {
+            user.Id,
+            user.UserName,
+            user.DisplayName,
+            user.IsActive,
+            roleName = user.Role.Name,
+            isSystemAdmin = user.Role.Name == "Sistem Yöneticisi",
+            rolePermissionCodes = roleCodes,
+            effectivePermissionCodes = EffectivePermissionResolver.Resolve(user.Role.Name, roleCodes, user.PermissionOverrides),
+            overrides = user.PermissionOverrides.Select(item => new { item.PermissionCode, item.IsGranted }),
+        });
+    }
+
+    [HttpPut("users/{id:int}/permissions/{permissionCode}")]
+    public async Task<IActionResult> SetUserPermission(int id, string permissionCode, [FromBody] UserPermissionOverrideRequest request, CancellationToken cancellationToken)
+    {
+        if (!PermissionCatalog.Codes.Contains(permissionCode, StringComparer.Ordinal))
+            return BadRequest(new { message = "Bilinmeyen izin kodu." });
+
+        var user = await db.AppUsers
+            .Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.PermissionOverrides)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (user is null) return NotFound(new { message = "Kullanıcı bulunamadı." });
+        if (user.Role.Name == "Sistem Yöneticisi")
+            return Conflict(new { message = "Sistem yöneticisinin tam yetkileri değiştirilemez." });
+
+        var proposedOverrides = user.PermissionOverrides
+            .Where(item => item.PermissionCode != permissionCode)
+            .Append(new AppUserPermissionOverride { UserId = user.Id, PermissionCode = permissionCode, IsGranted = request.IsGranted })
+            .ToArray();
+        var currentEffective = EffectivePermissionResolver.Resolve(
+            user.Role.Name,
+            user.Role.Permissions.Select(item => item.PermissionCode),
+            proposedOverrides);
+        var retainsAdmin = currentEffective.Contains("users.manage", StringComparer.Ordinal);
+        if (user.IsActive && !retainsAdmin)
+        {
+            var otherActiveUsers = await db.AppUsers.AsNoTracking()
+                .Include(item => item.Role).ThenInclude(role => role.Permissions)
+                .Include(item => item.PermissionOverrides)
+                .Where(item => item.Id != id && item.IsActive)
+                .ToListAsync(cancellationToken);
+            var anotherAdminExists = otherActiveUsers.Any(item =>
+                EffectivePermissionResolver.Resolve(
+                    item.Role.Name,
+                    item.Role.Permissions.Select(permission => permission.PermissionCode),
+                    item.PermissionOverrides).Contains("users.manage", StringComparer.Ordinal));
+
+            if (!anotherAdminExists)
+                return Conflict(new { message = "Son etkin yönetici kullanıcısından yönetim izni kaldırılamaz." });
+        }
+
+        var currentOverride = user.PermissionOverrides.SingleOrDefault(item => item.PermissionCode == permissionCode);
+        if (currentOverride is null)
+            user.PermissionOverrides.Add(new AppUserPermissionOverride { UserId = user.Id, PermissionCode = permissionCode, IsGranted = request.IsGranted });
+        else
+            currentOverride.IsGranted = request.IsGranted;
+
+        await db.SaveChangesAsync(cancellationToken);
+        return Ok(new
+        {
+            user.Id,
+            user.UserName,
+            user.DisplayName,
+            permissionCode,
+            request.IsGranted,
+            effectivePermissionCodes = currentEffective,
+        });
     }
 
     [HttpPost("users")]
@@ -86,19 +179,44 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
     [HttpPut("users/{id:int}")]
     public async Task<IActionResult> UpdateUser(int id, [FromBody] UserRequest request, CancellationToken cancellationToken)
     {
-        var user = await db.AppUsers.Include(item => item.Role).ThenInclude(role => role.Permissions).SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        var user = await db.AppUsers
+            .Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.PermissionOverrides)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (user is null) return NotFound(new { message = "Kullanıcı bulunamadı." });
+        if (user.Role.Name == "Sistem Yöneticisi" && (!request.IsActive || request.RoleId != user.RoleId))
+            return Conflict(new { message = "Sistem yöneticisi hesabı devre dışı bırakılamaz veya başka bir role aktarılamaz." });
         var username = (request.UserName ?? string.Empty).Trim().ToLowerInvariant();
         var displayName = request.DisplayName ?? string.Empty;
         if (string.IsNullOrWhiteSpace(username) || username.Length is < 3 or > 60 || string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length > 100)
             return BadRequest(new { message = "Kullanıcı adı veya ad soyad geçersiz." });
         if (await db.AppUsers.AnyAsync(item => item.Id != id && item.UserName == username, cancellationToken)) return Conflict(new { message = "Bu kullanıcı adı zaten kullanılıyor." });
-        if (!await db.AppRoles.AnyAsync(role => role.Id == request.RoleId, cancellationToken)) return BadRequest(new { message = "Seçilen rol bulunamadı." });
+        var nextRole = await db.AppRoles.AsNoTracking().Include(role => role.Permissions)
+            .SingleOrDefaultAsync(role => role.Id == request.RoleId, cancellationToken);
+        if (nextRole is null) return BadRequest(new { message = "Seçilen rol bulunamadı." });
 
-        var changesAdminAccess = user.IsActive && user.Role.Permissions.Any(permission => permission.PermissionCode == "users.manage") &&
-            (!request.IsActive || !await db.AppRoles.Where(role => role.Id == request.RoleId).AnyAsync(role => role.Permissions.Any(permission => permission.PermissionCode == "users.manage"), cancellationToken));
-        if (changesAdminAccess && !await db.AppUsers.AnyAsync(item => item.Id != id && item.IsActive && item.Role.Permissions.Any(permission => permission.PermissionCode == "users.manage"), cancellationToken))
-            return Conflict(new { message = "Son etkin yönetici hesabını devre dışı bırakamaz veya yönetici iznini alamazsınız." });
+        var wasAdmin = EffectivePermissionResolver.Resolve(
+            user.Role.Name,
+            user.Role.Permissions.Select(permission => permission.PermissionCode),
+            user.PermissionOverrides).Contains("users.manage", StringComparer.Ordinal);
+        var remainsAdmin = EffectivePermissionResolver.Resolve(
+            nextRole.Name,
+            nextRole.Permissions.Select(permission => permission.PermissionCode),
+            user.PermissionOverrides).Contains("users.manage", StringComparer.Ordinal);
+        if (user.IsActive && wasAdmin && (!request.IsActive || !remainsAdmin))
+        {
+            var otherActiveUsers = await db.AppUsers.AsNoTracking()
+                .Include(item => item.Role).ThenInclude(role => role.Permissions)
+                .Include(item => item.PermissionOverrides)
+                .Where(item => item.Id != id && item.IsActive)
+                .ToListAsync(cancellationToken);
+            var anotherAdminExists = otherActiveUsers.Any(item => EffectivePermissionResolver.Resolve(
+                item.Role.Name,
+                item.Role.Permissions.Select(permission => permission.PermissionCode),
+                item.PermissionOverrides).Contains("users.manage", StringComparer.Ordinal));
+            if (!anotherAdminExists)
+                return Conflict(new { message = "Son etkin yönetici hesabını devre dışı bırakamaz veya yönetici iznini alamazsınız." });
+        }
 
         user.UserName = username;
         user.DisplayName = displayName.Trim();
@@ -124,9 +242,11 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
     private static string[]? NormalizePermissions(IEnumerable<string>? values)
     {
         var codes = (values ?? []).Distinct(StringComparer.Ordinal).ToArray();
-        return codes.All(code => PermissionCatalog.Codes.Contains(code, StringComparer.Ordinal)) ? codes : null;
+        if (!codes.All(code => PermissionCatalog.Codes.Contains(code, StringComparer.Ordinal))) return null;
+        return PermissionCatalog.EnsureAdministratorPermissions(codes);
     }
 }
 
 public sealed record RoleRequest(string? Name, string[]? PermissionCodes);
 public sealed record UserRequest(string? UserName, string? DisplayName, string? Password, int RoleId, bool IsActive = true);
+public sealed record UserPermissionOverrideRequest(bool IsGranted);

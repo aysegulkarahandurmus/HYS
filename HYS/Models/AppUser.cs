@@ -11,6 +11,7 @@ public sealed class AppUser
     public DateTime? LockoutUntilUtc { get; set; }
     public int RoleId { get; set; }
     public AppRole Role { get; set; } = null!;
+    public ICollection<AppUserPermissionOverride> PermissionOverrides { get; set; } = new List<AppUserPermissionOverride>();
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

@@ -297,6 +297,8 @@
       "Malzeme listesi, depo yönetimi, stok hareketi veya diğer desteklenen ekranlar için 'listeyi aç/göster' gibi komutlar verin; ekran açma komutları yerel olarak yönlendirilir.",
       "Sorunuzu yazıp Enter'a basın. Stok sorularında HYS API, aktif malzemelerin kodunu, adını ve hesaplanmış toplam stok miktarını Gemini'ye göndererek yanıt üretir. Bakiye toplam giriş eksi toplam çıkıştır.",
       "Depo oluşturma isteğinde kod ve ad bir taslakta gösterilir. Depo, yalnızca 'Depoyu oluştur' onayına bastıktan sonra kaydedilir; aynı kod varsa yeni kayıt oluşturulmaz.",
+      "Kullanıcı ve yetki yönetme izniniz varsa 'Ayşe Yılmaz'a depo oluşturma yetkisi ver/al', 'Depo Sorumlusu grubuna malzeme görüntüleme izni ver/al' veya 'Ayşe Yılmaz'ı Depo Sorumlusu rolüne ata' komutlarıyla taslak hazırlayın. Hedef kullanıcı/rol ve değişiklik onay kartında gösterilir; onaylamadan uygulanmaz.",
+      "Rol grubuna yapılan izin değişikliği o roldeki herkesi etkiler. Tek kullanıcı izni yalnızca o kullanıcıya ek istisna yazar. Sistem Yöneticisi rolü değiştirilemez; son etkin yönetici izni kaldırılamaz. Yetki komutları Gemini'ye gönderilmez, HYS API izin kontrolünden geçer.",
       "Gemini ücretsiz katmanında soru ve sorgu sonucu Google ürünlerini geliştirmek için kullanılabilir. Bu nedenle stok kodu, malzeme adı ve miktarları üçüncü tarafa iletilir.",
       "Stok sorgusu yalnızca AI stok özeti, malzeme görüntüleme ve stok hareketi görüntüleme izinlerinin tümü olduğunda kullanılabilir. Sorgu tüm depoları kapsar; depo bazlı izin sınırı henüz bulunmaz. API anahtarı HYS API User Secrets'ta tutulur. Ayrıntılar docs/AI_ASSISTANT_DESIGN.md dosyasındadır."
     ]

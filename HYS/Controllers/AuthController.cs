@@ -52,6 +52,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens) :
     {
         var username = (request.UserName ?? string.Empty).Trim().ToLowerInvariant();
         var user = await db.AppUsers.Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.PermissionOverrides)
             .SingleOrDefaultAsync(item => item.UserName == username, cancellationToken);
         if (user is null || !user.IsActive || user.LockoutUntilUtc > DateTime.UtcNow || !PasswordHashing.Verify(request.Password ?? string.Empty, user.PasswordHash))
         {
@@ -72,7 +73,10 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens) :
         user.LockoutUntilUtc = null;
         await db.SaveChangesAsync(cancellationToken);
 
-        var codes = user.Role.Permissions.Select(permission => permission.PermissionCode).ToArray();
+        var codes = EffectivePermissionResolver.Resolve(
+            user.Role.Name,
+            user.Role.Permissions.Select(permission => permission.PermissionCode),
+            user.PermissionOverrides);
         return Ok(CreateSession(user, user.Role.Name, codes));
     }
 
@@ -81,6 +85,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens) :
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
         var user = await db.AppUsers.AsNoTracking().Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.PermissionOverrides)
             .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, cancellationToken);
         if (user is null) return Unauthorized();
         return Ok(new
@@ -90,7 +95,10 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens) :
             displayName = user.DisplayName,
             roleId = user.RoleId,
             roleName = user.Role.Name,
-            permissions = user.Role.Permissions.Select(permission => permission.PermissionCode).ToArray(),
+            permissions = EffectivePermissionResolver.Resolve(
+                user.Role.Name,
+                user.Role.Permissions.Select(permission => permission.PermissionCode),
+                user.PermissionOverrides),
         });
     }
 

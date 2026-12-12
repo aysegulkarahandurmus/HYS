@@ -116,6 +116,24 @@ namespace HYS.Migrations
                     b.ToTable("AppUsers");
                 });
 
+            modelBuilder.Entity("HYS.Models.AppUserPermissionOverride", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PermissionCode")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("bit");
+
+                    b.HasKey("UserId", "PermissionCode");
+
+                    b.HasIndex("PermissionCode");
+
+                    b.ToTable("AppUserPermissionOverrides");
+                });
+
             modelBuilder.Entity("HYS.Models.AssetCustody", b =>
                 {
                     b.Property<int>("Id")
@@ -682,6 +700,29 @@ namespace HYS.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserPermissionOverride", b =>
+                {
+                    b.HasOne("HYS.Models.AppPermission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HYS.Models.AppUser", "User")
+                        .WithMany("PermissionOverrides")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUser", b =>
+                {
+                    b.Navigation("PermissionOverrides");
                 });
 
             modelBuilder.Entity("HYS.Models.AssetCustody", b =>

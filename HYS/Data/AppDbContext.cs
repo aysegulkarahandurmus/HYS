@@ -27,6 +27,7 @@ namespace HYS.Data
         public DbSet<AppRole> AppRoles { get; set; }
         public DbSet<AppPermission> AppPermissions { get; set; }
         public DbSet<AppRolePermission> AppRolePermissions { get; set; }
+        public DbSet<AppUserPermissionOverride> AppUserPermissionOverrides { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -56,6 +57,21 @@ namespace HYS.Data
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<AppRolePermission>()
+                .HasOne(permission => permission.Permission)
+                .WithMany()
+                .HasForeignKey(permission => permission.PermissionCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AppUserPermissionOverride>()
+                .HasKey(permission => new { permission.UserId, permission.PermissionCode });
+
+            modelBuilder.Entity<AppUserPermissionOverride>()
+                .HasOne(permission => permission.User)
+                .WithMany(user => user.PermissionOverrides)
+                .HasForeignKey(permission => permission.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<AppUserPermissionOverride>()
                 .HasOne(permission => permission.Permission)
                 .WithMany()
                 .HasForeignKey(permission => permission.PermissionCode)

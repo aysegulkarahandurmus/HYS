@@ -4,6 +4,7 @@ import userGuide from '../data/userGuide.json';
 
 const API_URL = 'https://localhost:7027/api/aiassistant';
 const WAREHOUSES_URL = 'https://localhost:7027/api/warehouses';
+const ADMIN_URL = 'https://localhost:7027/api/admin';
 
 const SCREEN_COMMANDS = [
     { id: 'items', label: 'Malzeme Kartları', aliases: ['malzeme listesi', 'malzeme kartlari', 'malzemeler', 'stok kartlari'] },
@@ -38,6 +39,65 @@ const findNavigationCommand = (value, permissions = []) => {
         .flatMap((screen) => screen.aliases.map((alias) => ({ screen, alias: normalizeTurkish(alias) })))
         .filter(({ screen, alias }) => normalized.includes(alias) && permissions.includes(SCREEN_PERMISSIONS[screen.id]))
         .sort((left, right) => right.alias.length - left.alias.length)[0]?.screen || null;
+};
+
+const isUserPermissionCommand = (value) => {
+    const normalized = normalizeTurkish(value);
+    return (/\b(yetki|izin)\b/u.test(normalized) && /\b(ver|ata|ekle|al|kaldir|cikar|sil|geri)\b/u.test(normalized)) ||
+        (/\b(rolu(nu)? ata|rolu(nu)? ver|rolune ata|role ata|rolune gecir|rol ata)\b/u.test(normalized));
+};
+
+const parsePermissionOperation = (value) => {
+    const normalized = normalizeTurkish(value);
+    return /\b(kaldir|kaldirma|cikar|sil|silme|al|geri al)\b/u.test(normalized) ? 'revoke' : 'grant';
+};
+
+const resolvePermissionCode = (value, definitions) => {
+    const normalized = normalizeTurkish(value);
+    const modules = [
+        { keys: ['depo transfer', 'transfer'], prefix: 'warehouse-transfers' },
+        { keys: ['depo'], prefix: 'warehouses' },
+        { keys: ['malzeme', 'stok kart'], prefix: 'items' },
+        { keys: ['stok hareket', 'hareket fis'], prefix: 'stock-movements' },
+        { keys: ['demirbas'], prefix: 'fixed-assets' },
+        { keys: ['zimmet'], prefix: 'asset-custodies' },
+        { keys: ['sozlesme', 'birim fiyat'], prefix: 'contracts' },
+        { keys: ['hakedis'], prefix: 'progress-billings' },
+        { keys: ['excel aktar', 'veri aktar'], prefix: 'data-import' },
+        { keys: ['dis baglanti', 'entegrasyon'], prefix: 'integrations' },
+        { keys: ['yapay zeka', 'ai stok'], prefix: 'ai.stock' },
+        { keys: ['kullanici', 'rol', 'yetki yonet'], prefix: 'users' },
+        { keys: ['ayar'], prefix: 'settings' },
+    ];
+    const module = modules.find((entry) => entry.keys.some((key) => normalized.includes(key)));
+    if (!module) return null;
+
+    const action = /\b(onay|onayla|onaylama)\b/u.test(normalized) ? 'approve'
+        : /\b(olustur|olusturma|ekle|ekleme|yeni|uygula|aktar)\b/u.test(normalized) ? 'create'
+            : /\b(duzenle|guncelle|degistir|degistirme|yonet|yonetme)\b/u.test(normalized) ? 'update'
+                : /\b(sil|silme|kaldir|cikar)\b/u.test(normalized) ? 'delete' : 'read';
+    const resolvedAction = module.prefix === 'users' ? 'manage'
+        : module.prefix === 'integrations' && action !== 'read' ? 'manage'
+            : module.prefix === 'data-import' && action === 'create' ? 'execute' : action;
+    const code = `${module.prefix}.${resolvedAction}`;
+    return definitions.some((definition) => definition.code === code) ? code : null;
+};
+
+const resolveUsers = (value, users) => {
+    const normalized = normalizeTurkish(value);
+    return users
+        .filter((user) => [user.userName, user.displayName].some((name) => {
+            const candidate = normalizeTurkish(name || '');
+            return candidate.length > 2 && normalized.includes(candidate);
+        }))
+        .sort((left, right) => right.displayName.length - left.displayName.length);
+};
+
+const resolveRole = (value, roles) => {
+    const normalized = normalizeTurkish(value);
+    return roles
+        .filter((role) => normalizeTurkish(role.name).length > 2 && normalized.includes(normalizeTurkish(role.name)))
+        .sort((left, right) => right.name.length - left.name.length)[0] || null;
 };
 
 const parseWarehouseCreationCommand = (value) => {
@@ -79,7 +139,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
     const listRef = useRef(null);
     const messages = conversation.screenId === screenId ? conversation.messages : [];
     const apiError = errorState.screenId === screenId ? errorState.message : '';
-    const localCommandAvailable = Boolean(findNavigationCommand(draft, permissions) || parseWarehouseCreationCommand(draft).isCommand);
+    const localCommandAvailable = Boolean(findNavigationCommand(draft, permissions) || parseWarehouseCreationCommand(draft).isCommand || (isUserPermissionCommand(draft) && permissions.includes('users.manage')));
 
     const guideEntry = useMemo(
         () => userGuide.find((item) => item.screenId === screenId),
@@ -123,6 +183,101 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
     const sendMessage = async (text = draft) => {
         const question = text.trim();
         if (!question || sending) return;
+
+        if (isUserPermissionCommand(question)) {
+            const userMessage = { role: 'user', content: question };
+            setDraft('');
+            setNavigationNotice(null);
+            setErrorState({ screenId, message: '' });
+            if (!permissions.includes('users.manage')) {
+                setConversation({ screenId, messages: [...messages, userMessage, { role: 'assistant', content: 'Kullanıcı ve rol yetkilerini yönetme izniniz yok. İsteğiniz Gemini’ye gönderilmedi.' }] });
+                return;
+            }
+
+            setConversation({ screenId, messages: [...messages, userMessage] });
+            setSending(true);
+            try {
+                const [usersResponse, rolesResponse, permissionResponse] = await Promise.all([
+                    apiFetch(`${ADMIN_URL}/users`),
+                    apiFetch(`${ADMIN_URL}/roles`),
+                    apiFetch(`${ADMIN_URL}/permissions`),
+                ]);
+                if (!usersResponse.ok || !rolesResponse.ok || !permissionResponse.ok)
+                    throw new Error('Kullanıcı, rol veya izin bilgileri alınamadı.');
+                const [users, roles, permissionGroups] = await Promise.all([
+                    usersResponse.json(), rolesResponse.json(), permissionResponse.json(),
+                ]);
+                const definitions = permissionGroups.flatMap((group) => group.permissions || []);
+                const matchingUsers = resolveUsers(question, users);
+                const targetUser = matchingUsers.length === 1 ? matchingUsers[0] : null;
+                const targetRole = resolveRole(question, roles);
+                const permissionCode = resolvePermissionCode(question, definitions);
+                const isRoleAssignment = /\b(rolu(nu)? ata|rolu(nu)? ver|rolune ata|role ata|rolune gecir|rol ata)\b/u.test(normalizeTurkish(question));
+                const groupTargetRequested = /\b(grup|role|rolune|grubuna|tum kullanicilara)\b/u.test(normalizeTurkish(question));
+                let action = null;
+
+                if (targetUser?.isSystemAdmin || (targetRole?.isSystemAdmin && !isRoleAssignment)) {
+                    action = null;
+                } else if (isRoleAssignment) {
+                    action = targetUser && targetRole && !targetUser.isSystemAdmin
+                        ? { type: 'assign_user_role', user: targetUser, role: targetRole, status: 'pending' }
+                        : {
+                            type: 'choose_role_assignment',
+                            users: users.filter((user) => !user.isSystemAdmin),
+                            roles,
+                            selectedUserId: targetUser?.id || '',
+                            selectedRoleId: targetRole?.id || '',
+                            status: 'pending',
+                        };
+                } else if (permissionCode && targetRole && groupTargetRequested && !targetRole.isSystemAdmin && !targetRole.permissionCodes.includes('users.manage')) {
+                    const definition = definitions.find((item) => item.code === permissionCode);
+                    action = {
+                        type: 'update_role_permission', role: targetRole, permissionCode,
+                        permissionName: definition?.name || permissionCode,
+                        isGranted: parsePermissionOperation(question) === 'grant',
+                        affectedUsers: users.filter((user) => user.roleId === targetRole.id).length,
+                        currentPermissionCodes: targetRole.permissionCodes,
+                        status: 'pending',
+                    };
+                } else if (permissionCode && targetUser && !groupTargetRequested && !targetUser.isSystemAdmin) {
+                    const definition = definitions.find((item) => item.code === permissionCode);
+                    action = {
+                        type: 'update_user_permission', user: targetUser, permissionCode,
+                        permissionName: definition?.name || permissionCode,
+                        isGranted: parsePermissionOperation(question) === 'grant',
+                        status: 'pending',
+                    };
+                } else if (permissionCode) {
+                    const definition = definitions.find((item) => item.code === permissionCode);
+                    action = {
+                        type: 'choose_permission_target', permissionCode,
+                        permissionName: definition?.name || permissionCode,
+                        isGranted: parsePermissionOperation(question) === 'grant',
+                        users: users.filter((user) => !user.isSystemAdmin),
+                        roles: roles.filter((role) => !role.isSystemAdmin && !role.permissionCodes.includes('users.manage')),
+                        targetType: groupTargetRequested ? 'role' : 'user',
+                        targetId: targetRole?.id || targetUser?.id || '',
+                        status: 'pending',
+                    };
+                }
+
+                const assistantMessage = action
+                    ? { role: 'assistant', content: 'Yetki işlemi taslağı hazır. Kapsamı kontrol edip onayla; bu komut Gemini’ye gönderilmedi.', action }
+                    : { role: 'assistant', content: targetUser?.isSystemAdmin || (targetRole?.isSystemAdmin && !isRoleAssignment)
+                        ? 'Sistem Yöneticisi hesabının ve rol grubunun yetkileri sabittir; bu değişiklik uygulanmadı.'
+                        : groupTargetRequested && targetRole?.permissionCodes.includes('users.manage')
+                            ? 'Yönetici rolü tam yetkilidir ve grup olarak daraltılamaz. Tek kullanıcıya özel istisna vermek için kullanıcı adını belirt.'
+                            : matchingUsers.length > 1 && !permissionCode
+                        ? 'Bu adla birden fazla kullanıcı buldum. Yanlış hesaba yetki vermemek için kullanıcı adını da yaz. Yetki komutu Gemini’ye gönderilmedi.'
+                        : 'İsteği güvenli biçimde eşleştiremedim. Kullanıcı adını, rol/grup adını ve izin türünü açıkça belirt. Örnek: “Ayşe Yılmaz’a depo oluşturma yetkisi ver” veya “Depo Sorumlusu rol grubuna depo oluşturma yetkisi ver”. Bu komut Gemini’ye gönderilmedi.' };
+                setConversation({ screenId, messages: [...messages, userMessage, assistantMessage] });
+            } catch (error) {
+                setConversation({ screenId, messages: [...messages, userMessage, { role: 'assistant', content: error.message }] });
+            } finally {
+                setSending(false);
+            }
+            return;
+        }
 
         const navigationTarget = findNavigationCommand(question, permissions);
         if (navigationTarget) {
@@ -234,6 +389,78 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
         }
     };
 
+    const confirmPermissionAction = async (messageIndex, action) => {
+        if (creatingMessageIndex !== null) return;
+        let selectedAction = action;
+        if (action.type === 'choose_permission_target') {
+            const selectedTarget = action.targetType === 'role'
+                ? action.roles.find((role) => String(role.id) === String(action.targetId))
+                : action.users.find((user) => String(user.id) === String(action.targetId));
+            if (!selectedTarget) {
+                updateMessageAction(messageIndex, (current) => ({ ...current, error: 'Önce etkilenecek kullanıcıyı veya rol grubunu seç.' }));
+                return;
+            }
+            selectedAction = action.targetType === 'role'
+                ? {
+                    type: 'update_role_permission', role: selectedTarget, permissionCode: action.permissionCode,
+                    permissionName: action.permissionName, isGranted: action.isGranted,
+                    affectedUsers: action.users.filter((user) => user.roleId === selectedTarget.id).length,
+                    currentPermissionCodes: selectedTarget.permissionCodes, status: action.status,
+                }
+                : {
+                    type: 'update_user_permission', user: selectedTarget, permissionCode: action.permissionCode,
+                    permissionName: action.permissionName, isGranted: action.isGranted, status: action.status,
+                };
+        } else if (action.type === 'choose_role_assignment') {
+            const selectedUser = action.users.find((user) => String(user.id) === String(action.selectedUserId));
+            const selectedRole = action.roles.find((role) => String(role.id) === String(action.selectedRoleId));
+            if (!selectedUser || !selectedRole) {
+                updateMessageAction(messageIndex, (current) => ({ ...current, error: 'Rol atamak için hem kullanıcıyı hem rolü seç.' }));
+                return;
+            }
+            selectedAction = { type: 'assign_user_role', user: selectedUser, role: selectedRole, status: action.status };
+        }
+
+        setCreatingMessageIndex(messageIndex);
+        updateMessageAction(messageIndex, (current) => ({ ...current, status: 'saving', error: '' }));
+
+        try {
+            let response;
+            if (selectedAction.type === 'update_user_permission') {
+                response = await apiFetch(`${ADMIN_URL}/users/${selectedAction.user.id}/permissions/${encodeURIComponent(selectedAction.permissionCode)}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ isGranted: selectedAction.isGranted }),
+                });
+            } else if (selectedAction.type === 'update_role_permission') {
+                const permissionCodes = selectedAction.currentPermissionCodes.filter((code) => code !== selectedAction.permissionCode);
+                if (selectedAction.isGranted) permissionCodes.push(selectedAction.permissionCode);
+                response = await apiFetch(`${ADMIN_URL}/roles/${selectedAction.role.id}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: selectedAction.role.name, permissionCodes }),
+                });
+            } else {
+                response = await apiFetch(`${ADMIN_URL}/users/${selectedAction.user.id}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userName: selectedAction.user.userName,
+                        displayName: selectedAction.user.displayName,
+                        password: null,
+                        roleId: selectedAction.role.id,
+                        isActive: selectedAction.user.isActive,
+                    }),
+                });
+            }
+
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Yetki işlemi uygulanamadı.');
+            updateMessageAction(messageIndex, (current) => ({ ...current, status: 'completed', error: '' }));
+        } catch (error) {
+            updateMessageAction(messageIndex, (current) => ({ ...current, status: 'error', error: error.message }));
+        } finally {
+            setCreatingMessageIndex(null);
+        }
+    };
+
     if (!isOpen) return null;
 
     return (
@@ -253,7 +480,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                 </header>
 
                 <div style={{ padding: '9px 14px', background: '#fffbeb', color: '#92400e', fontSize: 11, lineHeight: 1.5, borderBottom: '1px solid #fde68a' }}>
-                    Ücretsiz Gemini katmanında soru ve sorgu sonucu (malzeme kodu/adı, toplam stok) Google'a gönderilebilir ve ürün geliştirmede kullanılabilir. Gereksiz gizli/kişisel veri yazmayın. Asistan yalnızca stok özetini okur; kayıtları değiştirmez.
+                    Gemini’ye yazdığınız sorular Google’a gönderilebilir. Kayıt ve yetki değişiklikleri yalnızca HYS API üzerinden, gerekli izniniz ve açık onayınızla uygulanır. Şifre veya gereksiz kişisel/veri bilgisi yazmayın.
                 </div>
                 {!configured && (
                     <div style={{ padding: '9px 14px', background: '#fff7ed', color: '#9a3412', fontSize: 11, lineHeight: 1.55, borderBottom: '1px solid #fed7aa' }}>
@@ -268,7 +495,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                     {messages.length === 0 && navigationNotice?.screenId !== screenId && (
                         <div style={{ marginTop: 8 }}>
                             <div style={{ padding: 13, borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', color: '#334155', fontSize: 13, lineHeight: 1.6 }}>
-                                Açık olan <strong>{screenTitle || 'Ana Ekran'}</strong> ekranına göre yardımcı olabilirim. {permissions.includes('ai.stock.read') && permissions.includes('items.read') && permissions.includes('stock-movements.read') ? 'Rolünüz izin veriyorsa HYS stok özetini salt okunur sorgularım; başka kayıtları değiştirmem.' : 'Stok verileri yalnızca gerekli rol izinleri verilmiş kullanıcılara açılır.'}
+                                Açık olan <strong>{screenTitle || 'Ana Ekran'}</strong> ekranına göre yardımcı olabilirim. Ekran açma ve yetki komutları yerel olarak değerlendirilir; yazma işlemleri HYS API’nin izin kontrolünden geçer ve onayınızı gerektirir. {permissions.includes('ai.stock.read') && permissions.includes('items.read') && permissions.includes('stock-movements.read') ? 'Stok özetini rol izinleriniz kapsamında sorgulayabilirim.' : 'Stok verileri yalnızca gerekli izinler varsa sorgulanabilir.'}
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 12 }}>
                                 {QUICK_QUESTIONS.map((question) => (
@@ -311,6 +538,64 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                         </div>
                                     )}
                                     {message.action.status === 'cancelled' && <div style={{ marginTop: 8, color: '#64748b', fontSize: 12 }}>Depo oluşturma iptal edildi.</div>}
+                                    {message.action.error && <div role="alert" style={{ marginTop: 8, color: '#b91c1c', fontSize: 12 }}>{message.action.error}</div>}
+                                </div>
+                            )}
+                            {['update_user_permission', 'update_role_permission', 'assign_user_role', 'choose_permission_target', 'choose_role_assignment'].includes(message.action?.type) && (
+                                <div style={{ width: 'min(100%, 310px)', boxSizing: 'border-box', marginTop: 8, padding: 12, border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff' }}>
+                                    <strong style={{ display: 'block', marginBottom: 8, color: '#0f172a', fontSize: 13 }}>Yönetim işlemi onayı</strong>
+                                    <div style={{ color: '#334155', fontSize: 12, lineHeight: 1.7 }}>
+                                        <div><b>Hedef:</b> {message.action.type === 'update_role_permission'
+                                            ? `Rol grubu: ${message.action.role.name}`
+                                            : message.action.type === 'choose_permission_target'
+                                                ? (message.action.targetType === 'role'
+                                                    ? `Rol grubu: ${message.action.roles.find((role) => String(role.id) === String(message.action.targetId))?.name || 'Seçiniz'}`
+                                                    : message.action.users.find((user) => String(user.id) === String(message.action.targetId))?.displayName || 'Seçiniz')
+                                                : message.action.type === 'choose_role_assignment'
+                                                    ? message.action.users.find((user) => String(user.id) === String(message.action.selectedUserId))?.displayName || 'Kullanıcı seçin'
+                                                    : message.action.user.displayName}</div>
+                                        {message.action.type === 'update_role_permission' && <div><b>Etkilenecek kullanıcı:</b> {message.action.affectedUsers}</div>}
+                                        {message.action.type === 'choose_permission_target' && message.action.targetType === 'role' && <div><b>Etkilenecek kullanıcı:</b> {message.action.users.filter((user) => user.roleId === Number(message.action.targetId)).length}</div>}
+                                        {message.action.type === 'assign_user_role' && <div><b>Mevcut rol:</b> {message.action.user.roleName || 'Belirtilmedi'}</div>}
+                                        {message.action.type === 'choose_role_assignment' && <div><b>Atanacak rol:</b> {message.action.roles.find((role) => String(role.id) === String(message.action.selectedRoleId))?.name || 'Rol seçin'}</div>}
+                                        {message.action.type === 'assign_user_role'
+                                            ? <div><b>Atanacak rol:</b> {message.action.role.name}</div>
+                                            : message.action.type !== 'choose_role_assignment' && <div><b>İzin:</b> {message.action.permissionName} · {message.action.isGranted ? 'verilecek' : 'alınacak'}</div>}
+                                    </div>
+                                    {message.action.type === 'choose_permission_target' && (
+                                        <div style={{ display: 'grid', gap: 7, marginTop: 9 }}>
+                                            <select aria-label="Yetki hedef türü" value={message.action.targetType} onChange={(event) => updateMessageAction(index, (current) => ({ ...current, targetType: event.target.value, targetId: '' }))} style={{ padding: 7, border: '1px solid #cbd5e1', borderRadius: 6 }}>
+                                                <option value="user">Tek kullanıcı</option><option value="role">Rol grubu</option>
+                                            </select>
+                                            <select aria-label="Yetki hedefi" value={message.action.targetId} onChange={(event) => updateMessageAction(index, (current) => ({ ...current, targetId: event.target.value }))} style={{ padding: 7, border: '1px solid #cbd5e1', borderRadius: 6 }}>
+                                                <option value="">Hedef seçin</option>
+                                                {message.action.targetType === 'role'
+                                                    ? message.action.roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)
+                                                    : message.action.users.map((user) => <option key={user.id} value={user.id}>{user.displayName} ({user.userName})</option>)}
+                                            </select>
+                                        </div>
+                                    )}
+                                    {message.action.type === 'choose_role_assignment' && (
+                                        <div style={{ display: 'grid', gap: 7, marginTop: 9 }}>
+                                            <select aria-label="Rol atanacak kullanıcı" value={message.action.selectedUserId} onChange={(event) => updateMessageAction(index, (current) => ({ ...current, selectedUserId: event.target.value }))} style={{ padding: 7, border: '1px solid #cbd5e1', borderRadius: 6 }}>
+                                                <option value="">Kullanıcı seçin</option>{message.action.users.map((user) => <option key={user.id} value={user.id}>{user.displayName} ({user.userName})</option>)}
+                                            </select>
+                                            <select aria-label="Atanacak rol" value={message.action.selectedRoleId} onChange={(event) => updateMessageAction(index, (current) => ({ ...current, selectedRoleId: event.target.value }))} style={{ padding: 7, border: '1px solid #cbd5e1', borderRadius: 6 }}>
+                                                <option value="">Rol seçin</option>{message.action.roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+                                            </select>
+                                        </div>
+                                    )}
+                                    {message.action.type === 'assign_user_role' && message.action.role.isSystemAdmin && <div style={{ marginTop: 8, padding: 8, borderRadius: 6, background: '#fef2f2', color: '#991b1b', fontSize: 11 }}>Bu rol kullanıcıya tüm sistem izinlerini verir.</div>}
+                                    {message.action.type === 'choose_role_assignment' && message.action.roles.find((role) => String(role.id) === String(message.action.selectedRoleId))?.isSystemAdmin && <div style={{ marginTop: 8, padding: 8, borderRadius: 6, background: '#fef2f2', color: '#991b1b', fontSize: 11 }}>Bu rol kullanıcıya tüm sistem izinlerini verir.</div>}
+                                    {['pending', 'error'].includes(message.action.status) && (
+                                        <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
+                                            <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmPermissionAction(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600, cursor: creatingMessageIndex !== null ? 'wait' : 'pointer' }}>{message.action.status === 'error' ? 'Tekrar dene' : 'Onayla ve uygula'}</button>
+                                            <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12, cursor: 'pointer' }}>Vazgeç</button>
+                                        </div>
+                                    )}
+                                    {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>İşlem uygulanıyor…</div>}
+                                    {message.action.status === 'completed' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>İşlem tamamlandı. Yetkiler bir sonraki API isteğinde güncel değerleriyle denetlenir.</div>}
+                                    {message.action.status === 'cancelled' && <div style={{ marginTop: 8, color: '#64748b', fontSize: 12 }}>İşlem iptal edildi.</div>}
                                     {message.action.status === 'error' && <div role="alert" style={{ marginTop: 8, color: '#b91c1c', fontSize: 12 }}>{message.action.error}</div>}
                                 </div>
                             )}

@@ -46,6 +46,7 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
                 .AsNoTracking()
                 .Include(item => item.Role)
                     .ThenInclude(role => role.Permissions)
+                .Include(item => item.PermissionOverrides)
                 .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, Context.RequestAborted);
             if (user is null)
                 return AuthenticateResult.Fail("Kullanıcı etkin değil.");
@@ -57,7 +58,11 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
                 new("display_name", user.DisplayName),
                 new(ClaimTypes.Role, user.Role.Name),
             };
-            claims.AddRange(user.Role.Permissions.Select(permission => new Claim("permission", permission.PermissionCode)));
+            var permissionCodes = EffectivePermissionResolver.Resolve(
+                user.Role.Name,
+                user.Role.Permissions.Select(permission => permission.PermissionCode),
+                user.PermissionOverrides);
+            claims.AddRange(permissionCodes.Select(code => new Claim("permission", code)));
 
             var identity = new ClaimsIdentity(claims, Scheme.Name);
             return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name));

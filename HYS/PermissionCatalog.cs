@@ -46,4 +46,10 @@ public static class PermissionCatalog
     };
 
     public static readonly string[] Codes = All.Select(permission => permission.Code).ToArray();
+
+    public static string[] EnsureAdministratorPermissions(IEnumerable<string>? values)
+    {
+        var codes = (values ?? []).Distinct(StringComparer.Ordinal).ToArray();
+        return codes.Contains("users.manage", StringComparer.Ordinal) ? Codes : codes;
+    }
 }

@@ -34,6 +34,14 @@ Bu sürümde yetki modül/işlem düzeyindedir; depo veya satır bazlı veri kap
 
 Google'ın güncel veri koşullarını inceleyin; paylaşılmasına izin verilmeyen gerçek iş verilerini ücretsiz katmanla kullanmayın. Daha hassas veri için kurum koşullarını karşılayan sağlayıcı veya yerel model değerlendirilmelidir.
 
+## AI ile kullanıcı ve yetki yönetimi
+
+`users.manage` izni olan yönetici; bir kullanıcıya mevcut rolünden bağımsız olarak tekil izin ekleyip kaldırabilir, bir rol grubunun izinlerini değiştirebilir veya kullanıcıya mevcut bir rol atayabilir. Rol grubu, aynı `AppRole` kaydına bağlı kullanıcılardır. Grup izni o role bağlı herkesi etkiler; kullanıcıya özel istisna `AppUserPermissionOverrides` tablosunda tutulur. Aynı kullanıcı için özel izin, rolün varsayılan iznini geçersiz kılar.
+
+AI komutları (ör. “Ayşe Yılmaz'a depo oluşturma yetkisi ver”, “Depo Sorumlusu rol grubundan malzeme silme yetkisini al”, “Ayşe Yılmaz'ı Depo Sorumlusu rolüne ata”) tarayıcıda yerel olarak hazırlanır. Hedef, izin/rol ve etkilenecek kullanıcı kapsamı onay kartında gösterilir. Yazma isteği yalnızca açık onaydan sonra mevcut Admin API'sine gönderilir; API `users.manage` iznini her istekte kontrol eder. Yönetim komutları ve hedef kayıt ayrıntıları Gemini'ye gönderilmez.
+
+`Sistem Yöneticisi` rolünün izinleri AI ile de değiştirilemez ve bu role bağlı kullanıcı devre dışı bırakılamaz veya başka role taşınamaz. En az bir etkin kullanıcıda `users.manage` izni kalması API tarafından korunur. Etkili izinler her API isteğinde rol izinleri ile kullanıcı özel izinleri birleştirilerek hesaplanır; kullanıcı/rol değişikliği bir sonraki istekte geçerli olur.
+
 ## Mimari notlar
 
 1. React API çağrılarına Bearer oturum anahtarını ekler. Anahtar `sessionStorage` içinde tutulur; Gemini anahtarı istemciye verilmez.
@@ -45,8 +53,9 @@ Google'ın güncel veri koşullarını inceleyin; paylaşılmasına izin verilme
 
 ## Elle doğrulama adımları
 
-1. HYS API'yi başlatın; `AddUserRolesPermissions` ve `AddUserScopedSettingsAndLoginLockout` migration'ları Development ortamında uygulanır.
+1. HYS API'yi başlatın; `AddUserRolesPermissions`, `AddUserScopedSettingsAndLoginLockout` ve `AddUserPermissionOverrides` migration'ları Development ortamında uygulanır.
 2. İlk yönetici hesabını oluşturup giriş yapın. Sistem menüsünden kullanıcı/rol ekranının açıldığını doğrulayın.
 3. Yeni bir test rolü oluşturun, yalnızca gerekli modül/işlem izinlerini verin ve bir kullanıcıyı o role atayın.
 4. Yetkisiz modülün menüde görünmediğini ve API isteğinin 403 döndürdüğünü doğrulayın.
 5. AI stok aracına üç izin verildiğinde “stoğu en yüksek olan malzeme hangisi?” sorusunu deneyin; izinlerden biri eksikse stok sorgusunun reddedildiğini doğrulayın.
+6. Yönetici hesabıyla kullanıcıya özel izin verin, rol grubuna izin verin ve rol atama komutlarını onaylayın; normal kullanıcının yönetim API'sinden 403 aldığını, sistem yöneticisinin izinlerinin değişmediğini doğrulayın.
