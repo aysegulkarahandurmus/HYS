@@ -28,6 +28,9 @@ namespace HYS.Data
         public DbSet<AppPermission> AppPermissions { get; set; }
         public DbSet<AppRolePermission> AppRolePermissions { get; set; }
         public DbSet<AppUserPermissionOverride> AppUserPermissionOverrides { get; set; }
+        public DbSet<AppUserGroup> AppUserGroups { get; set; }
+        public DbSet<AppUserGroupMember> AppUserGroupMembers { get; set; }
+        public DbSet<AppUserGroupPermission> AppUserGroupPermissions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -72,6 +75,46 @@ namespace HYS.Data
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<AppUserPermissionOverride>()
+                .HasOne(permission => permission.Permission)
+                .WithMany()
+                .HasForeignKey(permission => permission.PermissionCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AppUserGroup>()
+                .HasIndex(group => group.Name)
+                .IsUnique();
+
+            modelBuilder.Entity<AppUserGroup>()
+                .HasOne(group => group.Role)
+                .WithMany()
+                .HasForeignKey(group => group.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AppUserGroupMember>()
+                .HasKey(member => new { member.GroupId, member.UserId });
+
+            modelBuilder.Entity<AppUserGroupMember>()
+                .HasOne(member => member.Group)
+                .WithMany(group => group.Members)
+                .HasForeignKey(member => member.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<AppUserGroupMember>()
+                .HasOne(member => member.User)
+                .WithMany(user => user.GroupMemberships)
+                .HasForeignKey(member => member.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<AppUserGroupPermission>()
+                .HasKey(permission => new { permission.GroupId, permission.PermissionCode });
+
+            modelBuilder.Entity<AppUserGroupPermission>()
+                .HasOne(permission => permission.Group)
+                .WithMany(group => group.Permissions)
+                .HasForeignKey(permission => permission.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<AppUserGroupPermission>()
                 .HasOne(permission => permission.Permission)
                 .WithMany()
                 .HasForeignKey(permission => permission.PermissionCode)

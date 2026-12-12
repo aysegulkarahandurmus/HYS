@@ -2,6 +2,10 @@
     box-sizing: border-box;
 }
 
+:root {
+    --hys-accent: #2563eb;
+}
+
 html, body, #root {
     margin: 0;
     padding: 0;
@@ -10,4 +14,65 @@ html, body, #root {
     background-color: #f1f5f9;
     color: #1e293b;
     font-family: system-ui, -apple-system, sans-serif;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root {
+    background-color: #0f172a !important;
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] [style*="background-color: rgb(255, 255, 255)"],
+html[data-theme="dark"] [style*="background: rgb(255, 255, 255)"],
+html[data-theme="dark"] [style*="background-color: rgb(248, 250, 252)"],
+html[data-theme="dark"] [style*="background: rgb(248, 250, 252)"],
+html[data-theme="dark"] [style*="background-color: rgb(241, 245, 249)"],
+html[data-theme="dark"] [style*="background: rgb(241, 245, 249)"] {
+    background-color: #1e293b !important;
+    background: #1e293b !important;
+}
+
+html[data-theme="dark"] [style*="color: rgb(15, 23, 42)"],
+html[data-theme="dark"] [style*="color: rgb(30, 41, 59)"],
+html[data-theme="dark"] [style*="color: rgb(51, 65, 85)"],
+html[data-theme="dark"] [style*="color: rgb(71, 85, 105)"],
+html[data-theme="dark"] [style*="color: #0f172a"],
+html[data-theme="dark"] [style*="color: #1e293b"],
+html[data-theme="dark"] [style*="color: #334155"] {
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    color-scheme: dark;
+    background-color: #0f172a;
+    color: #e2e8f0;
+    border-color: #475569 !important;
+}
+
+html[data-theme="dark"] [style*="border: 1px solid rgb(226, 232, 240)"],
+html[data-theme="dark"] [style*="border: 1px solid rgb(203, 213, 225)"],
+html[data-theme="dark"] [style*="border-bottom: 1px solid rgb(226, 232, 240)"] {
+    border-color: #475569 !important;
+}
+
+[style*="background-color: rgb(37, 99, 235)"],
+[style*="background: rgb(37, 99, 235)"] {
+    background-color: var(--hys-accent) !important;
+    background: var(--hys-accent) !important;
+}
+
+[style*="border-color: rgb(37, 99, 235)"] {
+    border-color: var(--hys-accent) !important;
+}
+
+html[data-density="compact"] th,
+html[data-density="compact"] td {
+    padding: 5px !important;
+}
+
+html[data-density="compact"] main {
+    padding-top: 16px !important;
+    padding-bottom: 16px !important;
 }

@@ -3,6 +3,8 @@ using HYS.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace HYS.Controllers
 {
@@ -18,6 +20,62 @@ namespace HYS.Controllers
         }
 
         private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        [HttpGet("appearance")]
+        public async Task<ActionResult<AppearancePreferencesDto>> GetAppearance(CancellationToken cancellationToken)
+        {
+            var preference = await _context.UserPreferences.AsNoTracking()
+                .FirstOrDefaultAsync(item => item.PreferenceKey == "APPEARANCE" && item.UserId == CurrentUserId, cancellationToken);
+            if (preference is null) return Ok(AppearancePreferencesDto.Default);
+            try
+            {
+                return Ok(JsonSerializer.Deserialize<AppearancePreferencesDto>(preference.PreferenceValue) ?? AppearancePreferencesDto.Default);
+            }
+            catch (JsonException)
+            {
+                return Ok(AppearancePreferencesDto.Default);
+            }
+        }
+
+        [HttpPut("appearance")]
+        public async Task<ActionResult<AppearancePreferencesDto>> SetAppearance([FromBody] AppearancePreferencesDto request, CancellationToken cancellationToken)
+        {
+            var allowedSchemes = new[] { "blue", "teal", "green", "violet", "amber", "custom" };
+            var allowedThemes = new[] { "light", "dark", "system" };
+            var allowedDensities = new[] { "comfortable", "compact" };
+            var accentColor = request.AccentColor ?? string.Empty;
+            if (!allowedSchemes.Contains(request.ColorScheme, StringComparer.OrdinalIgnoreCase) ||
+                !allowedThemes.Contains(request.Theme, StringComparer.OrdinalIgnoreCase) ||
+                !allowedDensities.Contains(request.Density, StringComparer.OrdinalIgnoreCase) ||
+                !Regex.IsMatch(accentColor, "^#[0-9a-fA-F]{6}$"))
+                return BadRequest(new { message = "Görünüm ayarlarından biri geçersiz." });
+
+            var normalized = request with
+            {
+                ColorScheme = request.ColorScheme.ToLowerInvariant(),
+                Theme = request.Theme.ToLowerInvariant(),
+                Density = request.Density.ToLowerInvariant(),
+                AccentColor = accentColor.ToUpperInvariant(),
+            };
+            var preference = await _context.UserPreferences
+                .FirstOrDefaultAsync(item => item.PreferenceKey == "APPEARANCE" && item.UserId == CurrentUserId, cancellationToken);
+            if (preference is null)
+            {
+                _context.UserPreferences.Add(new UserPreference
+                {
+                    PreferenceKey = "APPEARANCE",
+                    PreferenceValue = JsonSerializer.Serialize(normalized),
+                    UserId = CurrentUserId,
+                });
+            }
+            else
+            {
+                preference.PreferenceValue = JsonSerializer.Serialize(normalized);
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return Ok(normalized);
+        }
 
         // 1. Seçili Açılış Sayfasını getir (GET: api/userpreferences/startup-page)
         [HttpGet("startup-page")]
@@ -168,5 +226,10 @@ namespace HYS.Controllers
     public class StartupPageDto
     {
         public string? StartupPage { get; set; }
+    }
+
+    public sealed record AppearancePreferencesDto(string ColorScheme, string Theme, string AccentColor, string Density)
+    {
+        public static AppearancePreferencesDto Default => new("blue", "light", "#2563EB", "comfortable");
     }
 }

@@ -21,6 +21,94 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
         return Ok(roles.Select(role => new { role.Id, role.Name, isSystemAdmin = role.Name == "Sistem Yöneticisi", permissionCodes = PermissionCatalog.EnsureAdministratorPermissions(role.Permissions.Select(permission => permission.PermissionCode)) }));
     }
 
+    [HttpGet("groups")]
+    public async Task<IActionResult> GetGroups(CancellationToken cancellationToken)
+    {
+        var groups = await db.AppUserGroups.AsNoTracking()
+            .Include(group => group.Role)
+            .Include(group => group.Members).ThenInclude(member => member.User)
+            .Include(group => group.Permissions)
+            .OrderBy(group => group.Name).ToListAsync(cancellationToken);
+        return Ok(groups.Select(group => new
+        {
+            group.Id,
+            group.Name,
+            group.RoleId,
+            roleName = group.Role?.Name,
+            userIds = group.Members.Select(member => member.UserId).ToArray(),
+            users = group.Members.Select(member => new { member.User.Id, member.User.UserName, member.User.DisplayName }).ToArray(),
+            permissionCodes = group.Permissions.Where(permission => permission.IsGranted).Select(permission => permission.PermissionCode).ToArray(),
+            permissionOverrides = group.Permissions.Select(permission => new { permission.PermissionCode, permission.IsGranted }).ToArray(),
+        }));
+    }
+
+    [HttpPost("groups")]
+    public async Task<IActionResult> CreateGroup([FromBody] UserGroupRequest request, CancellationToken cancellationToken)
+    {
+        var name = request.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 80) return BadRequest(new { message = "Grup adı zorunludur ve 80 karakteri geçemez." });
+        if (await db.AppUserGroups.AnyAsync(group => group.Name == name, cancellationToken)) return Conflict(new { message = "Bu grup adı zaten kullanılıyor." });
+        var permissionEntries = NormalizeGroupPermissions(request);
+        if (permissionEntries is null) return BadRequest(new { message = "İzin listesinde tanımsız bir izin var." });
+        if (request.RoleId.HasValue && !await db.AppRoles.AnyAsync(role => role.Id == request.RoleId && role.Name != "Sistem Yöneticisi", cancellationToken))
+            return BadRequest(new { message = "Seçilen rol bulunamadı veya yönetici rolü gruba atanamaz." });
+        await EnsurePermissionRowsAsync(cancellationToken);
+        var group = new AppUserGroup
+        {
+            Name = name,
+            RoleId = request.RoleId,
+            Permissions = permissionEntries.Select(entry => new AppUserGroupPermission { PermissionCode = entry.Code, IsGranted = entry.IsGranted }).ToList(),
+        };
+        db.AppUserGroups.Add(group);
+        await db.SaveChangesAsync(cancellationToken);
+        return Ok(new { group.Id, group.Name, group.RoleId, permissionCodes = permissionEntries.Where(entry => entry.IsGranted).Select(entry => entry.Code), permissionOverrides = permissionEntries, userIds = Array.Empty<int>() });
+    }
+
+    [HttpPut("groups/{id:int}")]
+    public async Task<IActionResult> UpdateGroup(int id, [FromBody] UserGroupRequest request, CancellationToken cancellationToken)
+    {
+        var group = await db.AppUserGroups.Include(item => item.Members).ThenInclude(member => member.User).Include(item => item.Permissions)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (group is null) return NotFound(new { message = "Grup bulunamadı." });
+        var name = request.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 80) return BadRequest(new { message = "Grup adı zorunludur ve 80 karakteri geçemez." });
+        if (await db.AppUserGroups.AnyAsync(item => item.Id != id && item.Name == name, cancellationToken)) return Conflict(new { message = "Bu grup adı zaten kullanılıyor." });
+        var permissionEntries = NormalizeGroupPermissions(request);
+        if (permissionEntries is null) return BadRequest(new { message = "İzin listesinde tanımsız bir izin var." });
+        if (request.RoleId.HasValue && !await db.AppRoles.AnyAsync(role => role.Id == request.RoleId && role.Name != "Sistem Yöneticisi", cancellationToken))
+            return BadRequest(new { message = "Seçilen rol bulunamadı veya yönetici rolü gruba atanamaz." });
+        await EnsurePermissionRowsAsync(cancellationToken);
+        group.Name = name;
+        group.RoleId = request.RoleId;
+        db.AppUserGroupPermissions.RemoveRange(group.Permissions);
+        group.Permissions = permissionEntries.Select(entry => new AppUserGroupPermission { GroupId = group.Id, PermissionCode = entry.Code, IsGranted = entry.IsGranted }).ToList();
+        await db.SaveChangesAsync(cancellationToken);
+        return Ok(new { group.Id, group.Name, group.RoleId, permissionCodes = permissionEntries.Where(entry => entry.IsGranted).Select(entry => entry.Code), permissionOverrides = permissionEntries, userIds = group.Members.Select(member => member.UserId).ToArray() });
+    }
+
+    [HttpPost("groups/{groupId:int}/users/{userId:int}")]
+    public async Task<IActionResult> AddUserToGroup(int groupId, int userId, CancellationToken cancellationToken)
+    {
+        var group = await db.AppUserGroups.Include(item => item.Members).SingleOrDefaultAsync(item => item.Id == groupId, cancellationToken);
+        var user = await db.AppUsers.SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, cancellationToken);
+        if (group is null) return NotFound(new { message = "Grup bulunamadı." });
+        if (user is null) return NotFound(new { message = "Etkin kullanıcı bulunamadı." });
+        if (group.Members.Any(member => member.UserId == userId)) return Conflict(new { message = "Kullanıcı bu grupta zaten var." });
+        group.Members.Add(new AppUserGroupMember { GroupId = groupId, UserId = userId });
+        await db.SaveChangesAsync(cancellationToken);
+        return Ok(new { groupId, userId, message = "Kullanıcı gruba eklendi." });
+    }
+
+    [HttpDelete("groups/{groupId:int}/users/{userId:int}")]
+    public async Task<IActionResult> RemoveUserFromGroup(int groupId, int userId, CancellationToken cancellationToken)
+    {
+        var member = await db.AppUserGroupMembers.SingleOrDefaultAsync(item => item.GroupId == groupId && item.UserId == userId, cancellationToken);
+        if (member is null) return NotFound(new { message = "Kullanıcı bu grupta bulunamadı." });
+        db.AppUserGroupMembers.Remove(member);
+        await db.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("roles")]
     public async Task<IActionResult> CreateRole([FromBody] RoleRequest request, CancellationToken cancellationToken)
     {
@@ -245,8 +333,23 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
         if (!codes.All(code => PermissionCatalog.Codes.Contains(code, StringComparer.Ordinal))) return null;
         return PermissionCatalog.EnsureAdministratorPermissions(codes);
     }
+
+    private static GroupPermissionEntry[]? NormalizeGroupPermissions(UserGroupRequest request)
+    {
+        if (request.PermissionOverrides is { } overrides)
+        {
+            if (overrides.Any(item => !PermissionCatalog.Codes.Contains(item.PermissionCode, StringComparer.Ordinal))) return null;
+            return overrides.GroupBy(item => item.PermissionCode, StringComparer.Ordinal)
+                .Select(group => new GroupPermissionEntry(group.Key, group.Last().IsGranted)).ToArray();
+        }
+        var codes = NormalizePermissions(request.PermissionCodes);
+        return codes?.Select(code => new GroupPermissionEntry(code, true)).ToArray();
+    }
 }
 
 public sealed record RoleRequest(string? Name, string[]? PermissionCodes);
 public sealed record UserRequest(string? UserName, string? DisplayName, string? Password, int RoleId, bool IsActive = true);
 public sealed record UserPermissionOverrideRequest(bool IsGranted);
+public sealed record UserGroupRequest(string? Name, int? RoleId, string[]? PermissionCodes, GroupPermissionRequest[]? PermissionOverrides = null);
+public sealed record GroupPermissionRequest(string PermissionCode, bool IsGranted);
+internal sealed record GroupPermissionEntry(string Code, bool IsGranted);

@@ -92,6 +92,9 @@ namespace HYS.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<long?>("LastTwoFactorStep")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime?>("LockoutUntilUtc")
                         .HasColumnType("datetime2");
 
@@ -99,8 +102,23 @@ namespace HYS.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PendingTwoFactorSecretProtected")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("RoleId")
                         .HasColumnType("int");
+
+                    b.Property<int>("SecurityVersion")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("TwoFactorSecretProtected")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TwoFactorRecoveryCodesProtected")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("UserName")
                         .IsRequired()
@@ -114,6 +132,37 @@ namespace HYS.Migrations
                         .IsUnique();
 
                     b.ToTable("AppUsers");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserGroup", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Name").IsRequired().HasColumnType("nvarchar(450)");
+                    b.Property<int?>("RoleId").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.HasIndex("Name").IsUnique();
+                    b.HasIndex("RoleId");
+                    b.ToTable("AppUserGroups");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserGroupMember", b =>
+                {
+                    b.Property<int>("GroupId").HasColumnType("int");
+                    b.Property<int>("UserId").HasColumnType("int");
+                    b.HasKey("GroupId", "UserId");
+                    b.HasIndex("UserId");
+                    b.ToTable("AppUserGroupMembers");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserGroupPermission", b =>
+                {
+                    b.Property<int>("GroupId").HasColumnType("int");
+                    b.Property<string>("PermissionCode").HasColumnType("nvarchar(450)");
+                    b.Property<bool>("IsGranted").HasColumnType("bit");
+                    b.HasKey("GroupId", "PermissionCode");
+                    b.HasIndex("PermissionCode");
+                    b.ToTable("AppUserGroupPermissions");
                 });
 
             modelBuilder.Entity("HYS.Models.AppUserPermissionOverride", b =>
@@ -717,12 +766,30 @@ namespace HYS.Migrations
                         .IsRequired();
 
                     b.Navigation("Permission");
+
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("HYS.Models.AppUser", b =>
+            modelBuilder.Entity("HYS.Models.AppUserGroup", b =>
                 {
-                    b.Navigation("PermissionOverrides");
+                    b.HasOne("HYS.Models.AppRole", "Role").WithMany().HasForeignKey("RoleId").OnDelete(DeleteBehavior.Restrict);
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserGroupMember", b =>
+                {
+                    b.HasOne("HYS.Models.AppUserGroup", "Group").WithMany("Members").HasForeignKey("GroupId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.HasOne("HYS.Models.AppUser", "User").WithMany("GroupMemberships").HasForeignKey("UserId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Group");
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserGroupPermission", b =>
+                {
+                    b.HasOne("HYS.Models.AppUserGroup", "Group").WithMany("Permissions").HasForeignKey("GroupId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.HasOne("HYS.Models.AppPermission", "Permission").WithMany().HasForeignKey("PermissionCode").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.Navigation("Group");
+                    b.Navigation("Permission");
                 });
 
             modelBuilder.Entity("HYS.Models.AssetCustody", b =>
@@ -790,6 +857,18 @@ namespace HYS.Migrations
 
             modelBuilder.Entity("HYS.Models.AppRole", b =>
                 {
+                    b.Navigation("Permissions");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUser", b =>
+                {
+                    b.Navigation("PermissionOverrides");
+                    b.Navigation("GroupMemberships");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserGroup", b =>
+                {
+                    b.Navigation("Members");
                     b.Navigation("Permissions");
                 });
 

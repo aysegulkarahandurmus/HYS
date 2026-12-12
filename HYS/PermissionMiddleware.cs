@@ -15,6 +15,13 @@ public sealed class PermissionMiddleware(RequestDelegate next)
             return;
         }
 
+        // Appearance settings are always personal and scoped to the authenticated user.
+        if (context.Request.Path.StartsWithSegments("/api/userpreferences/appearance"))
+        {
+            await next(context);
+            return;
+        }
+
         var permission = ResolvePermission(context.Request.Path, context.Request.Method);
         if (permission is null)
         {

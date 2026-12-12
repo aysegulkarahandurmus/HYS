@@ -302,5 +302,32 @@
       "Gemini ücretsiz katmanında soru ve sorgu sonucu Google ürünlerini geliştirmek için kullanılabilir. Bu nedenle stok kodu, malzeme adı ve miktarları üçüncü tarafa iletilir.",
       "Stok sorgusu yalnızca AI stok özeti, malzeme görüntüleme ve stok hareketi görüntüleme izinlerinin tümü olduğunda kullanılabilir. Sorgu tüm depoları kapsar; depo bazlı izin sınırı henüz bulunmaz. API anahtarı HYS API User Secrets'ta tutulur. Ayrıntılar docs/AI_ASSISTANT_DESIGN.md dosyasındadır."
     ]
+  },
+  {
+    "id": "account-security",
+    "category": "Sistem",
+    "title": "Hesap Güvenliği",
+    "screenId": "account-security",
+    "keywords": ["parola değiştir", "Authenticator", "iki faktörlü doğrulama", "hesap güvenliği"],
+    "summary": "Kullanıcı kendi parolasını yeniler ve TOTP uyumlu Authenticator uygulamasıyla ikinci faktörü etkinleştirir.",
+    "steps": [
+      "Parola değiştirme bölümünde mevcut parolanızı ve en az 10 karakterli yeni parolanızı girin. İki faktörlü doğrulama açıksa güncel Authenticator kodu da gerekir.",
+      "Authenticator kurulumunu başlatmak için mevcut parolanızı doğrulayın. Microsoft Authenticator veya Google Authenticator içinde hesap ekleyip zamana dayalı kod kullanın; ekrandaki anahtarı uygulamaya girin.",
+      "Uygulamanın ürettiği güncel 6 haneli kodu onaylayın. Sonraki girişlerde parola doğrulamasından sonra bu kod istenir.",
+      "İki faktörü kapatmak için mevcut parola ve güncel Authenticator kodu gerekir. Parola ve güvenlik ayarları API'de doğrulanır; TOTP sırrı veritabanında korumalı saklanır."
+    ]
+  },
+  {
+    "id": "appearance-settings",
+    "category": "Sistem",
+    "title": "Görünüm ve Kişiselleştirme",
+    "screenId": "appearance-settings",
+    "keywords": ["tema", "renk şeması", "karanlık mod", "yoğunluk", "arayüz"],
+    "summary": "Renk şeması, tema ve tablo yoğunluğu kullanıcı hesabına kaydedilir.",
+    "steps": [
+      "Renk şemasından hazır renk paletlerinden birini seçin veya özel vurgu rengini belirleyin.",
+      "Aydınlık, karanlık veya Windows temasını izleyen görünümü seçin.",
+      "Rahat aralık veya kompakt tablo yoğunluğunu seçip kaydedin. Tercihler kullanıcıya özeldir ve yeniden girişte yüklenir."
+    ]
   }
 ]

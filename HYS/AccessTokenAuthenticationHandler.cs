@@ -12,6 +12,7 @@ namespace HYS.Security;
 public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     private readonly IDataProtector _protector;
+    private readonly IDataProtector _challengeProtector;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public AccessTokenAuthenticationHandler(
@@ -23,6 +24,7 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
         : base(options, logger, encoder)
     {
         _protector = dataProtectionProvider.CreateProtector("HYS.AccessToken.v1");
+        _challengeProtector = dataProtectionProvider.CreateProtector("HYS.TwoFactorChallenge.v1");
         _scopeFactory = scopeFactory;
     }
 
@@ -36,8 +38,12 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
             var protectedValue = Request.Headers.Authorization.ToString()[7..].Trim();
             var token = _protector.Unprotect(protectedValue);
             var parts = token.Split('|');
-            if (parts.Length != 2 || !int.TryParse(parts[0], out var userId) ||
-                !long.TryParse(parts[1], out var expiry) || expiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+            var isLegacyToken = parts.Length == 2;
+            var securityVersion = 0;
+            var validVersion = isLegacyToken || (parts.Length == 3 && int.TryParse(parts[1], out securityVersion));
+            var expiryPart = isLegacyToken ? 1 : 2;
+            if ((parts.Length != 2 && parts.Length != 3) || !int.TryParse(parts[0], out var userId) ||
+                !validVersion || !long.TryParse(parts[expiryPart], out var expiry) || expiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
                 return AuthenticateResult.Fail("Oturumun süresi dolmuş.");
 
             await using var scope = _scopeFactory.CreateAsyncScope();
@@ -47,9 +53,18 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
                 .Include(item => item.Role)
                     .ThenInclude(role => role.Permissions)
                 .Include(item => item.PermissionOverrides)
+                .Include(item => item.GroupMemberships)
+                    .ThenInclude(member => member.Group)
+                        .ThenInclude(group => group!.Role)
+                            .ThenInclude(role => role!.Permissions)
+                .Include(item => item.GroupMemberships)
+                    .ThenInclude(member => member.Group)
+                        .ThenInclude(group => group!.Permissions)
                 .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, Context.RequestAborted);
             if (user is null)
                 return AuthenticateResult.Fail("Kullanıcı etkin değil.");
+            if (user.SecurityVersion != securityVersion)
+                return AuthenticateResult.Fail("Oturum güvenlik nedeniyle yenilenmeli.");
 
             var claims = new List<Claim>
             {
@@ -61,7 +76,9 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
             var permissionCodes = EffectivePermissionResolver.Resolve(
                 user.Role.Name,
                 user.Role.Permissions.Select(permission => permission.PermissionCode),
-                user.PermissionOverrides);
+                user.PermissionOverrides,
+                user.GroupMemberships.SelectMany(member => member.Group.Role?.Permissions.Select(permission => permission.PermissionCode) ?? []),
+                user.GroupMemberships.SelectMany(member => member.Group.Permissions));
             claims.AddRange(permissionCodes.Select(code => new Claim("permission", code)));
 
             var identity = new ClaimsIdentity(claims, Scheme.Name);
@@ -77,12 +94,36 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
 public sealed class AccessTokenService(IDataProtectionProvider protectionProvider)
 {
     private readonly IDataProtector _protector = protectionProvider.CreateProtector("HYS.AccessToken.v1");
+    private readonly IDataProtector _challengeProtector = protectionProvider.CreateProtector("HYS.TwoFactorChallenge.v1");
 
-    public (string Token, DateTime ExpiresAtUtc) Create(int userId)
+    public (string Token, DateTime ExpiresAtUtc) Create(int userId, int securityVersion = 0)
     {
         var expires = DateTime.UtcNow.AddHours(8);
-        var payload = $"{userId}|{new DateTimeOffset(expires).ToUnixTimeSeconds()}";
+        var payload = $"{userId}|{securityVersion}|{new DateTimeOffset(expires).ToUnixTimeSeconds()}";
         return (_protector.Protect(payload), expires);
+    }
+
+    public string CreateTwoFactorChallenge(int userId, int securityVersion)
+    {
+        var expires = DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds();
+        return _challengeProtector.Protect($"{userId}|{securityVersion}|{expires}|{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}");
+    }
+
+    public bool TryReadTwoFactorChallenge(string challenge, out int userId, out int securityVersion)
+    {
+        userId = 0;
+        securityVersion = 0;
+        try
+        {
+            var parts = _challengeProtector.Unprotect(challenge).Split('|');
+            return parts.Length == 4 && int.TryParse(parts[0], out userId) &&
+                int.TryParse(parts[1], out securityVersion) && long.TryParse(parts[2], out var expires) &&
+                expires > DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return false;
+        }
     }
 }
 

@@ -14,11 +14,15 @@ import ProgressBillingsPage from './pages/ProgressBillingsPage';
 import AIAssistantPage from './pages/AIAssistantPage';
 import AuthPage from './pages/AuthPage';
 import UserAdminPage from './pages/UserAdminPage';
+import AccountSecurityPage from './pages/AccountSecurityPage';
+import AppearanceSettingsPage from './pages/AppearanceSettingsPage';
 import { apiFetch, clearAccessToken, getAccessToken } from './apiClient';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
 const FAVORITES_URL = 'https://localhost:7027/api/userpreferences/favorites';
+const APPEARANCE_URL = 'https://localhost:7027/api/userpreferences/appearance';
+const DEFAULT_APPEARANCE = { colorScheme: 'blue', theme: 'light', accentColor: '#2563EB', density: 'comfortable' };
 
 const DEFAULT_SHORTCUT_MAP = {
     NEW_RECORD: 'Ctrl+A',
@@ -39,6 +43,8 @@ const READY_SCREENS = [
     { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları' },
     { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri' },
     { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi' },
+    { id: 'account-security', label: 'Hesap Güvenliği' },
+    { id: 'appearance-settings', label: 'Görünüm ve Kişiselleştirme' },
 ];
 
 const eventToCombo = (e) => {
@@ -151,6 +157,8 @@ const MENU_TREE = [
                     { id: 'shortcuts', label: '⌨ Kısayol Ayarları', ready: true },
                     { id: 'startup-setting', label: '🚀 Açılış Sayfası Ayarı', ready: true },
                     { id: 'user-admin', label: '👥 Kullanıcı ve Yetki Yönetimi', ready: true },
+                    { id: 'account-security', label: '🔐 Hesap Güvenliği', ready: true },
+                    { id: 'appearance-settings', label: '🎨 Görünüm ve Kişiselleştirme', ready: true },
                 ],
             },
         ],
@@ -159,6 +167,7 @@ const MENU_TREE = [
 
 function App() {
     const [authStatus, setAuthStatus] = useState({ state: 'checking', user: null });
+    const [appearance, setAppearance] = useState(DEFAULT_APPEARANCE);
     const [activePage, setActivePage] = useState(null);
     const [startupPage, setStartupPage] = useState('');
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -200,7 +209,7 @@ function App() {
         'progress-billing': 'progress-billings.read', 'user-admin': 'users.manage',
     };
     const canOpenScreen = (screenId) => {
-        if (['home', 'help', 'favorites', 'ai-assistant'].includes(screenId)) return true;
+        if (['home', 'help', 'favorites', 'ai-assistant', 'account-security', 'appearance-settings'].includes(screenId)) return true;
         if (['shortcuts', 'startup-setting'].includes(screenId)) return hasPermission('settings.read');
         const permission = screenPermissions[screenId];
         return permission ? hasPermission(permission) : false;
@@ -243,6 +252,12 @@ function App() {
 
     const fetchInitialPreferences = async (retryAttempt = 0) => {
         if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+        try {
+            const appearanceResponse = await apiFetch(APPEARANCE_URL);
+            if (appearanceResponse.ok) setAppearance({ ...DEFAULT_APPEARANCE, ...(await appearanceResponse.json()) });
+        } catch {
+            // Keep the default appearance if personal preferences are temporarily unavailable.
+        }
         if (!hasPermission('settings.read')) {
             setActivePage('home');
             return;
@@ -282,6 +297,21 @@ function App() {
             if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         };
     }, [authStatus.state]);
+
+    useEffect(() => {
+        const applyAppearance = () => {
+            const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+            const isDark = appearance.theme === 'dark' || (appearance.theme === 'system' && prefersDark);
+            document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+            document.documentElement.dataset.density = appearance.density || 'comfortable';
+            document.documentElement.style.setProperty('--hys-accent', appearance.accentColor || DEFAULT_APPEARANCE.accentColor);
+        };
+        applyAppearance();
+        if (appearance.theme !== 'system') return undefined;
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        media.addEventListener('change', applyAppearance);
+        return () => media.removeEventListener('change', applyAppearance);
+    }, [appearance]);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -929,8 +959,10 @@ function App() {
                 {activePage === 'contracts' && <SalesContractsPage />}
                 {activePage === 'progress-billing' && <ProgressBillingsPage />}
                 {activePage === 'user-admin' && <UserAdminPage />}
+                {activePage === 'account-security' && <AccountSecurityPage />}
+                {activePage === 'appearance-settings' && <AppearanceSettingsPage value={appearance} onChange={setAppearance} />}
                 {activePage &&
-                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin'].includes(activePage) && (
+                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin', 'account-security', 'appearance-settings'].includes(activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>
