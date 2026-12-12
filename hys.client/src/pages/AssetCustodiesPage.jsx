@@ -143,6 +143,53 @@ function AssetCustodiesPage() {
         finally { setSaving(false); }
     };
 
+    const printCustodyReceipt = (record) => {
+        if (!record) return;
+        const printWindow = window.open('', '_blank', 'width=900,height=720');
+        if (!printWindow) {
+            setError('Zimmet tutanağını açmak için tarayıcıda açılır pencerelere izin ver.');
+            return;
+        }
+        const escapeHtml = (value) => String(value ?? '-').replace(/[&<>"']/g, (character) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        })[character]);
+        const returned = Boolean(record.returnedAt);
+        const printDate = (value) => value ? escapeHtml(new Date(value).toLocaleString('tr-TR')) : '-';
+        printWindow.document.open();
+        printWindow.onload = () => printWindow.print();
+        printWindow.document.write(`<!doctype html>
+            <html lang="tr"><head><meta charset="utf-8"><title>Zimmet Tutanağı - ${escapeHtml(record.assetCode)}</title>
+            <style>
+                @page { size: A4; margin: 18mm; }
+                body { font-family: Arial, sans-serif; color: #172033; font-size: 12pt; }
+                h1 { text-align: center; font-size: 18pt; margin: 0 0 8px; }
+                .sub { text-align: center; color: #475569; margin-bottom: 26px; }
+                .meta { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 10pt; }
+                table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; }
+                th, td { border: 1px solid #64748b; padding: 9px; text-align: left; vertical-align: top; }
+                th { width: 30%; background: #f1f5f9; }
+                p { line-height: 1.6; }
+                .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; margin-top: 60px; text-align: center; }
+                .sign { border-top: 1px solid #334155; padding-top: 8px; min-height: 55px; }
+                .return { margin-top: 30px; padding-top: 16px; border-top: 1px dashed #64748b; }
+            </style></head><body>
+            <h1>DEMİRBAŞ ZİMMET TUTANAĞI</h1><div class="sub">HYS · Form No: ZM-${escapeHtml(record.id)}</div>
+            <div class="meta"><span>Zimmet tarihi: <strong>${printDate(record.assignedAt)}</strong></span><span>Durum: <strong>${returned ? 'İade edildi' : 'Zimmette'}</strong></span></div>
+            <table><tbody>
+                <tr><th>Demirbaş Kodu</th><td>${escapeHtml(record.assetCode)}</td></tr>
+                <tr><th>Demirbaş Adı</th><td>${escapeHtml(record.assetName)}</td></tr>
+                <tr><th>Seri Numarası</th><td>${escapeHtml(assets.find((asset) => asset.id === record.assetId)?.serialNumber || '-')}</td></tr>
+                <tr><th>Teslim Alan</th><td>${escapeHtml(record.recipientName)}</td></tr>
+                <tr><th>Birim</th><td>${escapeHtml(record.department || '-')}</td></tr>
+                <tr><th>Zimmet Notu</th><td>${escapeHtml(record.assignmentNote || '-')}</td></tr>
+            </tbody></table>
+            <p>Yukarıda bilgileri bulunan demirbaşı teslim aldım. Kullanım ve korunmasından sorumlu olduğumu, görev veya ihtiyaç sona erdiğinde demirbaşı iade edeceğimi kabul ederim.</p>
+            <div class="signatures"><div class="sign">Teslim Eden<br><br>Ad Soyad / İmza</div><div class="sign">Teslim Alan<br><br>${escapeHtml(record.recipientName)} / İmza</div></div>
+            ${returned ? `<div class="return"><strong>İADE BİLGİSİ</strong><table><tbody><tr><th>İade Tarihi</th><td>${printDate(record.returnedAt)}</td></tr><tr><th>İade Notu</th><td>${escapeHtml(record.returnNote || '-')}</td></tr></tbody></table><div class="signatures"><div class="sign">İade Eden<br><br>${escapeHtml(record.recipientName)} / İmza</div><div class="sign">İadeyi Teslim Alan<br><br>Ad Soyad / İmza</div></div></div>` : ''}
+            </body></html>`);
+        printWindow.document.close();
+    };
+
     const panelStyle = { padding: '18px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#fff' };
 
     return (
@@ -179,6 +226,7 @@ function AssetCustodiesPage() {
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button type="button" onClick={() => { setError(''); setAssignment({ assetId: '', recipientName: '', department: '', assignmentNote: '' }); setAssignOpen(true); }} disabled={availableAssets.length === 0} style={{ padding: '10px 20px', background: availableAssets.length ? '#2563eb' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: availableAssets.length ? 'pointer' : 'not-allowed' }}>＋ Zimmet Ver</button>
                 <button type="button" onClick={() => { setError(''); setReturnOpen(true); }} disabled={!selectedRecord || !!selectedRecord.returnedAt} style={{ padding: '10px 20px', background: selectedRecord && !selectedRecord.returnedAt ? '#0f766e' : '#cbd5e1', color: selectedRecord && !selectedRecord.returnedAt ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord && !selectedRecord.returnedAt ? 'pointer' : 'not-allowed' }}>↩ İade Al</button>
+                <button type="button" onClick={() => printCustodyReceipt(selectedRecord)} disabled={!selectedRecord} style={{ padding: '10px 20px', background: selectedRecord ? '#475569' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord ? 'pointer' : 'not-allowed' }}>▤ Zimmet Tutanağı / PDF</button>
                 <span style={{ marginLeft: 'auto', fontSize: '12px', color: '#64748b' }}>Demirbaş aynı anda yalnızca bir kişiye zimmetlenebilir.</span>
             </div>
 
