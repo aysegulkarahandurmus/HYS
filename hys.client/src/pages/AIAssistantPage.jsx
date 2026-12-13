@@ -51,15 +51,15 @@ const SCREEN_PERMISSIONS = {
 };
 
 const LOCAL_DATASETS = {
-    warehouses: { title: 'Depolar', url: 'https://localhost:7027/api/warehouses', permission: 'warehouses.read', fields: [['code', 'Kod'], ['name', 'Ad'], ['location', 'Konum'], ['isActive', 'Durum']], groupBy: 'name', value: 'count' },
-    items: { title: 'Malzemeler', url: ITEMS_URL, permission: 'items.read', fields: [['code', 'Kod'], ['name', 'Ad'], ['unit', 'Birim'], ['category', 'Kategori'], ['totalStock', 'Toplam stok']], groupBy: 'category', value: 'totalStock' },
-    'stock-movements': { title: 'Stok hareketleri', url: MOVEMENTS_URL, permission: 'stock-movements.read', fields: [['documentNo', 'Belge'], ['movementDate', 'Tarih'], ['movementType', 'Tür'], ['itemCode', 'Malzeme kodu'], ['itemName', 'Malzeme'], ['warehouseName', 'Depo'], ['quantity', 'Miktar'], ['totalAmount', 'Tutar']], groupBy: 'movementType', value: 'totalAmount' },
-    'warehouse-transfer': { title: 'Depo transferleri', url: `${MOVEMENTS_URL}/transfers`, permission: 'warehouse-transfers.read', fields: [['documentNo', 'Belge'], ['movementDate', 'Tarih'], ['fromWarehouseName', 'Kaynak'], ['toWarehouseName', 'Hedef'], ['itemCode', 'Malzeme kodu'], ['quantity', 'Miktar']], groupBy: 'toWarehouseName', value: 'quantity' },
-    'asset-cards': { title: 'Demirbaşlar', url: 'https://localhost:7027/api/fixedassets', permission: 'fixed-assets.read', fields: [['code', 'Kod'], ['name', 'Ad'], ['category', 'Kategori'], ['brand', 'Marka'], ['purchaseCost', 'Alış bedeli'], ['custodyStatus', 'Durum']], groupBy: 'category', value: 'purchaseCost' },
-    custody: { title: 'Zimmet kayıtları', url: 'https://localhost:7027/api/asset-custodies', permission: 'asset-custodies.read', fields: [['assetCode', 'Demirbaş kodu'], ['assetName', 'Demirbaş'], ['recipientName', 'Teslim alan'], ['department', 'Birim'], ['assignedAt', 'Zimmet tarihi'], ['returnedAt', 'İade tarihi']], groupBy: 'department', value: 'count' },
-    contracts: { title: 'Sözleşmeler', url: 'https://localhost:7027/api/sales-contracts', permission: 'contracts.read', fields: [['number', 'Sözleşme no'], ['name', 'Ad'], ['customerName', 'Müşteri'], ['startDate', 'Başlangıç'], ['endDate', 'Bitiş'], ['currencyCode', 'Para birimi']], groupBy: 'customerName', value: 'count' },
-    'progress-billing': { title: 'Hakedişler', url: 'https://localhost:7027/api/progress-billings', permission: 'progress-billings.read', fields: [['documentNo', 'Belge no'], ['contractNumber', 'Sözleşme'], ['customerName', 'Müşteri'], ['documentDate', 'Tarih'], ['status', 'Durum'], ['totalAmount', 'Toplam']], groupBy: 'customerName', value: 'totalAmount' },
-    'integration-params': { title: 'Dış bağlantılar', url: 'https://localhost:7027/api/externalconnections', permission: 'integrations.read', fields: [['name', 'Ad'], ['type', 'Tür'], ['isActive', 'Durum']], groupBy: 'type', value: 'count' },
+    warehouses: { title: 'Depolar', url: 'https://localhost:7027/api/warehouses', permission: 'warehouses.read', reportPermission: 'warehouses.report', fields: [['code', 'Kod'], ['name', 'Ad'], ['location', 'Konum'], ['isActive', 'Durum']], groupBy: 'name', value: 'count' },
+    items: { title: 'Malzemeler', url: ITEMS_URL, permission: 'items.read', reportPermission: 'items.report', fields: [['code', 'Kod'], ['name', 'Ad'], ['unit', 'Birim'], ['category', 'Kategori'], ['totalStock', 'Toplam stok']], groupBy: 'category', value: 'totalStock' },
+    'stock-movements': { title: 'Stok hareketleri', url: MOVEMENTS_URL, permission: 'stock-movements.read', reportPermission: 'stock-movements.report', fields: [['documentNo', 'Belge'], ['movementDate', 'Tarih'], ['movementType', 'Tür'], ['itemCode', 'Malzeme kodu'], ['itemName', 'Malzeme'], ['warehouseName', 'Depo'], ['quantity', 'Miktar'], ['totalAmount', 'Tutar']], groupBy: 'movementType', value: 'totalAmount' },
+    'warehouse-transfer': { title: 'Depo transferleri', url: `${MOVEMENTS_URL}/transfers`, permission: 'warehouse-transfers.read', reportPermission: 'warehouse-transfers.report', fields: [['documentNo', 'Belge'], ['movementDate', 'Tarih'], ['fromWarehouseName', 'Kaynak'], ['toWarehouseName', 'Hedef'], ['itemCode', 'Malzeme kodu'], ['quantity', 'Miktar']], groupBy: 'toWarehouseName', value: 'quantity' },
+    'asset-cards': { title: 'Demirbaşlar', url: 'https://localhost:7027/api/fixedassets', permission: 'fixed-assets.read', reportPermission: 'fixed-assets.report', fields: [['code', 'Kod'], ['name', 'Ad'], ['category', 'Kategori'], ['brand', 'Marka'], ['purchaseCost', 'Alış bedeli'], ['custodyStatus', 'Durum']], groupBy: 'category', value: 'purchaseCost' },
+    custody: { title: 'Zimmet kayıtları', url: 'https://localhost:7027/api/asset-custodies', permission: 'asset-custodies.read', reportPermission: 'asset-custodies.report', fields: [['assetCode', 'Demirbaş kodu'], ['assetName', 'Demirbaş'], ['recipientName', 'Teslim alan'], ['department', 'Birim'], ['assignedAt', 'Zimmet tarihi'], ['returnedAt', 'İade tarihi']], groupBy: 'department', value: 'count' },
+    contracts: { title: 'Sözleşmeler', url: 'https://localhost:7027/api/sales-contracts', permission: 'contracts.read', reportPermission: 'contracts.report', fields: [['number', 'Sözleşme no'], ['name', 'Ad'], ['customerName', 'Müşteri'], ['startDate', 'Başlangıç'], ['endDate', 'Bitiş'], ['currencyCode', 'Para birimi']], groupBy: 'customerName', value: 'count' },
+    'progress-billing': { title: 'Hakedişler', url: 'https://localhost:7027/api/progress-billings', permission: 'progress-billings.read', reportPermission: 'progress-billings.report', fields: [['documentNo', 'Belge no'], ['contractNumber', 'Sözleşme'], ['customerName', 'Müşteri'], ['documentDate', 'Tarih'], ['status', 'Durum'], ['totalAmount', 'Toplam']], groupBy: 'customerName', value: 'totalAmount' },
+    'integration-params': { title: 'Dış bağlantılar', url: 'https://localhost:7027/api/externalconnections', permission: 'integrations.read', reportPermission: 'integrations.report', fields: [['name', 'Ad'], ['type', 'Tür'], ['isActive', 'Durum']], groupBy: 'type', value: 'count' },
     'user-admin': { title: 'Kullanıcılar', url: `${ADMIN_URL}/users`, permission: 'users.manage', fields: [['userName', 'Kullanıcı'], ['displayName', 'Ad'], ['roleName', 'Rol'], ['isActive', 'Durum']], groupBy: 'roleName', value: 'count' },
     'user-roles': { title: 'Roller', url: `${ADMIN_URL}/roles`, permission: 'users.manage', fields: [['name', 'Rol'], ['isSystemAdmin', 'Sistem yöneticisi'], ['permissionCodes', 'İzinler']], groupBy: 'name', value: 'count' },
     'user-groups': { title: 'Kullanıcı grupları', url: `${ADMIN_URL}/groups`, permission: 'users.manage', fields: [['name', 'Grup'], ['roleName', 'Rol']], groupBy: 'roleName', value: 'count' },
@@ -153,8 +153,7 @@ const resolvePermissionCode = (value, definitions) => {
                                 : /\b(duzenle|guncelle|degistir|degistirme|yonet|yonetme)\b/u.test(normalized) ? 'update'
                                     : /\b(sil|silme|kaldir|cikar)\b/u.test(normalized) ? 'delete' : 'read';
     const resolvedAction = module.prefix === 'users' ? 'manage'
-        : module.prefix === 'integrations' && action !== 'read' ? 'manage'
-            : module.prefix === 'data-import' && action === 'create' ? 'execute' : action;
+        : module.prefix === 'data-import' && action === 'create' ? 'execute' : action;
     const code = `${module.prefix}.${resolvedAction}`;
     return definitions.some((definition) => definition.code === code) ? code : null;
 };
@@ -710,7 +709,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                 item: { url: ITEMS_URL, title: 'Malzeme', permission: 'items', fields: ['name', 'category', 'unit', 'minimumStockLevel', 'isActive'] },
                 asset: { url: FIXED_ASSETS_URL, title: 'Demirbaş', permission: 'fixed-assets', fields: ['name', 'category', 'brand', 'model', 'isActive'] },
                 contract: { url: CONTRACTS_URL, title: 'Sözleşme', permission: 'contracts', fields: ['name', 'customerName', 'isActive'] },
-                integration: { url: EXTERNAL_CONNECTIONS_URL, title: 'Dış bağlantı', permission: 'integrations', updatePermission: 'integrations.manage', fields: ['name', 'isActive'] },
+                integration: { url: EXTERNAL_CONNECTIONS_URL, title: 'Dış bağlantı', permission: 'integrations', updatePermission: 'integrations.update', fields: ['name', 'isActive'] },
             };
             const config = action ? configurations[action.entityType] : null;
             const userMessage = { role: 'user', content: question };
@@ -756,6 +755,10 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
             setErrorState({ screenId, message: '' });
             if (!permissions.includes(dataQuery.dataset.permission)) {
                 setConversation({ screenId, messages: [...messages, userMessage, { role: 'assistant', content: `${dataQuery.dataset.title} verisini sorgulama izniniz yok. İstek Gemini’ye gönderilmedi.` }] });
+                return;
+            }
+            if (dataQuery.report && dataQuery.dataset.reportPermission && !permissions.includes(dataQuery.dataset.reportPermission)) {
+                setConversation({ screenId, messages: [...messages, userMessage, { role: 'assistant', content: `${dataQuery.dataset.title} raporu için ayrıca rapor izni gerekiyor. İstek Gemini’ye gönderilmedi.` }] });
                 return;
             }
             setConversation({ screenId, messages: [...messages, userMessage] });

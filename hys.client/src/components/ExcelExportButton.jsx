@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { hasPermission } from '../auth/permissionAccess';
 
 export default function ExcelExportButton({
     rows,
@@ -6,7 +7,10 @@ export default function ExcelExportButton({
     columnWidths,
     fileName,
     sheetName = 'Liste',
+    permissionModule,
 }) {
+    const canExport = (format) => !permissionModule || hasPermission(`${permissionModule}.export-${format}`);
+    const canPrint = !permissionModule || hasPermission(`${permissionModule}.print`);
     const getData = () => [
         columns.map((column) => column.header),
         ...rows.map((row) =>
@@ -49,7 +53,7 @@ export default function ExcelExportButton({
             .map(
                 (row) =>
                     `<tr>${row
-                        .map((cell) => `<td>${String(cell ?? '')}</td>`)
+                        .map((cell) => `<td>${escapeHtml(cell ?? '')}</td>`)
                         .join('')}</tr>`
             )
             .join('');
@@ -70,7 +74,7 @@ export default function ExcelExportButton({
         downloadFile(blob, `${fileName}.doc`);
     };
 
-    const exportPdf = () => {
+    const printTable = (title) => {
         const printWindow = window.open('', '_blank');
 
         if (!printWindow) {
@@ -91,7 +95,7 @@ export default function ExcelExportButton({
             <html>
                 <head>
                     <meta charset="utf-8">
-                    <title>${escapeHtml(fileName)}</title>
+                    <title>${escapeHtml(title)}</title>
                     <style>
                         body { font-family: Arial, sans-serif; }
                         table { width: 100%; border-collapse: collapse; }
@@ -109,6 +113,9 @@ export default function ExcelExportButton({
 
         printWindow.document.close();
     };
+
+    const exportPdf = () => printTable(fileName);
+    const print = () => printTable(`${fileName}_Yazdir`);
 
     const downloadFile = (blob, name) => {
         const url = URL.createObjectURL(blob);
@@ -143,19 +150,23 @@ export default function ExcelExportButton({
         cursor: 'pointer',
     };
 
+    const hasAnyAction = canExport('excel') || canExport('word') || canExport('pdf') || canPrint;
+    if (!hasAnyAction) return null;
+
     return (
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <button type="button" onClick={exportExcel} title="Excel'e aktar" aria-label="Excel'e aktar" style={buttonStyle}>
+            {canExport('excel') && <button type="button" onClick={exportExcel} title="Excel'e aktar" aria-label="Excel'e aktar" style={buttonStyle}>
                 <span aria-hidden="true" style={{ color: '#217346', fontWeight: 700 }}>X</span>
-            </button>
+            </button>}
 
-            <button type="button" onClick={exportWord} title="Word'e aktar" aria-label="Word'e aktar" style={buttonStyle}>
+            {canExport('word') && <button type="button" onClick={exportWord} title="Word'e aktar" aria-label="Word'e aktar" style={buttonStyle}>
                 <span aria-hidden="true" style={{ color: '#2b579a', fontWeight: 700 }}>W</span>
-            </button>
+            </button>}
 
-            <button type="button" onClick={exportPdf} title="PDF olarak yazdır veya kaydet" aria-label="PDF olarak yazdır veya kaydet" style={buttonStyle}>
+            {canExport('pdf') && <button type="button" onClick={exportPdf} title="PDF olarak dışa aktar" aria-label="PDF olarak dışa aktar" style={buttonStyle}>
                 <span aria-hidden="true" style={{ color: '#c00', fontWeight: 700 }}>P</span>
-            </button>
+            </button>}
+            {canPrint && <button type="button" onClick={print} title="Yazdır" aria-label="Yazdır" style={buttonStyle}>🖨</button>}
         </div>
     );
 }

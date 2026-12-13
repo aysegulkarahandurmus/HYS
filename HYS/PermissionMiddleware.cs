@@ -30,7 +30,8 @@ public sealed class PermissionMiddleware(RequestDelegate next)
             return;
         }
 
-        if (!context.User.HasClaim("permission", permission))
+        var legacyIntegrationManage = permission.StartsWith("integrations.", StringComparison.Ordinal) && context.User.HasClaim("permission", "integrations.manage");
+        if (!context.User.HasClaim("permission", permission) && !legacyIntegrationManage)
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             await context.Response.WriteAsJsonAsync(new { message = "Bu işlem için yetkiniz bulunmuyor.", requiredPermission = permission });
@@ -68,7 +69,11 @@ public sealed class PermissionMiddleware(RequestDelegate next)
             if (parts.Length > 2 && parts[2].Equals("execute", StringComparison.OrdinalIgnoreCase)) return isCreate ? "data-import.execute" : null;
             return isRead || isCreate ? "data-import.read" : null;
         }
-        if (controller == "externalconnections") return isRead ? "integrations.read" : (isCreate || isUpdate || isDelete) ? "integrations.manage" : null;
+        if (controller == "externalconnections")
+        {
+            if (parts.Length > 3 && parts[3].Equals("test", StringComparison.OrdinalIgnoreCase)) return isCreate ? "integrations.test" : null;
+            return Standard("integrations");
+        }
         if (controller == "fixedassets") return Standard("fixed-assets");
         if (controller == "asset-custodies")
         {

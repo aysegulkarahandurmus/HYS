@@ -14,10 +14,12 @@ import ProgressBillingsPage from './pages/ProgressBillingsPage';
 import AIAssistantPage from './pages/AIAssistantPage';
 import AuthPage from './pages/AuthPage';
 import UserAdminPage from './pages/UserAdminPage';
+import PermissionCatalogPage from './pages/PermissionCatalogPage';
 import AccountSecurityPage from './pages/AccountSecurityPage';
 import AppearanceSettingsPage from './pages/AppearanceSettingsPage';
 import AuditLogsPage from './pages/AuditLogsPage';
 import { apiFetch, clearAccessToken, getAccessToken } from './apiClient';
+import { setCurrentPermissions } from './auth/permissionAccess';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
@@ -44,6 +46,7 @@ const READY_SCREENS = [
     { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları' },
     { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri' },
     { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi' },
+    { id: 'permission-catalog', label: 'Yetki Kataloğu' },
     { id: 'account-security', label: 'Hesap Güvenliği' },
     { id: 'appearance-settings', label: 'Görünüm ve Kişiselleştirme' },
     { id: 'audit-logs', label: 'İşlem Geçmişi' },
@@ -160,6 +163,7 @@ const MENU_TREE = [
                     { id: 'shortcuts', label: '⌨ Kısayol Ayarları', ready: true },
                     { id: 'startup-setting', label: '🚀 Açılış Sayfası Ayarı', ready: true },
                     { id: 'user-admin', label: '👥 Kullanıcı ve Yetki Yönetimi', ready: true },
+                    { id: 'permission-catalog', label: 'Yetki Kataloğu', ready: true },
                     { id: 'account-security', label: '🔐 Hesap Güvenliği', ready: true },
                     { id: 'appearance-settings', label: '🎨 Görünüm ve Kişiselleştirme', ready: true },
                 ],
@@ -206,10 +210,10 @@ function App() {
 
     const hasPermission = (code) => authStatus.user?.permissions?.includes(code) === true;
     const screenPermissions = {
-        items: 'items.read', 'stock-movements': 'stock-movements.read', 'warehouse-transfer': 'warehouse-transfers.read',
-        warehouses: 'warehouses.read', 'excel-import': 'data-import.read', 'integration-params': 'integrations.read',
-        'asset-cards': 'fixed-assets.read', custody: 'asset-custodies.read', contracts: 'contracts.read',
-        'progress-billing': 'progress-billings.read', 'user-admin': 'users.manage',
+        items: 'items.menu', 'stock-movements': 'stock-movements.menu', 'warehouse-transfer': 'warehouse-transfers.menu',
+        warehouses: 'warehouses.menu', 'asset-cards': 'fixed-assets.menu', custody: 'asset-custodies.menu', contracts: 'contracts.menu',
+        'progress-billing': 'progress-billings.menu', 'user-admin': 'users.manage', 'permission-catalog': 'users.manage',
+        'excel-import': 'data-import.read', 'integration-params': 'integrations.menu',
         'audit-logs': 'audit-logs.read',
     };
     const canOpenScreen = (screenId) => {
@@ -228,22 +232,26 @@ function App() {
                 if (!statusResponse.ok) throw new Error('HYS API oturum durumu alınamadı.');
                 if (status.requiresInitialSetup) {
                     clearAccessToken();
+                    setCurrentPermissions([]);
                     if (!cancelled) setAuthStatus({ state: 'setup', user: null });
                     return;
                 }
                 if (!getAccessToken()) {
+                    setCurrentPermissions([]);
                     if (!cancelled) setAuthStatus({ state: 'login', user: null });
                     return;
                 }
                 const meResponse = await apiFetch('https://localhost:7027/api/auth/me');
                 if (!meResponse.ok) throw new Error('Oturum doğrulanamadı.');
                 const user = await meResponse.json();
+                setCurrentPermissions(user.permissions);
                 if (!cancelled) setAuthStatus({ state: 'authenticated', user });
             } catch {
+                setCurrentPermissions([]);
                 if (!cancelled) setAuthStatus({ state: 'error', user: null });
             }
         };
-        const onSessionExpired = () => setAuthStatus({ state: 'login', user: null });
+        const onSessionExpired = () => { setCurrentPermissions([]); setAuthStatus({ state: 'login', user: null }); };
         window.addEventListener('hys:session-expired', onSessionExpired);
         initializeAuth();
         return () => { cancelled = true; window.removeEventListener('hys:session-expired', onSessionExpired); };
@@ -529,9 +537,10 @@ function App() {
         : group).filter((group) => !group.children || group.children.length > 0);
     const visibleReadyScreens = READY_SCREENS.filter((screen) => canOpenScreen(screen.id));
 
-    const handleAuthenticated = (user) => setAuthStatus({ state: 'authenticated', user });
+    const handleAuthenticated = (user) => { setCurrentPermissions(user.permissions); setAuthStatus({ state: 'authenticated', user }); };
     const handleLogout = () => {
         clearAccessToken();
+        setCurrentPermissions([]);
         setAuthStatus({ state: 'login', user: null });
         setActivePage(null);
         setIsMenuOpen(false);
@@ -962,12 +971,13 @@ function App() {
                 {activePage === 'custody' && <AssetCustodiesPage />}
                 {activePage === 'contracts' && <SalesContractsPage />}
                 {activePage === 'progress-billing' && <ProgressBillingsPage />}
-                {activePage === 'user-admin' && <UserAdminPage />}
+        {activePage === 'user-admin' && <UserAdminPage />}
+        {activePage === 'permission-catalog' && <PermissionCatalogPage />}
                 {activePage === 'account-security' && <AccountSecurityPage />}
                 {activePage === 'appearance-settings' && <AppearanceSettingsPage value={appearance} onChange={setAppearance} />}
                 {activePage === 'audit-logs' && <AuditLogsPage />}
                 {activePage &&
-                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) && (
+                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>

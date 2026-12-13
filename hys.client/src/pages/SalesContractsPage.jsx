@@ -6,6 +6,7 @@ import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
 import ColumnGroupingBar from '../components/ColumnGroupingBar';
 import GroupedTableRows from '../components/GroupedTableRows';
 import useTablePreferences from '../hooks/useTablePreferences';
+import { hasPermission } from '../auth/permissionAccess';
 import useTableGrouping from '../hooks/useTableGrouping';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 
@@ -104,8 +105,9 @@ function SalesContractsPage() {
         setDraggedColumn(null);
     };
     const clearFilters = () => { setFilters(Object.fromEntries(KEYS.map((key) => [key, '']))); setPage(1); };
-    const openNew = () => { setEditingId(null); setForm(EMPTY_FORM()); setError(''); setMessage(''); setModalOpen(true); };
+    const openNew = () => { if (!hasPermission('contracts.create')) return; setEditingId(null); setForm(EMPTY_FORM()); setError(''); setMessage(''); setModalOpen(true); };
     const openEdit = (contract) => {
+        if (!hasPermission('contracts.update')) return;
         setEditingId(contract.id);
         setForm({ ...contract, startDate: contract.startDate?.slice(0, 10), endDate: contract.endDate?.slice(0, 10) || '', unitPrices: contract.unitPrices?.map((price) => ({ ...price, unitPrice: price.unitPrice })) || [] });
         setError(''); setMessage(''); setModalOpen(true);
@@ -126,14 +128,14 @@ function SalesContractsPage() {
         <div style={{ padding: '24px 32px', background: '#fff', minHeight: 'calc(100vh - 58px)', color: '#1e293b' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px', flexWrap: 'wrap', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '16px' }}>
                 <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '18px' }}>Sözleşme &amp; Birim Fiyatlar
-                    <ExcelExportButton rows={sortedRows} columnWidths={columnWidths} fileName="Satis_Sozlesmeleri" sheetName="Sözleşmeler" columns={orderedColumns.map((column) => ({ key: column.key, header: column.label, value: column.value }))} />
+                    <ExcelExportButton permissionModule="contracts" rows={sortedRows} columnWidths={columnWidths} fileName="Satis_Sozlesmeleri" sheetName="Sözleşmeler" columns={orderedColumns.map((column) => ({ key: column.key, header: column.label, value: column.value }))} />
                     <ColumnVisibilityMenu columns={COLUMNS} hiddenColumns={hiddenColumns} setHiddenColumns={setHiddenColumns} draggedColumn={draggedColumn} setDraggedColumn={setDraggedColumn} />
                 </h2>
                 <div style={{ fontSize: '13px', color: '#64748b' }}>Filtrelenen: <strong>{filteredRows.length}</strong> / Toplam: <strong>{contracts.length}</strong>{hasActiveFilter && <button type="button" onClick={clearFilters} style={{ ...BUTTON, marginLeft: '10px', padding: '4px 10px', fontSize: '12px' }}>Filtreleri Temizle</button>}</div>
             </div>
             {error && <div role="alert" style={{ marginBottom: '12px', padding: '12px', borderRadius: '7px', background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
             {message && <div role="status" style={{ marginBottom: '12px', padding: '12px', borderRadius: '7px', background: '#dcfce7', color: '#166534' }}>{message}</div>}
-            <ColumnGroupingBar columns={COLUMNS} groupKeys={groupKeys} setGroupKeys={setGroupKeys} />
+            <ColumnGroupingBar columns={COLUMNS} groupKeys={groupKeys} setGroupKeys={setGroupKeys} permissionModule="contracts" />
             <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                 {loading ? <div style={{ padding: '24px' }}>Sözleşmeler yükleniyor…</div> : <table style={{ width: `${orderedColumns.reduce((sum, column) => sum + (columnWidths[column.key] ?? WIDTHS[column.key]), 0)}px`, minWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
                     <colgroup>{orderedColumns.map((column) => <col key={column.key} style={{ width: `${columnWidths[column.key] ?? WIDTHS[column.key]}px` }} />)}</colgroup>
@@ -145,7 +147,7 @@ function SalesContractsPage() {
                 </table>}
             </div>
             <div style={{ marginTop: '10px' }}><PaginationBar page={pagination.safePage} totalPages={pagination.totalPages} totalCount={pagination.totalCount} pageSize={pagination.safeSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /></div>
-            <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}><button type="button" onClick={openNew} style={{ padding: '10px 20px', background: '#2563eb', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}>＋ Sözleşme Ekle</button><button type="button" disabled={!selectedContract} onClick={() => selectedContract && openEdit(selectedContract)} style={{ padding: '10px 20px', background: selectedContract ? '#0f766e' : '#cbd5e1', color: selectedContract ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedContract ? 'pointer' : 'not-allowed' }}>✎ Düzenle</button><span style={{ marginLeft: 'auto', color: '#64748b', fontSize: '12px' }}>Birim fiyat değişiklikleri yeni hakedişlere uygulanır; oluşturulmuş hakediş satırları fiyatı kendi üzerinde saklar.</span></div>
+            <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}><button type="button" disabled={!hasPermission('contracts.create')} onClick={openNew} style={{ padding: '10px 20px', background: '#2563eb', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}>＋ Sözleşme Ekle</button><button type="button" disabled={!selectedContract || !hasPermission('contracts.update')} onClick={() => selectedContract && openEdit(selectedContract)} style={{ padding: '10px 20px', background: selectedContract ? '#0f766e' : '#cbd5e1', color: selectedContract ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedContract ? 'pointer' : 'not-allowed' }}>✎ Düzenle</button><span style={{ marginLeft: 'auto', color: '#64748b', fontSize: '12px' }}>Birim fiyat değişiklikleri yeni hakedişlere uygulanır; oluşturulmuş hakediş satırları fiyatı kendi üzerinde saklar.</span></div>
 
             {modalOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'grid', placeItems: 'center', padding: '18px', background: '#0f172a80' }}>
                 <form onSubmit={saveContract} style={{ width: 'min(900px, 96vw)', maxHeight: '94vh', overflowY: 'auto', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>

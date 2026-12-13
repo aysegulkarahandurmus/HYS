@@ -1,4 +1,7 @@
-function ColumnGroupingBar({ columns, groupKeys, setGroupKeys }) {
+import { hasPermission } from '../auth/permissionAccess';
+
+function ColumnGroupingBar({ columns, groupKeys, setGroupKeys, permissionModule }) {
+    if (permissionModule && !hasPermission(`${permissionModule}.report`)) return null;
     const handleDrop = (event, targetKey = null) => {
         event.preventDefault();
         event.stopPropagation();

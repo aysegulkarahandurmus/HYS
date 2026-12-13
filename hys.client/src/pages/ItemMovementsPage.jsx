@@ -4,6 +4,7 @@ import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
 import useTablePreferences from '../hooks/useTablePreferences';
+import { hasPermission } from '../auth/permissionAccess';
 import useColumnLayout from '../hooks/useColumnLayout';
 import ExcelExportButton from '../components/ExcelExportButton';
 import ColumnGroupingBar from '../components/ColumnGroupingBar';
@@ -151,6 +152,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
     const selectedMovement = movements.find((m) => m.id === selectedId);
 
     const openAddModal = () => {
+        if (!hasPermission('stock-movements.create')) return;
         setError('');
         setModalError('');
         if (activeWarehouses.length === 0 || activeItems.length === 0) {
@@ -167,7 +169,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
     };
 
     const openEditModal = (mov) => {
-        if (!mov) return;
+        if (!mov || !hasPermission('stock-movements.update')) return;
         setError('');
         setModalError('');
         setEditingId(mov.id);
@@ -482,6 +484,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                 </div>
 
                 <ExcelExportButton
+                    permissionModule="stock-movements"
                     rows={viewMode === 'movements' ? sortedMovements : sortedBalances}
                     columnWidths={activeExportWidths}
                     fileName={viewMode === 'movements' ? 'Stok_Hareketleri' : 'Canli_Stok_Bakiyesi'}
@@ -512,7 +515,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                 <p style={{ color: '#475569' }}>Stok verileri yükleniyor...</p>
             ) : viewMode === 'movements' ? (
                 <>
-                    <ColumnGroupingBar columns={MOVEMENT_COLUMNS} groupKeys={movementGrouping.groupKeys} setGroupKeys={movementGrouping.setGroupKeys} />
+                    <ColumnGroupingBar columns={MOVEMENT_COLUMNS} groupKeys={movementGrouping.groupKeys} setGroupKeys={movementGrouping.setGroupKeys} permissionModule="stock-movements" />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                         <table style={{ width: `${totalMovementWidth}px`, minWidth: `${totalMovementWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                             <colgroup>
@@ -590,7 +593,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
                 </>
             ) : (
                 <>
-                    <ColumnGroupingBar columns={BALANCE_COLUMNS} groupKeys={balanceGrouping.groupKeys} setGroupKeys={balanceGrouping.setGroupKeys} />
+                    <ColumnGroupingBar columns={BALANCE_COLUMNS} groupKeys={balanceGrouping.groupKeys} setGroupKeys={balanceGrouping.setGroupKeys} permissionModule="stock-movements" />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                         <table style={{ width: `${totalBalanceWidth}px`, minWidth: `${totalBalanceWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
                             <colgroup>
@@ -655,14 +658,14 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
             )}
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
+                <button disabled={!hasPermission('stock-movements.create')} onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
                     + Ekle ({shortcutMap.NEW_RECORD})
                 </button>
 
                 {viewMode === 'movements' && (
                     <button
                         onClick={() => openEditModal(selectedMovement)}
-                        disabled={!selectedMovement}
+                        disabled={!selectedMovement || !hasPermission('stock-movements.update')}
                         style={{ padding: '10px 20px', backgroundColor: selectedMovement ? '#0f766e' : '#cbd5e1', color: selectedMovement ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedMovement ? 'pointer' : 'not-allowed' }}
                     >
                         ✎ Düzenle ({shortcutMap.EDIT_RECORD})
@@ -676,10 +679,10 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
 
             {contextMenu && (
                 <div style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '200px', overflow: 'hidden', textAlign: 'left' }}>
-                    <button onClick={() => openEditModal(contextMenu.mov)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
+                    <button disabled={!hasPermission('stock-movements.update')} onClick={() => openEditModal(contextMenu.mov)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
                         ✎ Düzenle ({contextMenu.mov.documentNo}) - {shortcutMap.EDIT_RECORD}
                     </button>
-                    <button onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
+                    <button disabled={!hasPermission('stock-movements.create')} onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
                         + Yeni Hareket Ekle ({shortcutMap.NEW_RECORD})
                     </button>
                 </div>

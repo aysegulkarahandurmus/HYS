@@ -4,6 +4,7 @@ import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
 import useTablePreferences from '../hooks/useTablePreferences';
+import { hasPermission } from '../auth/permissionAccess';
 import useColumnLayout from '../hooks/useColumnLayout';
 import ExcelExportButton from '../components/ExcelExportButton';
 import ColumnGroupingBar from '../components/ColumnGroupingBar';
@@ -118,6 +119,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
     const selectedTransfer = transfers.find((t) => t.documentNo === selectedDocNo);
 
     const openAddModal = () => {
+        if (!hasPermission('warehouse-transfers.create')) return;
         setError('');
         setModalError('');
         if (activeWarehouses.length < 2 || activeItems.length === 0) {
@@ -134,7 +136,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
     };
 
     const openEditModal = (trf) => {
-        if (!trf) return;
+        if (!trf || !hasPermission('warehouse-transfers.update')) return;
         setError('');
         setModalError('');
         setEditingDocNo(trf.documentNo);
@@ -382,6 +384,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
                 <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
                     Depo Transfer İşlemleri
                     <ExcelExportButton
+                        permissionModule="warehouse-transfers"
                         rows={sortedTransfers}
                         columnWidths={columnWidths}
                         fileName="Depo_Transferleri"
@@ -410,7 +413,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
                 <p style={{ color: '#475569' }}>Transfer kayıtları yükleniyor...</p>
             ) : (
                 <>
-                    <ColumnGroupingBar columns={TRANSFER_COLUMNS} groupKeys={transferGrouping.groupKeys} setGroupKeys={transferGrouping.setGroupKeys} />
+                    <ColumnGroupingBar columns={TRANSFER_COLUMNS} groupKeys={transferGrouping.groupKeys} setGroupKeys={transferGrouping.setGroupKeys} permissionModule="warehouse-transfers" />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                         <table style={{ width: `${totalColumnWidth}px`, minWidth: `${totalColumnWidth}px`, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
                             <colgroup>
@@ -486,13 +489,13 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
             )}
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
+                <button disabled={!hasPermission('warehouse-transfers.create')} onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
                     + Ekle ({shortcutMap.NEW_RECORD})
                 </button>
 
                 <button
                     onClick={() => openEditModal(selectedTransfer)}
-                    disabled={!selectedTransfer}
+                    disabled={!selectedTransfer || !hasPermission('warehouse-transfers.update')}
                     style={{ padding: '10px 20px', backgroundColor: selectedTransfer ? '#0f766e' : '#cbd5e1', color: selectedTransfer ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedTransfer ? 'pointer' : 'not-allowed' }}
                 >
                     ✎ Düzenle ({shortcutMap.EDIT_RECORD})
@@ -505,10 +508,10 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
 
             {contextMenu && (
                 <div style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '210px', overflow: 'hidden', textAlign: 'left' }}>
-                    <button onClick={() => openEditModal(contextMenu.trf)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
+                    <button disabled={!hasPermission('warehouse-transfers.update')} onClick={() => openEditModal(contextMenu.trf)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
                         ✎ Düzenle ({contextMenu.trf.documentNo}) - {shortcutMap.EDIT_RECORD}
                     </button>
-                    <button onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
+                    <button disabled={!hasPermission('warehouse-transfers.create')} onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
                         + Yeni Transfer ({shortcutMap.NEW_RECORD})
                     </button>
                 </div>

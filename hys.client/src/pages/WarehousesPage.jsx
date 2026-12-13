@@ -8,6 +8,7 @@ import ColumnGroupingBar from '../components/ColumnGroupingBar';
 import GroupedTableRows from '../components/GroupedTableRows';
 import useTableGrouping from '../hooks/useTableGrouping';
 import useTablePreferences from '../hooks/useTablePreferences';
+import { hasPermission } from '../auth/permissionAccess';
 
 const API_URL = 'https://localhost:7027/api/warehouses';
 
@@ -196,6 +197,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
     const selectedWarehouse = warehouses.find((w) => w.id === selectedId);
 
     const openAddModal = () => {
+        if (!hasPermission('warehouses.create')) return;
         setError('');
         setEditingId(null);
         setFormData(emptyForm);
@@ -203,7 +205,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
     };
 
     const openEditModal = (warehouse) => {
-        if (!warehouse) return;
+        if (!warehouse || !hasPermission('warehouses.update')) return;
         setError('');
         setEditingId(warehouse.id);
         setFormData({
@@ -418,6 +420,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '16px' }}>
                 <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '18px' }}>Depo Yönetimi
                     <ExcelExportButton
+                        permissionModule="warehouses"
                         rows={sortedWarehouses}
                         columnWidths={columnWidths}
                         fileName="Depo_Tanimlari"
@@ -460,7 +463,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                 <p style={{ color: '#475569' }}>Depolar yükleniyor...</p>
             ) : (
                 <>
-                    <ColumnGroupingBar columns={warehouseColumns} groupKeys={warehouseGrouping.groupKeys} setGroupKeys={warehouseGrouping.setGroupKeys} />
+                    <ColumnGroupingBar columns={warehouseColumns} groupKeys={warehouseGrouping.groupKeys} setGroupKeys={warehouseGrouping.setGroupKeys} permissionModule="warehouses" />
                     <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
 
                             <table
@@ -594,13 +597,13 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
             )}
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
+                <button disabled={!hasPermission('warehouses.create')} onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
                     + Ekle ({shortcutMap.NEW_RECORD})
                 </button>
 
                 <button
                     onClick={() => openEditModal(selectedWarehouse)}
-                    disabled={!selectedWarehouse}
+                    disabled={!selectedWarehouse || !hasPermission('warehouses.update')}
                     style={{ padding: '10px 20px', backgroundColor: selectedWarehouse ? '#0f766e' : '#cbd5e1', color: selectedWarehouse ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedWarehouse ? 'pointer' : 'not-allowed' }}
                 >
                     ✎ Düzenle ({shortcutMap.EDIT_RECORD})
@@ -613,10 +616,10 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
 
             {contextMenu && (
                 <div style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '190px', overflow: 'hidden', textAlign: 'left' }}>
-                    <button onClick={() => openEditModal(contextMenu.warehouse)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
+                    <button disabled={!hasPermission('warehouses.update')} onClick={() => openEditModal(contextMenu.warehouse)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
                         ✎ Düzenle ({contextMenu.warehouse.code}) - {shortcutMap.EDIT_RECORD}
                     </button>
-                    <button onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
+                    <button disabled={!hasPermission('warehouses.create')} onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
                         + Yeni Depo Ekle ({shortcutMap.NEW_RECORD})
                     </button>
                 </div>

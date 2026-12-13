@@ -6,6 +6,7 @@ using HYS.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -23,6 +24,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
         Ok(new { requiresInitialSetup = !await db.AppUsers.AnyAsync(cancellationToken) });
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("setup")]
     public async Task<IActionResult> Setup([FromBody] InitialAdminRequest request, CancellationToken cancellationToken)
     {
@@ -32,10 +34,15 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
         if (await db.AppUsers.AnyAsync(cancellationToken)) return Conflict(new { message = "İlk kurulum daha önce tamamlanmış." });
 
         var permissions = await EnsurePermissionsAsync(cancellationToken);
-        var role = new AppRole { Name = "Sistem Yöneticisi" };
-        role.Permissions = permissions.Select(permission => new AppRolePermission { PermissionCode = permission.Code }).ToList();
-        db.AppRoles.Add(role);
-        await db.SaveChangesAsync(cancellationToken);
+        var role = await db.AppRoles.Include(item => item.Permissions)
+            .SingleOrDefaultAsync(item => item.Name == PermissionCatalog.SystemAdministratorRoleName, cancellationToken);
+        if (role is null)
+        {
+            role = new AppRole { Name = PermissionCatalog.SystemAdministratorRoleName };
+            role.Permissions = permissions.Select(permission => new AppRolePermission { PermissionCode = permission.Code }).ToList();
+            db.AppRoles.Add(role);
+            await db.SaveChangesAsync(cancellationToken);
+        }
 
         var user = new AppUser
         {
@@ -46,11 +53,14 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
         };
         db.AppUsers.Add(user);
         await db.SaveChangesAsync(cancellationToken);
+        await AuthorizationDefaults.EnsureEveryoneMembershipAsync(db, user.Id, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Ok(CreateSession(user, role.Name, PermissionCatalog.Codes));
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
@@ -98,6 +108,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("two-factor/verify-login")]
     public async Task<IActionResult> VerifyTwoFactorLogin([FromBody] TwoFactorLoginRequest request, CancellationToken cancellationToken)
     {

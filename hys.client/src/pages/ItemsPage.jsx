@@ -6,6 +6,7 @@ import ExcelExportButton from '../components/ExcelExportButton';
 import ColumnGroupingBar from '../components/ColumnGroupingBar';
 import GroupedTableRows from '../components/GroupedTableRows';
 import useTablePreferences from '../hooks/useTablePreferences';
+import { hasPermission } from '../auth/permissionAccess';
 import useTableGrouping from '../hooks/useTableGrouping';
 const API_URL = 'https://localhost:7027/api/items';
 const MOVEMENTS_BY_ITEM_URL = 'https://localhost:7027/api/itemmovements/by-item';
@@ -229,6 +230,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
     const selectedItem = items.find((i) => i.id === selectedId);
 
     const openAddModal = () => {
+        if (!hasPermission('items.create')) return;
         setError('');
         setEditingId(null);
         setFormData(emptyForm);
@@ -236,7 +238,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
     };
 
     const openEditModal = (item) => {
-        if (!item) return;
+        if (!item || !hasPermission('items.update')) return;
         setError('');
         setEditingId(item.id);
         setFormData({
@@ -556,6 +558,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                     Malzeme Kartları &amp; Stok Özeti
 
                     <ExcelExportButton
+                        permissionModule="items"
                         rows={sortedItems}
                         fileName="Malzeme_Kartlari"
                         sheetName="Malzemeler"
@@ -712,6 +715,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
             ) : (
                 <>
                     <ColumnGroupingBar
+                        permissionModule="items"
                         columns={itemColumnKeys.map((key) => ({ key, label: itemColumnLabels[key] }))}
                         groupKeys={itemGrouping.groupKeys}
                         setGroupKeys={itemGrouping.setGroupKeys}
@@ -1008,13 +1012,13 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
             )}
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
+                <button disabled={!hasPermission('items.create')} onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
                     + Ekle ({shortcutMap.NEW_RECORD})
                 </button>
 
                 <button
                     onClick={() => openEditModal(selectedItem)}
-                    disabled={!selectedItem}
+                    disabled={!selectedItem || !hasPermission('items.update')}
                     style={{ padding: '10px 20px', backgroundColor: selectedItem ? '#0f766e' : '#cbd5e1', color: selectedItem ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedItem ? 'pointer' : 'not-allowed' }}
                 >
                     ✎ Düzenle ({shortcutMap.EDIT_RECORD})
@@ -1027,10 +1031,10 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
 
             {contextMenu && (
                 <div style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '190px', overflow: 'hidden', textAlign: 'left' }}>
-                    <button onClick={() => openEditModal(contextMenu.item)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
+                    <button disabled={!hasPermission('items.update')} onClick={() => openEditModal(contextMenu.item)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
                         ✎ Düzenle ({contextMenu.item.code}) - {shortcutMap.EDIT_RECORD}
                     </button>
-                    <button onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
+                    <button disabled={!hasPermission('items.create')} onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
                         + Yeni Malzeme Ekle ({shortcutMap.NEW_RECORD})
                     </button>
                 </div>

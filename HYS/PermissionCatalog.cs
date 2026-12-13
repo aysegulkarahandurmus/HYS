@@ -4,7 +4,11 @@ public sealed record PermissionDefinition(string Code, string Name, string Group
 
 public static class PermissionCatalog
 {
-    public static readonly IReadOnlyList<PermissionDefinition> All = new[]
+    public const string SystemAdministratorRoleName = "Admin";
+    public const string LegacySystemAdministratorRoleName = "Sistem Yöneticisi";
+    public const string EveryoneGroupName = "Everyone";
+
+    private static readonly PermissionDefinition[] BasePermissions =
     {
         new PermissionDefinition("warehouses.read", "Depoları görüntüle", "Malzeme"),
         new PermissionDefinition("warehouses.create", "Depo oluştur", "Malzeme"),
@@ -38,6 +42,10 @@ public static class PermissionCatalog
         new PermissionDefinition("data-import.read", "Aktarım şablonu ve önizleme", "Aktarım"),
         new PermissionDefinition("data-import.execute", "Veri aktarımını uygula", "Aktarım"),
         new PermissionDefinition("integrations.read", "Dış bağlantıları görüntüle", "Aktarım"),
+        new PermissionDefinition("integrations.create", "Dış bağlantı oluştur", "Aktarım"),
+        new PermissionDefinition("integrations.update", "Dış bağlantıyı düzenle", "Aktarım"),
+        new PermissionDefinition("integrations.delete", "Dış bağlantıyı sil", "Aktarım"),
+        new PermissionDefinition("integrations.test", "Dış bağlantıyı test et", "Aktarım"),
         new PermissionDefinition("integrations.manage", "Dış bağlantıları yönet ve test et", "Aktarım"),
         new PermissionDefinition("ai.stock.read", "AI stok özeti sorgula", "Yapay Zekâ"),
         new PermissionDefinition("settings.read", "Kişisel ayarları görüntüle", "Sistem"),
@@ -46,11 +54,46 @@ public static class PermissionCatalog
         new PermissionDefinition("audit-logs.read", "İşlem geçmişini görüntüle", "Yönetim"),
     };
 
+    private static readonly (string Module, string Label, string Group)[] OperationalModules =
+    [
+        ("warehouses", "Depo tanımları", "Malzeme"),
+        ("items", "Malzeme kartları", "Malzeme"),
+        ("stock-movements", "Stok hareketleri", "Stok"),
+        ("warehouse-transfers", "Depo transferleri", "Stok"),
+        ("fixed-assets", "Demirbaş tanımları", "Demirbaş & Zimmet"),
+        ("asset-custodies", "Zimmet işlemleri", "Demirbaş & Zimmet"),
+        ("contracts", "Sözleşme tanımları", "Satış & Hakediş"),
+        ("progress-billings", "Hakediş işlemleri", "Satış & Hakediş"),
+        ("integrations", "Dış bağlantı tanımları", "Aktarım"),
+    ];
+
+    public static readonly IReadOnlyList<PermissionDefinition> All = BasePermissions
+        .Concat(OperationalModules.SelectMany(module => new[]
+        {
+            new PermissionDefinition($"{module.Module}.menu", $"{module.Label} menüsünü görüntüle", module.Group),
+            new PermissionDefinition($"{module.Module}.report", $"{module.Label} raporlarını görüntüle", module.Group),
+            new PermissionDefinition($"{module.Module}.print", $"{module.Label} yazdır", module.Group),
+            new PermissionDefinition($"{module.Module}.export-excel", $"{module.Label} Excel çıktısı al", module.Group),
+            new PermissionDefinition($"{module.Module}.export-word", $"{module.Label} Word çıktısı al", module.Group),
+            new PermissionDefinition($"{module.Module}.export-pdf", $"{module.Label} PDF çıktısı al", module.Group),
+        }))
+        .ToArray();
+
     public static readonly string[] Codes = All.Select(permission => permission.Code).ToArray();
 
-    public static string[] EnsureAdministratorPermissions(IEnumerable<string>? values)
+    public static string[] EnsureAdministratorPermissions(IEnumerable<string>? values, bool isSystemAdministrator = false)
     {
         var codes = (values ?? []).Distinct(StringComparer.Ordinal).ToArray();
-        return codes.Contains("users.manage", StringComparer.Ordinal) ? Codes : codes;
+        return isSystemAdministrator ? Codes : codes;
+    }
+
+    public static string[] ResolveRolePermissions(string roleName, IEnumerable<string>? values)
+    {
+        if (string.Equals(roleName, SystemAdministratorRoleName, StringComparison.Ordinal)) return Codes;
+
+        var codes = (values ?? []).Distinct(StringComparer.Ordinal).ToArray();
+        var containsLegacyFullRole = codes.Contains("users.manage", StringComparer.Ordinal) &&
+            BasePermissions.All(permission => codes.Contains(permission.Code, StringComparer.Ordinal));
+        return containsLegacyFullRole ? ["users.manage"] : codes;
     }
 }

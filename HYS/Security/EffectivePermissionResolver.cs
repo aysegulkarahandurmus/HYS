@@ -11,12 +11,12 @@ public static class EffectivePermissionResolver
         IEnumerable<string>? groupRolePermissionCodes = null,
         IEnumerable<AppUserGroupPermission>? groupPermissionOverrides = null)
     {
-        if (string.Equals(roleName, "Sistem Yöneticisi", StringComparison.Ordinal))
+        if (string.Equals(roleName, PermissionCatalog.SystemAdministratorRoleName, StringComparison.Ordinal))
             return PermissionCatalog.Codes;
 
-        var permissions = PermissionCatalog.EnsureAdministratorPermissions(rolePermissionCodes)
+        var permissions = PermissionCatalog.ResolveRolePermissions(roleName, rolePermissionCodes)
             .ToHashSet(StringComparer.Ordinal);
-        foreach (var code in groupRolePermissionCodes ?? []) permissions.Add(code);
+        foreach (var code in PermissionCatalog.ResolveRolePermissions("Grup", groupRolePermissionCodes)) permissions.Add(code);
         var groupOverrides = (groupPermissionOverrides ?? []).ToArray();
         foreach (var permission in groupOverrides.Where(item => item.IsGranted)) permissions.Add(permission.PermissionCode);
         foreach (var permission in groupOverrides.Where(item => !item.IsGranted)) permissions.Remove(permission.PermissionCode);

@@ -7,6 +7,7 @@ import ColumnGroupingBar from '../components/ColumnGroupingBar';
 import GroupedTableRows from '../components/GroupedTableRows';
 import useTablePreferences from '../hooks/useTablePreferences';
 import useTableGrouping from '../hooks/useTableGrouping';
+import { hasPermission } from '../auth/permissionAccess';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 
 const API_URL = 'https://localhost:7027/api/asset-custodies';
@@ -198,7 +199,7 @@ function AssetCustodiesPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '16px', gap: '14px', flexWrap: 'wrap' }}>
                 <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '18px' }}>
                     Zimmet İşlemleri
-                    <ExcelExportButton rows={sortedRows} columnWidths={columnWidths} fileName="Zimmet_Listesi" sheetName="Zimmetler" columns={orderedColumns.map((column) => ({ key: column.key, header: column.label, value: column.value }))} />
+                    <ExcelExportButton permissionModule="asset-custodies" rows={sortedRows} columnWidths={columnWidths} fileName="Zimmet_Listesi" sheetName="Zimmetler" columns={orderedColumns.map((column) => ({ key: column.key, header: column.label, value: column.value }))} />
                     <ColumnVisibilityMenu columns={COLUMNS} hiddenColumns={hiddenColumns} setHiddenColumns={setHiddenColumns} draggedColumn={draggedColumn} setDraggedColumn={setDraggedColumn} />
                 </h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#64748b' }}>
@@ -209,7 +210,7 @@ function AssetCustodiesPage() {
 
             {error && <div role="alert" style={{ ...panelStyle, marginBottom: '12px', background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
             {message && <div role="status" style={{ ...panelStyle, marginBottom: '12px', background: '#dcfce7', color: '#166534' }}>{message}</div>}
-            <ColumnGroupingBar columns={COLUMNS} groupKeys={groupKeys} setGroupKeys={setGroupKeys} />
+            <ColumnGroupingBar columns={COLUMNS} groupKeys={groupKeys} setGroupKeys={setGroupKeys} permissionModule="asset-custodies" />
             <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
                 {loading ? <div style={{ padding: '24px' }}>Zimmet kayıtları yükleniyor…</div> : <table style={{ width: `${orderedColumns.reduce((total, column) => total + (columnWidths[column.key] ?? WIDTHS[column.key]), 0)}px`, minWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
                     <colgroup>{orderedColumns.map((column) => <col key={column.key} style={{ width: `${columnWidths[column.key] ?? WIDTHS[column.key]}px` }} />)}</colgroup>
@@ -225,9 +226,10 @@ function AssetCustodiesPage() {
             </div>
             <div style={{ marginTop: '10px' }}><PaginationBar page={pagination.safePage} totalPages={pagination.totalPages} totalCount={pagination.totalCount} pageSize={pagination.safeSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /></div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button type="button" onClick={() => { setError(''); setAssignment({ assetId: '', recipientName: '', department: '', assignmentNote: '' }); setAssignOpen(true); }} disabled={availableAssets.length === 0} style={{ padding: '10px 20px', background: availableAssets.length ? '#2563eb' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: availableAssets.length ? 'pointer' : 'not-allowed' }}>＋ Zimmet Ver</button>
-                <button type="button" onClick={() => { setError(''); setReturnOpen(true); }} disabled={!selectedRecord || !!selectedRecord.returnedAt} style={{ padding: '10px 20px', background: selectedRecord && !selectedRecord.returnedAt ? '#0f766e' : '#cbd5e1', color: selectedRecord && !selectedRecord.returnedAt ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord && !selectedRecord.returnedAt ? 'pointer' : 'not-allowed' }}>↩ İade Al</button>
-                <button type="button" onClick={() => printCustodyReceipt(selectedRecord)} disabled={!selectedRecord} style={{ padding: '10px 20px', background: selectedRecord ? '#475569' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord ? 'pointer' : 'not-allowed' }}>▤ Zimmet Tutanağı / PDF</button>
+                <button type="button" onClick={() => { setError(''); setAssignment({ assetId: '', recipientName: '', department: '', assignmentNote: '' }); setAssignOpen(true); }} disabled={!hasPermission('asset-custodies.create') || availableAssets.length === 0} style={{ padding: '10px 20px', background: availableAssets.length ? '#2563eb' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: availableAssets.length ? 'pointer' : 'not-allowed' }}>＋ Zimmet Ver</button>
+                <button type="button" onClick={() => { setError(''); setReturnOpen(true); }} disabled={!hasPermission('asset-custodies.update') || !selectedRecord || !!selectedRecord.returnedAt} style={{ padding: '10px 20px', background: selectedRecord && !selectedRecord.returnedAt ? '#0f766e' : '#cbd5e1', color: selectedRecord && !selectedRecord.returnedAt ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord && !selectedRecord.returnedAt ? 'pointer' : 'not-allowed' }}>↩ İade Al</button>
+                <button type="button" onClick={() => printCustodyReceipt(selectedRecord)} disabled={!selectedRecord || !hasPermission('asset-custodies.export-pdf')} style={{ padding: '10px 20px', background: selectedRecord ? '#475569' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord ? 'pointer' : 'not-allowed' }}>▤ Zimmet Tutanağı PDF</button>
+                <button type="button" onClick={() => printCustodyReceipt(selectedRecord)} disabled={!selectedRecord || !hasPermission('asset-custodies.print')} style={{ padding: '10px 20px', background: selectedRecord ? '#64748b' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord ? 'pointer' : 'not-allowed' }}>🖨 Yazdır</button>
                 <span style={{ marginLeft: 'auto', fontSize: '12px', color: '#64748b' }}>Demirbaş aynı anda yalnızca bir kişiye zimmetlenebilir.</span>
             </div>
 

@@ -6,6 +6,7 @@ import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
 import ColumnGroupingBar from '../components/ColumnGroupingBar';
 import GroupedTableRows from '../components/GroupedTableRows';
 import useTablePreferences from '../hooks/useTablePreferences';
+import { hasPermission } from '../auth/permissionAccess';
 import useTableGrouping from '../hooks/useTableGrouping';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 
@@ -113,8 +114,9 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
         setDraggedColumn(null);
     };
 
-    const openNew = () => { setEditingId(null); setForm({ ...EMPTY }); setError(''); setMessage(''); setModalOpen(true); };
+    const openNew = () => { if (!hasPermission('fixed-assets.create')) return; setEditingId(null); setForm({ ...EMPTY }); setError(''); setMessage(''); setModalOpen(true); };
     const openEdit = (asset) => {
+        if (!hasPermission('fixed-assets.update')) return;
         setEditingId(asset.id);
         setForm({ ...EMPTY, ...asset, purchaseDate: asset.purchaseDate ? asset.purchaseDate.slice(0, 10) : '', purchaseCost: asset.purchaseCost ?? '' });
         setError(''); setMessage(''); setModalOpen(true);
@@ -152,7 +154,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '16px', gap: '14px', flexWrap: 'wrap' }}>
                     <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '18px' }}>
                         Demirbaş Tanımları
-                        <ExcelExportButton rows={sortedRows} columnWidths={columnWidths} fileName="Demirbas_Listesi" sheetName="Demirbaşlar" columns={orderedColumns.map((column) => ({ key: column.key, header: column.label, value: column.value }))} />
+                        <ExcelExportButton permissionModule="fixed-assets" rows={sortedRows} columnWidths={columnWidths} fileName="Demirbas_Listesi" sheetName="Demirbaşlar" columns={orderedColumns.map((column) => ({ key: column.key, header: column.label, value: column.value }))} />
                         <ColumnVisibilityMenu columns={COLUMNS} hiddenColumns={hiddenColumns} setHiddenColumns={setHiddenColumns} draggedColumn={draggedColumn} setDraggedColumn={setDraggedColumn} />
                     </h2>
                     <div style={{ fontSize: '13px', color: '#64748b' }}>
@@ -162,7 +164,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
                 </div>
                 {error && <div role="alert" style={{ ...panelStyle, marginBottom: '10px', background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
                 {message && <div role="status" style={{ ...panelStyle, marginBottom: '10px', background: '#dcfce7', color: '#166534' }}>{message}</div>}
-                <ColumnGroupingBar columns={COLUMNS} groupKeys={groupKeys} setGroupKeys={setGroupKeys} />
+                <ColumnGroupingBar columns={COLUMNS} groupKeys={groupKeys} setGroupKeys={setGroupKeys} permissionModule="fixed-assets" />
                 <div style={{ ...panelStyle, padding: 0, overflow: 'auto' }}>
                     {loading ? <div style={{ padding: '24px' }}>Demirbaşlar yükleniyor…</div> : (
                         <table style={{ width: '100%', minWidth: '900px', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
@@ -183,8 +185,8 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
                 </div>
                 <div style={{ marginTop: '10px' }}><PaginationBar page={pagination.safePage} totalPages={pagination.totalPages} totalCount={pagination.totalCount} pageSize={pagination.safeSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /></div>
                 <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <button type="button" onClick={openNew} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>+ Ekle ({shortcutMap.NEW_RECORD})</button>
-                    <button type="button" onClick={() => selectedAsset && openEdit(selectedAsset)} disabled={!selectedAsset} style={{ padding: '10px 20px', backgroundColor: selectedAsset ? '#0f766e' : '#cbd5e1', color: selectedAsset ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedAsset ? 'pointer' : 'not-allowed' }}>✎ Düzenle ({shortcutMap.EDIT_RECORD})</button>
+                    <button type="button" onClick={openNew} disabled={!hasPermission('fixed-assets.create')} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>+ Ekle ({shortcutMap.NEW_RECORD})</button>
+                    <button type="button" onClick={() => selectedAsset && openEdit(selectedAsset)} disabled={!selectedAsset || !hasPermission('fixed-assets.update')} style={{ padding: '10px 20px', backgroundColor: selectedAsset ? '#0f766e' : '#cbd5e1', color: selectedAsset ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedAsset ? 'pointer' : 'not-allowed' }}>✎ Düzenle ({shortcutMap.EDIT_RECORD})</button>
                     <span style={{ fontSize: '12px', color: '#64748b', marginLeft: 'auto' }}>Satırı seçip düzenleyebilir veya çift tıklayabilirsin.</span>
                 </div>
 
