@@ -80,6 +80,19 @@
     ]
   },
   {
+    "id": "work-order-definitions",
+    "category": "Bakım yönetimi",
+    "title": "İş Emri Tanımları",
+    "keywords": ["iş emri", "durum", "öncelik", "tür", "iş tipi", "bekleme nedeni", "bakım"],
+    "summary": "Bakım Yönetimi altında iş emri durum, öncelik, tür, iş tipi ve bekleme nedeni tanımlarını yönetin.",
+    "steps": [
+      "Menüden Bakım Yönetimi > Tanımlar bölümünü açıp ilgili tanım listesini seçin.",
+      "+ Yeni Tanım ile kod, ad ve kullanım durumunu girin. Kod her tanım listesinde benzersiz olmalıdır.",
+      "Düzenle ile mevcut kaydı değiştirin. Kullanılmayan tanımları silmek yerine pasif duruma alın.",
+      "Bu ilk aşamada tanım listeleri bağımsızdır; iş emri, stok ve maliyet bağlantıları sonraki aşamalardadır."
+    ]
+  },
+  {
     "id": "data-import",
     "category": "Aktarım ve yapay zekâ",
     "title": "Excel / Toplu Veri Aktarımı",

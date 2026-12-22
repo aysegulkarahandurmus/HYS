@@ -43,7 +43,7 @@ export default function AuthPage({ mode, onAuthenticated }) {
 
     const inputStyle = { width: '100%', boxSizing: 'border-box', marginTop: 6, padding: '10px 11px', border: '1px solid #cbd5e1', borderRadius: 7, font: 'inherit' };
     return (
-        <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: '#f1f5f9', fontFamily: 'system-ui, sans-serif' }}>
+        <main className="hys-auth-screen" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: '#f1f5f9', fontFamily: 'system-ui, sans-serif' }}>
             <form onSubmit={submit} style={{ width: 'min(420px, 100%)', boxSizing: 'border-box', padding: 28, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, boxShadow: '0 12px 36px #0f172a12' }}>
                 <div style={{ marginBottom: 22 }}>
                     <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a' }}>HYS <span style={{ color: '#64748b', fontSize: 13, fontWeight: 400 }}>ERP</span></div>

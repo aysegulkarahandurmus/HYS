@@ -39,6 +39,9 @@ public static class PermissionCatalog
         new PermissionDefinition("progress-billings.create", "Hakediş oluştur", "Satış & Hakediş"),
         new PermissionDefinition("progress-billings.update", "Hakediş düzenle", "Satış & Hakediş"),
         new PermissionDefinition("progress-billings.approve", "Hakediş onayla", "Satış & Hakediş"),
+        new PermissionDefinition("work-orders.read", "İş emri tanımlarını görüntüle", "Bakım Yönetimi"),
+        new PermissionDefinition("work-orders.create", "İş emri tanımı oluştur", "Bakım Yönetimi"),
+        new PermissionDefinition("work-orders.update", "İş emri tanımını düzenle", "Bakım Yönetimi"),
         new PermissionDefinition("data-import.read", "Aktarım şablonu ve önizleme", "Aktarım"),
         new PermissionDefinition("data-import.execute", "Veri aktarımını uygula", "Aktarım"),
         new PermissionDefinition("integrations.read", "Dış bağlantıları görüntüle", "Aktarım"),
@@ -64,6 +67,7 @@ public static class PermissionCatalog
         ("asset-custodies", "Zimmet işlemleri", "Demirbaş & Zimmet"),
         ("contracts", "Sözleşme tanımları", "Satış & Hakediş"),
         ("progress-billings", "Hakediş işlemleri", "Satış & Hakediş"),
+        ("work-orders", "İş Emirleri", "Bakım Yönetimi"),
         ("integrations", "Dış bağlantı tanımları", "Aktarım"),
     ];
 

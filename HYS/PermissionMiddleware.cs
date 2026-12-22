@@ -81,6 +81,7 @@ public sealed class PermissionMiddleware(RequestDelegate next)
             return Standard("asset-custodies");
         }
         if (controller == "sales-contracts") return Standard("contracts");
+        if (controller == "work-order-definitions") return Standard("work-orders");
         if (controller == "progress-billings")
         {
             if (parts.Length > 3 && parts[3].Equals("approve", StringComparison.OrdinalIgnoreCase)) return isCreate ? "progress-billings.approve" : null;

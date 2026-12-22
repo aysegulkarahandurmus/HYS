@@ -1519,7 +1519,10 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
         <>
             <style>{`
                 .hys-page-shell { min-width: 0; margin-right: 380px; transition: margin-right 180ms ease; }
-                .hys-ai-panel { position: fixed; z-index: 1400; top: 56px; right: 0; bottom: 0; width: min(380px, 100vw); display: flex; flex-direction: column; background: #fff; border-left: 1px solid #cbd5e1; box-shadow: -8px 0 24px #0f172a12; }
+                .hys-ai-panel { position: fixed; z-index: 1400; top: 56px; right: 0; bottom: 0; width: min(380px, 100vw); display: flex; flex-direction: column; background: #fff; border-left: 1px solid #cbd5e1; box-shadow: -8px 0 24px #0f172a12; color: #1e293b; font-family: system-ui, -apple-system, sans-serif; }
+                .hys-ai-panel button { font-family: inherit; transition: filter 120ms ease, box-shadow 120ms ease; }
+                .hys-ai-panel button:hover:not(:disabled) { filter: brightness(0.97); }
+                .hys-ai-panel button:focus-visible, .hys-ai-panel input:focus-visible, .hys-ai-panel select:focus-visible, .hys-ai-panel textarea:focus-visible { outline: 2px solid var(--hys-accent); outline-offset: 2px; }
                 @media (max-width: 900px) { .hys-page-shell { margin-right: 0; } .hys-ai-panel { top: 56px; width: min(390px, 100vw); } }
             `}</style>
             <aside className="hys-ai-panel" aria-label="HYS Yapay Zeka Asistanı">

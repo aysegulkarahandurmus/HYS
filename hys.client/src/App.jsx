@@ -12,12 +12,14 @@ import AssetCustodiesPage from './pages/AssetCustodiesPage';
 import SalesContractsPage from './pages/SalesContractsPage';
 import ProgressBillingsPage from './pages/ProgressBillingsPage';
 import AIAssistantPage from './pages/AIAssistantPage';
+import ScreenFrame from './components/ScreenFrame';
 import AuthPage from './pages/AuthPage';
 import UserAdminPage from './pages/UserAdminPage';
 import PermissionCatalogPage from './pages/PermissionCatalogPage';
 import AccountSecurityPage from './pages/AccountSecurityPage';
 import AppearanceSettingsPage from './pages/AppearanceSettingsPage';
 import AuditLogsPage from './pages/AuditLogsPage';
+import WorkOrderDefinitionsPage from './pages/WorkOrderDefinitionsPage';
 import { apiFetch, clearAccessToken, getAccessToken } from './apiClient';
 import { setCurrentPermissions } from './auth/permissionAccess';
 
@@ -34,6 +36,14 @@ const DEFAULT_SHORTCUT_MAP = {
     CLOSE_MODAL: 'Escape',
 };
 
+const WORK_ORDER_DEFINITION_SCREENS = [
+    { id: 'work-order-statuses', kind: 'status', label: 'İş Emri Durumları' },
+    { id: 'work-order-priorities', kind: 'priority', label: 'İş Emri Öncelikleri' },
+    { id: 'work-order-types', kind: 'type', label: 'İş Emri Türleri' },
+    { id: 'work-order-work-types', kind: 'work-type', label: 'İş Tipleri' },
+    { id: 'work-order-waiting-reasons', kind: 'waiting-reason', label: 'Bekleme Nedenleri' },
+];
+
 const READY_SCREENS = [
     { id: 'items', label: 'Malzeme Kartları' },
     { id: 'stock-movements', label: 'Stok Hareketleri' },
@@ -45,6 +55,7 @@ const READY_SCREENS = [
     { id: 'custody', label: 'Zimmet İşlemleri' },
     { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları' },
     { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri' },
+    ...WORK_ORDER_DEFINITION_SCREENS.map(({ id, label }) => ({ id, label })),
     { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi' },
     { id: 'permission-catalog', label: 'Yetki Kataloğu' },
     { id: 'account-security', label: 'Hesap Güvenliği' },
@@ -113,6 +124,19 @@ const MENU_TREE = [
                 screens: [
                     { id: 'asset-cards', label: 'Demirbaş Tanımları', ready: true, phase: 'Faz 3' },
                 ],
+            },
+        ],
+    },
+    {
+        key: 'maintenance',
+        label: 'Bakım Yönetimi',
+        icon: '🛠',
+        children: [
+            {
+                key: 'work-order-definitions',
+                label: 'Tanımlar',
+                icon: '📁',
+                screens: WORK_ORDER_DEFINITION_SCREENS.map(({ id, label }) => ({ id, label, ready: true })),
             },
         ],
     },
@@ -219,6 +243,7 @@ function App() {
     const canOpenScreen = (screenId) => {
         if (['home', 'help', 'favorites', 'ai-assistant', 'account-security', 'appearance-settings'].includes(screenId)) return true;
         if (['shortcuts', 'startup-setting'].includes(screenId)) return hasPermission('settings.read');
+        if (WORK_ORDER_DEFINITION_SCREENS.some((screen) => screen.id === screenId)) return hasPermission('work-orders.menu');
         const permission = screenPermissions[screenId];
         return permission ? hasPermission(permission) : false;
     };
@@ -880,15 +905,16 @@ function App() {
                 )}
 
                 {activePage === 'home' && (
-                    <div style={{ minHeight: 'calc(100vh - 58px)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '32px', backgroundColor: '#ffffff', color: '#334155' }}>
-                        <h1 style={{ margin: '0 0 10px', fontSize: '26px', color: '#0f172a' }}>HYS ERP'ye Hoş Geldiniz</h1>
-                        <p style={{ margin: '0 0 24px', color: '#64748b', fontSize: '15px' }}>
-                            Sol üstteki <strong>☰</strong> menüsünden açmak istediğiniz ekranı seçebilirsiniz.
-                        </p>
+                    <ScreenFrame>
+                        <div style={{ minHeight: 'calc(100vh - 58px)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '32px', backgroundColor: '#ffffff', color: '#334155' }}>
+                            <h1 style={{ margin: '0 0 10px', fontSize: '26px', color: '#0f172a' }}>HYS ERP'ye Hoş Geldiniz</h1>
+                            <p style={{ margin: '0 0 24px', color: '#64748b', fontSize: '15px' }}>
+                                Sol üstteki <strong>☰</strong> menüsünden açmak istediğiniz ekranı seçebilirsiniz.
+                            </p>
 
-                        {favorites.filter((favorite) => canOpenScreen(favorite.screenId)).length > 0 && (
-                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '20px' }}>
-                                {favorites.filter((favorite) => canOpenScreen(favorite.screenId)).map((fav) => (
+                            {favorites.filter((favorite) => canOpenScreen(favorite.screenId)).length > 0 && (
+                                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '20px' }}>
+                                    {favorites.filter((favorite) => canOpenScreen(favorite.screenId)).map((fav) => (
                                     <button
                                         key={fav.id}
                                         type="button"
@@ -903,42 +929,45 @@ function App() {
                                         )}
                                     </button>
                                 ))}
-                            </div>
-                        )}
+                                </div>
+                            )}
 
-                        <div style={{ display: 'flex', gap: '10px' }}>
-                            <button
-                                type="button"
-                                onClick={() => setIsMenuOpen(true)}
-                                style={{ padding: '10px 18px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}
-                            >
-                                ☰ Menüyü Aç
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActivePage('favorites')}
-                                style={{ padding: '10px 18px', backgroundColor: '#f1f5f9', color: '#1e293b', border: '1px solid #cbd5e1', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}
-                            >
-                                ⭐ Sık Kullanılanları Yönet
-                            </button>
+                            <div style={{ display: 'flex', gap: '10px' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsMenuOpen(true)}
+                                    style={{ padding: '10px 18px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}
+                                >
+                                    ☰ Menüyü Aç
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActivePage('favorites')}
+                                    style={{ padding: '10px 18px', backgroundColor: '#f1f5f9', color: '#1e293b', border: '1px solid #cbd5e1', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}
+                                >
+                                    ⭐ Sık Kullanılanları Yönet
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    </ScreenFrame>
                 )}
 
                 {activePage === 'favorites' && (
-                    <FavoritesPage
-                        favorites={favorites.filter((favorite) => canOpenScreen(favorite.screenId))}
-                        availableScreens={visibleReadyScreens}
-                        onFavoritesChange={setFavorites}
-                        onNavigate={handleGuideNavigate}
-                        onCapturingChange={setIsCapturingFavoriteKey}
-                    />
+                    <ScreenFrame>
+                        <FavoritesPage
+                            favorites={favorites.filter((favorite) => canOpenScreen(favorite.screenId))}
+                            availableScreens={visibleReadyScreens}
+                            onFavoritesChange={setFavorites}
+                            onNavigate={handleGuideNavigate}
+                            onCapturingChange={setIsCapturingFavoriteKey}
+                        />
+                    </ScreenFrame>
                 )}
 
-                {activePage === 'help' && <UserGuidePage onNavigate={handleGuideNavigate} />}
+                {activePage === 'help' && <ScreenFrame><UserGuidePage onNavigate={handleGuideNavigate} /></ScreenFrame>}
 
                 {activePage === 'warehouses' && (
-                    <WarehousesPage shortcutMap={shortcutMap} isShortcutModalOpen={modalBusy} />
+                    <ScreenFrame><WarehousesPage shortcutMap={shortcutMap} isShortcutModalOpen={modalBusy} /></ScreenFrame>
                 )}
                 {activePage === 'items' && (
                     <ItemsPage
@@ -948,36 +977,51 @@ function App() {
                     />
                 )}
                 {activePage === 'stock-movements' && (
-                    <ItemMovementsPage
-                        shortcutMap={shortcutMap}
-                        isShortcutModalOpen={modalBusy}
-                        initialEditMovementId={pendingEditTarget?.page === 'stock-movements' ? pendingEditTarget.movementId : null}
-                        onClearPendingEdit={() => setPendingEditTarget(null)}
-                    />
+                    <ScreenFrame>
+                        <ItemMovementsPage
+                            shortcutMap={shortcutMap}
+                            isShortcutModalOpen={modalBusy}
+                            initialEditMovementId={pendingEditTarget?.page === 'stock-movements' ? pendingEditTarget.movementId : null}
+                            onClearPendingEdit={() => setPendingEditTarget(null)}
+                        />
+                    </ScreenFrame>
                 )}
                 {activePage === 'warehouse-transfer' && (
-                    <WarehouseTransfersPage
-                        shortcutMap={shortcutMap}
-                        isShortcutModalOpen={modalBusy}
-                        initialEditDocNo={pendingEditTarget?.page === 'warehouse-transfer' ? pendingEditTarget.documentNo : null}
-                        onClearPendingEdit={() => setPendingEditTarget(null)}
-                    />
+                    <ScreenFrame>
+                        <WarehouseTransfersPage
+                            shortcutMap={shortcutMap}
+                            isShortcutModalOpen={modalBusy}
+                            initialEditDocNo={pendingEditTarget?.page === 'warehouse-transfer' ? pendingEditTarget.documentNo : null}
+                            onClearPendingEdit={() => setPendingEditTarget(null)}
+                        />
+                    </ScreenFrame>
                 )}
-                {activePage === 'excel-import' && <DataImportPage
+                {activePage === 'excel-import' && <ScreenFrame><DataImportPage
                     shortcutMap={shortcutMap}
-                    isShortcutModalOpen={modalBusy} /> }
-                {activePage === 'integration-params' && <ExternalConnectionsPage />}
-                {activePage === 'asset-cards' && <FixedAssetsPage shortcutMap={shortcutMap} />}
-                {activePage === 'custody' && <AssetCustodiesPage />}
-                {activePage === 'contracts' && <SalesContractsPage />}
-                {activePage === 'progress-billing' && <ProgressBillingsPage />}
-        {activePage === 'user-admin' && <UserAdminPage />}
-        {activePage === 'permission-catalog' && <PermissionCatalogPage />}
-                {activePage === 'account-security' && <AccountSecurityPage />}
-                {activePage === 'appearance-settings' && <AppearanceSettingsPage value={appearance} onChange={setAppearance} />}
-                {activePage === 'audit-logs' && <AuditLogsPage />}
+                    isShortcutModalOpen={modalBusy} /></ScreenFrame>}
+                {activePage === 'integration-params' && <ScreenFrame><ExternalConnectionsPage /></ScreenFrame>}
+                {activePage === 'asset-cards' && <ScreenFrame><FixedAssetsPage shortcutMap={shortcutMap} /></ScreenFrame>}
+                {activePage === 'custody' && <ScreenFrame><AssetCustodiesPage /></ScreenFrame>}
+                {activePage === 'contracts' && <ScreenFrame><SalesContractsPage /></ScreenFrame>}
+                {activePage === 'progress-billing' && <ScreenFrame><ProgressBillingsPage /></ScreenFrame>}
+                {WORK_ORDER_DEFINITION_SCREENS.map((screen) => activePage === screen.id && (
+                    <ScreenFrame key={screen.id}>
+                        <WorkOrderDefinitionsPage
+                            kind={screen.kind}
+                            title={screen.label}
+                            shortcutMap={shortcutMap}
+                            isShortcutModalOpen={modalBusy}
+                        />
+                    </ScreenFrame>
+                ))}
+                {activePage === 'user-admin' && <ScreenFrame><UserAdminPage /></ScreenFrame>}
+                {activePage === 'permission-catalog' && <ScreenFrame><PermissionCatalogPage /></ScreenFrame>}
+                {activePage === 'account-security' && <ScreenFrame><AccountSecurityPage /></ScreenFrame>}
+                {activePage === 'appearance-settings' && <ScreenFrame><AppearanceSettingsPage value={appearance} onChange={setAppearance} /></ScreenFrame>}
+                {activePage === 'audit-logs' && <ScreenFrame><AuditLogsPage /></ScreenFrame>}
                 {activePage &&
-                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) && (
+                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
+                !WORK_ORDER_DEFINITION_SCREENS.some((screen) => screen.id === activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>
                             <p>Bu ekran yol haritamızda planlandı ({activeScreenObj?.phase}) ve sırası gelince buraya eklenecek.</p>

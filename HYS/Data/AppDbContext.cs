@@ -30,6 +30,7 @@ namespace HYS.Data
         public DbSet<ContractUnitPrice> ContractUnitPrices { get; set; }
         public DbSet<ProgressBilling> ProgressBillings { get; set; }
         public DbSet<ProgressBillingLine> ProgressBillingLines { get; set; }
+        public DbSet<WorkOrderDefinition> WorkOrderDefinitions { get; set; }
         public DbSet<AppUser> AppUsers { get; set; }
         public DbSet<AppRole> AppRoles { get; set; }
         public DbSet<AppPermission> AppPermissions { get; set; }
@@ -299,6 +300,10 @@ namespace HYS.Data
                 .WithMany(document => document.Lines)
                 .HasForeignKey(line => line.ProgressBillingId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<WorkOrderDefinition>()
+                .HasIndex(definition => new { definition.Kind, definition.Code })
+                .IsUnique();
 
             base.OnModelCreating(modelBuilder);
         }
