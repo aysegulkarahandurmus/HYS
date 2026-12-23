@@ -71,6 +71,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Role).ThenInclude(role => role!.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Permissions)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.UserName == username, cancellationToken);
         if (user is null || !user.IsActive || !AssignedRoles(user).Any(role => role.IsActive) || user.LockoutUntilUtc > DateTime.UtcNow || !PasswordHashing.Verify(request.Password ?? string.Empty, user.PasswordHash))
         {
@@ -123,6 +124,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Role).ThenInclude(role => role!.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Permissions)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, cancellationToken);
         if (user is null || !AssignedRoles(user).Any(role => role.IsActive) || user.SecurityVersion != securityVersion || !user.TwoFactorEnabled || user.LockoutUntilUtc > DateTime.UtcNow)
             return Unauthorized(new { message = "Kullanıcı adı/parola veya doğrulama kodu hatalı ya da hesap geçici olarak kilitli." });
@@ -293,6 +295,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Role).ThenInclude(role => role!.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Permissions)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, cancellationToken);
         if (user is null || !AssignedRoles(user).Any(role => role.IsActive)) return Unauthorized();
         return Ok(new

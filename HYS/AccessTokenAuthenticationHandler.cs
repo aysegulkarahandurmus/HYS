@@ -69,6 +69,7 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
                 .Include(item => item.GroupMemberships)
                     .ThenInclude(member => member.Group)
                         .ThenInclude(group => group!.Permissions)
+                .AsSplitQuery()
                 .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, Context.RequestAborted);
             if (user is null)
                 return AuthenticateResult.Fail("Kullanıcı etkin değil.");

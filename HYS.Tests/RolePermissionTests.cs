@@ -5,6 +5,7 @@ using HYS.Security;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -13,6 +14,50 @@ namespace HYS.Tests;
 [TestClass]
 public sealed class RolePermissionTests
 {
+    [TestMethod]
+    public async Task LoginLoadsPermissionGraphWithSplitQuery()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using var db = new AppDbContext(options);
+        await CreateMinimalRoleSchemaAsync(db);
+
+        var role = new AppRole
+        {
+            Name = "Test",
+            IsActive = true,
+            Permissions =
+            [
+                new AppRolePermission { PermissionCode = "settings.read" },
+                new AppRolePermission { PermissionCode = "settings.update" },
+            ],
+        };
+        db.AppRoles.Add(role);
+        db.AppPermissions.AddRange(
+            new AppPermission { Code = "settings.read", Name = "Settings read" },
+            new AppPermission { Code = "settings.update", Name = "Settings update" });
+        db.AppUsers.Add(new AppUser
+        {
+            UserName = "testuser",
+            DisplayName = "Test User",
+            PasswordHash = PasswordHashing.Hash("TestPassword1"),
+            Role = role,
+        });
+        await db.SaveChangesAsync();
+
+        var protectionProvider = new EphemeralDataProtectionProvider();
+        var controller = new AuthController(db, new AccessTokenService(protectionProvider), protectionProvider);
+        var action = await controller.Login(
+            new LoginRequest("testuser", "TestPassword1"),
+            CancellationToken.None);
+
+        Assert.IsInstanceOfType(action, typeof(Microsoft.AspNetCore.Mvc.OkObjectResult));
+    }
+
     [TestMethod]
     public void NewRoleDefaultsOnlyToPersonalSettingsPermissions()
     {
