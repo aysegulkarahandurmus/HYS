@@ -4,15 +4,15 @@ Bu dosyayi yeni bir yapay zeka oturumuna baslangic baglami olarak ver. Ilk olara
 
 ## Guncel devam noktasi
 
-- Son gonderilen ana commit `8e1dd57 Add initial work order screen`; `master` dalinda `origin/master` ile eslesiyordu.
+- Son gonderilen commit `2122850 Add maintenance asset details to work orders`; `master` dalinda `origin/master` ile eslesiyor.
 - Kullanici SYS `Assets` ekranindaki "Asset" kavramini HYS'deki bakim yapilabilen varlik olarak acikladi. Her demirbas bakim gerektirmez; varlik kartindaki `RequiresMaintenance` alani bu ayrimi yapar.
-- Guncel yerel degisiklikler varlik kartina SYS VarlikListesi alanlarini ekler (kapı/plaka, sahip, sase/motor no, renk, sorumlu/telefon), bakim gerektiren varliklari Is Emri secim listesine sunar ve secilen varligin ayrintilarini formda gosterir.
+- Commitlenen degisiklikler varlik kartina SYS VarlikListesi alanlarini ekler (kapi/plaka, sahip, sase/motor no, renk, sorumlu/telefon), bakim gerektiren varliklari Is Emri secim listesine sunar ve secilen varligin ayrintilarini formda gosterir.
 - Is Emri icin gelistirme ortamina ozel, idempotent test verisi `HYS/Data/WorkOrderDevelopmentSeeder.cs` ile eklenir: durum, oncelik, tur, is tipi, bekleme nedeni icin birer tanim ve bir test varligi. Seeder yalnizca Development ortaminda cagrilir; production veritabanina test verisi eklenmez.
 - Kullanici, bu degisiklik push edildikten sonra `D:\Visual Studio\SYS_20241211\SYS\SYS\Current` referans kismina gecilmesini istedi; bu bolum henuz incelenmedi veya gelistirilmedi.
 
 ## Aktif kullanici istegi ve devam noktasi
 
-Kullanici Is Emri ana sayfasini tasarlamaya baslamamizi istedi. Guncel GitHub kodu cekildi; calisma agacinda Is Emirleri icin ilk ekran/API/model/migration taslagi bulunuyor ve yerel uygulama calisiyor. Kullanici tasarim icin eski sistemdeki su sayfayi referans almamiza izin verdi:
+Is Emri modulu icin ilk ekran/API/model/migration taslagi `8e1dd57` commit'inde push edildi; varlik karti alanlari ve Is Emri varlik secimi `2122850` commit'inde tamamlandi. Kullanici, bundan sonraki calisma olarak SYS `Current` kismini referans almayi istedi; once bu bolumu incele ve kapsam netlesince gelistirmeye basla.
 
 `D:\Visual Studio\SYS_20241211\SYS\SYS\WorkOrders\IsEmriListesi.aspx`
 
@@ -27,10 +27,10 @@ Kullanici acikca bu asamada **stok dusumu ve maliyet hesaplamasi yapilmamasini**
 ## Depo ve yerel durum
 
 - Depo: `durmusmuammer/HYS`, calisma klasoru `C:\Users\MUAMMER\orca\projects\Home`.
-- Aktif dal `master`; son cekilen GitHub commit'i `0b8f541` (`Improve mobile UI and user permission diagnostics`).
-- Ilk Is Emri degisiklikleri `8e1dd57` commit'iyle push edildi. Bu yeni Assets/varlik gelistirmeleri ise kullanici ayrica istemedikce commit/push edilmemeli.
+- Aktif dal `master`; son push `2122850` commit'idir (`Add maintenance asset details to work orders`), `origin/master` ile eslesir.
+- Ilk Is Emri degisiklikleri `8e1dd57`, Assets/varlik gelistirmeleri `2122850` commit'iyle push edildi. Yeni degisiklikleri kullanici ayrica istemedikce commit/push etme.
 - Guncel upstream ile eski degisiklikler stash uzerinden birlestirildi. `stash@{0}` girdisi guvenlik icin hala duruyor; incelemeden silme ya da yeniden pop etme. `App.jsx` conflict'i cozuldu ve merge marker kalmadigi dogrulandi.
-- Yerel migration otomasyonu `scripts/migrate.ps1` ile calistirildi. Yerel DB'ye o anki bekleyen GitHub migration'lari uygulandi; Is Emri migration'i de mevcut yerel DB'de uygulanmis durumdadir. Baglanti bilgisini user secrets/ignored config'de tut; hicbir zaman repoya yazma.
+- Yerel migration otomasyonu `scripts/migrate.ps1` ile calistirildi. Yerel DB'ye Is Emri ve `AddAssetMaintenanceFields` migration'lari uygulandi; Development ortaminda Is Emri tanimlari ve test varligi otomatik eklenir. Baglanti bilgisini user secrets/ignored config'de tut; hicbir zaman repoya yazma.
 - En son dogrulamada `dotnet build HYS\HYS.csproj --no-restore`, `npm run build` (hys.client dizininde) ve `dotnet ef migrations has-pending-model-changes` basariliydi. Mevcut, ilgisiz uyarilar: AdminController nullable uyarilari, DataImportController CA2024, React bundle buyukluk uyarisi. Referans commit 0b8f541'in coklu rol/permission ve mobil degisikliklerini geri alma.
 - API ve Vite yerel olarak baslatildi ve HTTP 200 ile dogrulandi: `https://localhost:7027` ve `http://localhost:57383`. Baslamadan once portlari kontrol et; onceki surec durduysa yeniden baslat.
 
