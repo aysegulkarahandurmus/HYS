@@ -31,7 +31,12 @@ export default function UserAdminPage() {
         setGroups(results[3]);
     };
 
-    useEffect(() => { load().catch((loadError) => setError(loadError.message)); }, []);
+    useEffect(() => {
+        const timeoutId = window.setTimeout(() => {
+            load().catch((loadError) => setError(loadError.message));
+        }, 0);
+        return () => window.clearTimeout(timeoutId);
+    }, []);
 
     const saveUser = async (event) => {
         event.preventDefault();

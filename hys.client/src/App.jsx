@@ -22,6 +22,7 @@ import AuditLogsPage from './pages/AuditLogsPage';
 import WorkOrderDefinitionsPage from './pages/WorkOrderDefinitionsPage';
 import { apiFetch, clearAccessToken, getAccessToken } from './apiClient';
 import { setCurrentPermissions } from './auth/permissionAccess';
+import { getScreenById, MENU_TREE, READY_SCREENS, WORK_ORDER_DEFINITION_SCREENS } from './data/menuRegistry';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
@@ -35,33 +36,6 @@ const DEFAULT_SHORTCUT_MAP = {
     SAVE_RECORD: 'Ctrl+S',
     CLOSE_MODAL: 'Escape',
 };
-
-const WORK_ORDER_DEFINITION_SCREENS = [
-    { id: 'work-order-statuses', kind: 'status', label: 'İş Emri Durumları' },
-    { id: 'work-order-priorities', kind: 'priority', label: 'İş Emri Öncelikleri' },
-    { id: 'work-order-types', kind: 'type', label: 'İş Emri Türleri' },
-    { id: 'work-order-work-types', kind: 'work-type', label: 'İş Tipleri' },
-    { id: 'work-order-waiting-reasons', kind: 'waiting-reason', label: 'Bekleme Nedenleri' },
-];
-
-const READY_SCREENS = [
-    { id: 'items', label: 'Malzeme Kartları' },
-    { id: 'stock-movements', label: 'Stok Hareketleri' },
-    { id: 'warehouse-transfer', label: 'Depo Transfer' },
-    { id: 'warehouses', label: 'Depo Tanımları' },
-    { id: 'excel-import', label: 'Excel / Toplu Veri Aktarımı' },
-    { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları' },
-    { id: 'asset-cards', label: 'Demirbaş Tanımları' },
-    { id: 'custody', label: 'Zimmet İşlemleri' },
-    { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları' },
-    { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri' },
-    ...WORK_ORDER_DEFINITION_SCREENS.map(({ id, label }) => ({ id, label })),
-    { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi' },
-    { id: 'permission-catalog', label: 'Yetki Kataloğu' },
-    { id: 'account-security', label: 'Hesap Güvenliği' },
-    { id: 'appearance-settings', label: 'Görünüm ve Kişiselleştirme' },
-    { id: 'audit-logs', label: 'İşlem Geçmişi' },
-];
 
 const eventToCombo = (e) => {
     const ignoredKeys = ['Control', 'Shift', 'Alt', 'Meta'];
@@ -79,122 +53,6 @@ const eventToCombo = (e) => {
     parts.push(keyName);
     return parts.join('+');
 };
-
-const MENU_TREE = [
-    {
-        key: 'help',
-        label: 'Kullanım Kılavuzu',
-        icon: '❔',
-        directScreenId: 'help',
-    },
-    {
-        key: 'favoriler',
-        label: 'Sık Kullanılanlar',
-        icon: '⭐',
-        directScreenId: 'favorites',
-    },
-    {
-        key: 'malzeme',
-        label: 'Malzeme Yönetimi',
-        icon: '📦',
-        children: [
-            { id: 'items', label: 'Malzeme Kartları', icon: '📋', ready: true },
-            { id: 'stock-movements', label: 'Stok Hareketleri', icon: '🔄', ready: true },
-            { id: 'warehouse-transfer', label: 'Depo Transfer', icon: '🚚', ready: true },
-            {
-                key: 'malzeme-tanimlar',
-                label: 'Tanımlar',
-                icon: '📁',
-                screens: [
-                    { id: 'warehouses', label: 'Depo Tanımları', ready: true },
-                ],
-            },
-        ],
-    },
-    {
-        key: 'demirbas',
-        label: 'Demirbaş & Zimmet',
-        icon: '🏷',
-        children: [
-            { id: 'custody', label: 'Zimmet İşlemleri', icon: '🔄', ready: true, phase: 'Faz 3' },
-            {
-                key: 'demirbas-tanimlar',
-                label: 'Tanımlar',
-                icon: '📁',
-                screens: [
-                    { id: 'asset-cards', label: 'Demirbaş Tanımları', ready: true, phase: 'Faz 3' },
-                ],
-            },
-        ],
-    },
-    {
-        key: 'maintenance',
-        label: 'Bakım Yönetimi',
-        icon: '🛠',
-        children: [
-            {
-                key: 'work-order-definitions',
-                label: 'Tanımlar',
-                icon: '📁',
-                screens: WORK_ORDER_DEFINITION_SCREENS.map(({ id, label }) => ({ id, label, ready: true })),
-            },
-        ],
-    },
-    {
-        key: 'satis',
-        label: 'Satış & Hakediş',
-        icon: '📑',
-        children: [
-            { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri', icon: '🔄', ready: true, phase: 'Faz 4' },
-            {
-                key: 'satis-tanimlar',
-                label: 'Tanımlar',
-                icon: '📁',
-                screens: [
-                    { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları', ready: true, phase: 'Faz 4' },
-                ],
-            },
-        ],
-    },
-    {
-        key: 'aktarim-ai',
-        label: 'Aktarım & Yapay Zeka',
-        icon: '🤖',
-        children: [
-            { id: 'excel-import', label: 'Excel / Toplu Veri Aktarımı', icon: '📊', ready: true, phase: 'Faz 2' },
-            { id: 'ai-assistant', label: 'Yapay Zeka Asistanı', icon: '✨', ready: true, phase: 'Faz 5 tasarım' },
-            {
-                key: 'aktarim-tanimlar',
-                label: 'Tanımlar',
-                icon: '📁',
-                screens: [
-                    { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları', ready: true, phase: 'Faz 2B' },
-                ],
-            },
-        ],
-    },
-    {
-        key: 'sistem',
-        label: 'Sistem',
-        icon: '⚙',
-        children: [
-            { id: 'audit-logs', label: 'İşlem Geçmişi', icon: '🧾', ready: true },
-            {
-                key: 'sistem-tanimlar',
-                label: 'Tanımlar',
-                icon: '📁',
-                screens: [
-                    { id: 'shortcuts', label: '⌨ Kısayol Ayarları', ready: true },
-                    { id: 'startup-setting', label: '🚀 Açılış Sayfası Ayarı', ready: true },
-                    { id: 'user-admin', label: '👥 Kullanıcı ve Yetki Yönetimi', ready: true },
-                    { id: 'permission-catalog', label: 'Yetki Kataloğu', ready: true },
-                    { id: 'account-security', label: '🔐 Hesap Güvenliği', ready: true },
-                    { id: 'appearance-settings', label: '🎨 Görünüm ve Kişiselleştirme', ready: true },
-                ],
-            },
-        ],
-    },
-];
 
 function App() {
     const [authStatus, setAuthStatus] = useState({ state: 'checking', user: null });
@@ -233,19 +91,11 @@ function App() {
     const retryTimerRef = useRef(null);
 
     const hasPermission = (code) => authStatus.user?.permissions?.includes(code) === true;
-    const screenPermissions = {
-        items: 'items.menu', 'stock-movements': 'stock-movements.menu', 'warehouse-transfer': 'warehouse-transfers.menu',
-        warehouses: 'warehouses.menu', 'asset-cards': 'fixed-assets.menu', custody: 'asset-custodies.menu', contracts: 'contracts.menu',
-        'progress-billing': 'progress-billings.menu', 'user-admin': 'users.manage', 'permission-catalog': 'users.manage',
-        'excel-import': 'data-import.read', 'integration-params': 'integrations.menu',
-        'audit-logs': 'audit-logs.read',
-    };
     const canOpenScreen = (screenId) => {
-        if (['home', 'help', 'favorites', 'ai-assistant', 'account-security', 'appearance-settings'].includes(screenId)) return true;
-        if (['shortcuts', 'startup-setting'].includes(screenId)) return hasPermission('settings.read');
-        if (WORK_ORDER_DEFINITION_SCREENS.some((screen) => screen.id === screenId)) return hasPermission('work-orders.menu');
-        const permission = screenPermissions[screenId];
-        return permission ? hasPermission(permission) : false;
+        const screen = getScreenById(screenId);
+        if (!screen) return false;
+        if (screen.public) return true;
+        return Boolean(screen.permission && hasPermission(screen.permission));
     };
 
     useEffect(() => {
@@ -327,9 +177,14 @@ function App() {
         }
     };
 
+    const fetchInitialPreferencesRef = useRef(fetchInitialPreferences);
+    useEffect(() => {
+        fetchInitialPreferencesRef.current = fetchInitialPreferences;
+    });
+
     useEffect(() => {
         if (authStatus.state !== 'authenticated') return undefined;
-        fetchInitialPreferences();
+        fetchInitialPreferencesRef.current();
         return () => {
             if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         };

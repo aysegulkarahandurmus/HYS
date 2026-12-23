@@ -1,6 +1,8 @@
 import { apiFetch } from '../apiClient';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import userGuide from '../data/userGuide.json';
+import { getMenuScreens } from '../data/menuRegistry';
+import { findNavigationCommand, findScreenMention, normalizeTurkish } from '../utils/assistantIntentResolver';
 
 const API_URL = 'https://localhost:7027/api/aiassistant';
 const WAREHOUSES_URL = 'https://localhost:7027/api/warehouses';
@@ -13,42 +15,6 @@ const CONTRACTS_URL = 'https://localhost:7027/api/sales-contracts';
 const BILLINGS_URL = 'https://localhost:7027/api/progress-billings';
 const AUDIT_LOGS_URL = 'https://localhost:7027/api/audit-logs?take=100';
 const EXTERNAL_CONNECTIONS_URL = 'https://localhost:7027/api/externalconnections';
-
-const SCREEN_COMMANDS = [
-    { id: 'home', label: 'Ana Sayfa', aliases: ['ana ekran', 'ana sayfa', 'başa dön', 'basa don'] },
-    { id: 'help', label: 'Kullanım Kılavuzu', aliases: ['kullanım kılavuzu', 'kullanim kilavuzu', 'yardım ekranı', 'yardim ekrani'] },
-    { id: 'favorites', label: 'Sık Kullanılanlar', aliases: ['sık kullanılanlar', 'sik kullanilanlar', 'favoriler'] },
-    { id: 'items', label: 'Malzeme Kartları', aliases: ['malzeme listesi', 'malzeme kartlari', 'malzemeler', 'stok kartlari'] },
-    { id: 'warehouses', label: 'Depo Yönetimi', aliases: ['depo listesi', 'depo yonetimi', 'depo tanimlari', 'depolar'] },
-    { id: 'stock-movements', label: 'Stok Hareketleri', aliases: ['stok hareketleri', 'hareket fisleri'] },
-    { id: 'warehouse-transfer', label: 'Depo Transfer', aliases: ['depo transfer', 'transfer listesi'] },
-    { id: 'asset-cards', label: 'Demirbaş Tanımları', aliases: ['demirbas listesi', 'demirbas tanimlari', 'demirbaslar'] },
-    { id: 'custody', label: 'Zimmet İşlemleri', aliases: ['zimmet listesi', 'zimmet islemleri', 'zimmetler'] },
-    { id: 'contracts', label: 'Sözleşme & Birim Fiyat Tanımları', aliases: ['sozlesme listesi', 'sozlesme tanimlari', 'birim fiyat listesi'] },
-    { id: 'progress-billing', label: 'Hakediş & Satış İşlemleri', aliases: ['hakedis listesi', 'hakedis islemleri', 'hakedisler'] },
-    { id: 'user-admin', label: 'Kullanıcı ve Yetki Yönetimi', aliases: ['kullanici yetki ekrani', 'kullanici yonetimi', 'kullanici listesi', 'kullanicilar', 'rol izinleri', 'rol listesi', 'roller', 'yetki grubu listesi', 'kullanici gruplari', 'gruplar'] },
-    { id: 'account-security', label: 'Hesap Güvenliği', aliases: ['hesap guvenligi', 'parola degistirme', 'authenticator ayarlari', 'iki faktorlu dogrulama'] },
-    { id: 'appearance-settings', label: 'Görünüm ve Kişiselleştirme', aliases: ['gorunum ayarlari', 'tema ayarlari', 'renk semasi', 'arayuz kisellestirme'] },
-    { id: 'audit-logs', label: 'İşlem Geçmişi', aliases: ['işlem geçmişi', 'islem gecmisi', 'işlem kayıtları', 'islem kayitlari', 'denetim kayıtları', 'denetim kayitlari', 'son işlemler', 'son islemler', 'son kayıt', 'son kayit'] },
-    { id: 'excel-import', label: 'Excel / Toplu Veri Aktarımı', aliases: ['excel aktarim', 'toplu veri aktarimi', 'excel içe aktarım', 'excel ice aktarim'] },
-    { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları', aliases: ['dış bağlantı tanımları', 'dis baglanti tanimlari', 'erp bağlantıları', 'erp baglantilari', 'api bağlantıları', 'api baglantilari'] },
-    { id: 'shortcuts', label: 'Kısayol Ayarları', aliases: ['kısayol ayarları', 'kisayol ayarlari', 'klavye kısayolları', 'klavye kisayollari'] },
-    { id: 'startup-setting', label: 'Açılış Sayfası Ayarı', aliases: ['açılış sayfası ayarı', 'acilis sayfasi ayari', 'başlangıç sayfası', 'baslangic sayfasi'] },
-];
-
-const normalizeTurkish = (value) => value
-    .toLocaleLowerCase('tr-TR')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ı/g, 'i');
-
-const SCREEN_PERMISSIONS = {
-    items: 'items.read', 'stock-movements': 'stock-movements.read', 'warehouse-transfer': 'warehouse-transfers.read',
-    warehouses: 'warehouses.read', 'excel-import': 'data-import.read', 'integration-params': 'integrations.read',
-    'asset-cards': 'fixed-assets.read', custody: 'asset-custodies.read', contracts: 'contracts.read',
-    'progress-billing': 'progress-billings.read', 'user-admin': 'users.manage', 'audit-logs': 'audit-logs.read',
-    'integration-params': 'integrations.read', 'shortcuts': 'settings.read', 'startup-setting': 'settings.read',
-};
 
 const LOCAL_DATASETS = {
     warehouses: { title: 'Depolar', url: 'https://localhost:7027/api/warehouses', permission: 'warehouses.read', reportPermission: 'warehouses.report', fields: [['code', 'Kod'], ['name', 'Ad'], ['location', 'Konum'], ['isActive', 'Durum']], groupBy: 'name', value: 'count' },
@@ -70,10 +36,10 @@ const findLocalDataQuery = (value) => {
     const normalized = normalizeTurkish(value);
     const auditQuestion = /\b(son\s+(?:kayit|islem)|kim\s+(?:ekledi|degistirdi|pasif\s+etti|sildi)|hangi\s+alan)\b/u.test(normalized);
     if (!/\b(liste|listele|listesi|goster|getir|goruntule|rapor|pivot|toplam|kac)\b/u.test(normalized) && !auditQuestion) return null;
-    const target = SCREEN_COMMANDS
-        .flatMap((screen) => screen.aliases.map((alias) => ({ screen, alias: normalizeTurkish(alias) })))
-        .filter(({ screen, alias }) => LOCAL_DATASETS[screen.id] && normalized.includes(alias))
-        .sort((left, right) => right.alias.length - left.alias.length)[0]?.screen;
+    const target = findScreenMention(
+        normalized,
+        getMenuScreens().filter((screen) => LOCAL_DATASETS[screen.id])
+    );
     if (!target) return null;
     const datasetKey = target.id === 'user-admin'
         ? /\b(grup|gruplar|grubu|gruplari)\b/u.test(normalized) ? 'user-groups'
@@ -97,15 +63,6 @@ const buildLocalReport = (rows, dataset, isReport) => {
     const reportRows = [...buckets.values()].sort((left, right) => right.total - left.total || right.count - left.count).slice(0, 20);
     const columns = [['name', 'Grup'], ['count', 'Kayıt sayısı'], ...(dataset.value === 'count' ? [] : [['total', 'Toplam']])];
     return { columns, rows: reportRows, summary: `${dataset.title} için ${dataset.groupBy} alanına göre ${reportRows.length} grup hesaplandı.` };
-};
-
-const findNavigationCommand = (value, permissions = []) => {
-    const normalized = normalizeTurkish(value);
-    if (!/\b(ac|goster|listele|liste|getir|gec|git|goruntule)\b/.test(normalized)) return null;
-    return SCREEN_COMMANDS
-        .flatMap((screen) => screen.aliases.map((alias) => ({ screen, alias: normalizeTurkish(alias) })))
-        .filter(({ screen, alias }) => normalized.includes(alias) && (!SCREEN_PERMISSIONS[screen.id] || permissions.includes(SCREEN_PERMISSIONS[screen.id])))
-        .sort((left, right) => right.alias.length - left.alias.length)[0]?.screen || null;
 };
 
 const isUserPermissionCommand = (value) => {
@@ -476,7 +433,10 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
     const [navigationNotice, setNavigationNotice] = useState(null);
     const [creatingMessageIndex, setCreatingMessageIndex] = useState(null);
     const listRef = useRef(null);
-    const messages = conversation.screenId === screenId ? conversation.messages : [];
+    const messages = useMemo(
+        () => conversation.screenId === screenId ? conversation.messages : [],
+        [conversation.messages, conversation.screenId, screenId]
+    );
     const apiError = errorState.screenId === screenId ? errorState.message : '';
     const localCommandAvailable = Boolean(findLocalDataQuery(draft) || findNavigationCommand(draft, permissions) || parseUserStatusCommand(draft).isCommand || parseWarehouseUpdateCommand(draft).isCommand || parseRecordUpdateCommand(draft).isCommand || parseWarehouseCreationCommand(draft).isCommand || parseItemCreationCommand(draft).isCommand || parseTransferCommand(draft).isCommand || parseMovementCommand(draft).isCommand || parseAssetCreationCommand(draft).isCommand || parseCustodyCommand(draft).isCommand || parseContractCreationCommand(draft).isCommand || parseBillingCommand(draft).isCommand || (isUserPermissionCommand(draft) && permissions.includes('users.manage')));
 
@@ -1221,7 +1181,10 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
             if (!response.ok) {
                 const message = await response.text();
                 try { throw new Error(JSON.parse(message).message || message); }
-                catch (error) { if (error instanceof SyntaxError) throw new Error(message || 'Transfer kaydedilemedi.'); throw error; }
+                catch (error) {
+                    if (error instanceof SyntaxError) throw new Error(message || 'Transfer kaydedilemedi.', { cause: error });
+                    throw new Error(error instanceof Error ? error.message : 'Transfer kaydedilemedi.', { cause: error });
+                }
             }
             const result = await response.json();
             updateMessageAction(messageIndex, (current) => ({ ...current, status: 'created', documentNo: result.documentNo || result.DocumentNo }));

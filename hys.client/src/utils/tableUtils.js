@@ -37,7 +37,7 @@ export const sortRows = (rows, sortConfig, valueGetter) => {
             if (aVal == null) return 1;
             if (bVal == null) return -1;
 
-            let comparison = 0;
+            let comparison;
             if (typeof aVal === 'number' && typeof bVal === 'number') {
                 comparison = aVal - bVal;
             } else if (typeof aVal === 'boolean' && typeof bVal === 'boolean') {

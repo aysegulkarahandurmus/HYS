@@ -295,8 +295,13 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
         }
     };
 
+    const fetchWarehousesRef = useRef(fetchWarehouses);
     useEffect(() => {
-        fetchWarehouses();
+        fetchWarehousesRef.current = fetchWarehouses;
+    });
+
+    useEffect(() => {
+        fetchWarehousesRef.current();
         return () => {
             if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         };

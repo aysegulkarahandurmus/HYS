@@ -25,7 +25,10 @@ export default function AccountSecurityPage() {
     };
 
     useEffect(() => {
-        loadStatus().catch((loadError) => setError(loadError.message));
+        const timeoutId = window.setTimeout(() => {
+            loadStatus().catch((loadError) => setError(loadError.message));
+        }, 0);
+        return () => window.clearTimeout(timeoutId);
     }, []);
 
     const beginSetup = async (event) => {

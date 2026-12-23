@@ -53,6 +53,12 @@ The hook is machine-local and is not tracked in Git. The repository script it in
 - `docs/`: product and implementation documentation.
 - `scripts/`: local database migration and validation automation.
 
+## Navigation and AI intent rule
+
+- Keep menu labels, screen IDs, hierarchy, aliases, and screen permissions in `hys.client/src/data/menuRegistry.js`; derive both rendered menus and AI navigation discovery from that canonical registry.
+- Do not add a separate AI-only screen catalogue or permission map. Add concise domain synonyms only when useful, and rely on shared Turkish normalization and generated list/definition forms for ordinary phrasing.
+- Preserve access checks and return no navigation result when a phrase is ambiguous. Add focused tests for new screens and intent variants when changing this registry or the resolver.
+
 ## Commit conventions
 
 Use short imperative English summaries, for example `Add work order definitions and standardize screens`.

@@ -385,8 +385,13 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         }
     };
 
+    const fetchItemsRef = useRef(fetchItems);
     useEffect(() => {
-        fetchItems();
+        fetchItemsRef.current = fetchItems;
+    });
+
+    useEffect(() => {
+        fetchItemsRef.current();
         return () => {
             if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         };

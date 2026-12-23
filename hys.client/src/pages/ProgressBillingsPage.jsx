@@ -80,7 +80,10 @@ function ProgressBillingsPage() {
         } catch (fetchError) { setError(fetchError.message); }
         finally { setLoading(false); }
     }, []);
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => {
+        const timeoutId = window.setTimeout(fetchData, 0);
+        return () => window.clearTimeout(timeoutId);
+    }, [fetchData]);
     useEffect(() => { localStorage.setItem('hys-hidden-columns-progress-billings', JSON.stringify(hiddenColumns)); }, [hiddenColumns]);
     useEffect(() => { localStorage.setItem('hys-column-order-progress-billings', JSON.stringify(columnOrder)); }, [columnOrder]);
 

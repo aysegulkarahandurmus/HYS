@@ -72,7 +72,10 @@ function AssetCustodiesPage() {
         finally { setLoading(false); }
     }, []);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => {
+        const timeoutId = window.setTimeout(fetchData, 0);
+        return () => window.clearTimeout(timeoutId);
+    }, [fetchData]);
     useEffect(() => { localStorage.setItem('hys-hidden-columns-asset-custodies', JSON.stringify(hiddenColumns)); }, [hiddenColumns]);
     useEffect(() => { localStorage.setItem('hys-column-order-asset-custodies', JSON.stringify(columnOrder)); }, [columnOrder]);
 

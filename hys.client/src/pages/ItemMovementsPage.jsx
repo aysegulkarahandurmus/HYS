@@ -1,5 +1,5 @@
 import { apiFetch } from '../apiClient';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
@@ -151,22 +151,29 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
     const activeItems = items.filter((i) => i.isActive);
     const selectedMovement = movements.find((m) => m.id === selectedId);
 
-    const openAddModal = () => {
+    const activeWarehousesRef = useRef(activeWarehouses);
+    const activeItemsRef = useRef(activeItems);
+    useEffect(() => {
+        activeWarehousesRef.current = activeWarehouses;
+        activeItemsRef.current = activeItems;
+    }, [activeWarehouses, activeItems]);
+
+    const openAddModal = useCallback(() => {
         if (!hasPermission('stock-movements.create')) return;
         setError('');
         setModalError('');
-        if (activeWarehouses.length === 0 || activeItems.length === 0) {
+        if (activeWarehousesRef.current.length === 0 || activeItemsRef.current.length === 0) {
             setError('Stok hareketi girmek için önce en az 1 aktif Depo ve 1 aktif Malzeme Kartı tanımlamalısın.');
             return;
         }
         setEditingId(null);
         setFormData({
             documentNo: '', movementDate: todayStr(), movementType: 1,
-            warehouseId: activeWarehouses[0].id, itemId: activeItems[0].id,
+            warehouseId: activeWarehousesRef.current[0].id, itemId: activeItemsRef.current[0].id,
             quantity: '', unitPrice: 0, description: '', sourceType: 1, externalReferenceId: '',
         });
         setIsModalOpen(true);
-    };
+    }, []);
 
     const openEditModal = (mov) => {
         if (!mov || !hasPermission('stock-movements.update')) return;
@@ -245,7 +252,7 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isModalOpen, isShortcutModalOpen, selectedMovement, contextMenu, shortcutMap, viewMode, activeWarehouses.length, activeItems.length]);
+    }, [isModalOpen, isShortcutModalOpen, selectedMovement, contextMenu, shortcutMap, viewMode, activeWarehouses.length, activeItems.length, openAddModal]);
 
     const fetchAll = async (retryAttempt = 0) => {
         if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
@@ -292,8 +299,13 @@ function ItemMovementsPage({ shortcutMap, isShortcutModalOpen, initialEditMoveme
         }
     };
 
+    const fetchAllRef = useRef(fetchAll);
     useEffect(() => {
-        fetchAll();
+        fetchAllRef.current = fetchAll;
+    });
+
+    useEffect(() => {
+        fetchAllRef.current();
         return () => {
             if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         };

@@ -71,7 +71,10 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
         } finally { setLoading(false); }
     }, []);
 
-    useEffect(() => { fetchAssets(); }, [fetchAssets]);
+    useEffect(() => {
+        const timeoutId = window.setTimeout(fetchAssets, 0);
+        return () => window.clearTimeout(timeoutId);
+    }, [fetchAssets]);
     useEffect(() => { localStorage.setItem('hys-hidden-columns-fixed-assets', JSON.stringify(hiddenColumns)); }, [hiddenColumns]);
     useEffect(() => { localStorage.setItem('hys-column-order-fixed-assets', JSON.stringify(columnOrder)); }, [columnOrder]);
 

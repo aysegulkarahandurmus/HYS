@@ -71,7 +71,10 @@ function SalesContractsPage() {
         } catch (fetchError) { setError(fetchError.message); }
         finally { setLoading(false); }
     }, []);
-    useEffect(() => { fetchContracts(); }, [fetchContracts]);
+    useEffect(() => {
+        const timeoutId = window.setTimeout(fetchContracts, 0);
+        return () => window.clearTimeout(timeoutId);
+    }, [fetchContracts]);
     useEffect(() => { localStorage.setItem('hys-hidden-columns-sales-contracts', JSON.stringify(hiddenColumns)); }, [hiddenColumns]);
     useEffect(() => { localStorage.setItem('hys-column-order-sales-contracts', JSON.stringify(columnOrder)); }, [columnOrder]);
 

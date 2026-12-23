@@ -46,7 +46,8 @@ function ExternalConnectionsPage() {
     };
 
     useEffect(() => {
-        fetchProfiles();
+        const timeoutId = window.setTimeout(fetchProfiles, 0);
+        return () => window.clearTimeout(timeoutId);
     }, []);
 
     const updateSetting = (key, value) => setForm((current) => ({

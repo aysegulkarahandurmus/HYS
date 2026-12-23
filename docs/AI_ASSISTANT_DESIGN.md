@@ -50,6 +50,7 @@ AI komutları (ör. “Ayşe Yılmaz'a depo oluşturma yetkisi ver”, “Depo S
 4. `PermissionMiddleware` API controller/HTTP işlemine göre izin kontrolü yapar. AI stok aracında üç izin ayrı olarak kontrol edilir.
 5. Kullanıcı ve rol kayıtları `AppUsers`, `AppRoles`, `AppPermissions`, `AppRolePermissions` tablolarındadır. Şema değişiklikleri EF Core migration ile uygulanır.
 6. Yerel geliştirmede `Program.cs` migration'ları otomatik uygular. Dağıtımda migration'ı kontrollü biçimde uygulayın; uygulama başlangıcında canlı şema değişikliğini otomatikleştirmeyin.
+7. Ekran adları, menü hiyerarşisi ve ekran izinleri `hys.client/src/data/menuRegistry.js` içinde tanımlanır. AI ekran keşfi bu kaynaktan türetilir; yeni menü için ayrıca AI ekran kataloğu kaydı gerekmez. Türkçe normalizasyon, liste/tanım ifadelerinin ortak eşleştirilmesi ve belirsiz sonuçların açılmaması `hys.client/src/utils/assistantIntentResolver.js` içindedir.
 
 ## Elle doğrulama adımları
 

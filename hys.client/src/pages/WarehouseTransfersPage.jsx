@@ -1,5 +1,5 @@
 import { apiFetch } from '../apiClient';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
@@ -118,22 +118,29 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
     const activeItems = items.filter((i) => i.isActive);
     const selectedTransfer = transfers.find((t) => t.documentNo === selectedDocNo);
 
-    const openAddModal = () => {
+    const activeWarehousesRef = useRef(activeWarehouses);
+    const activeItemsRef = useRef(activeItems);
+    useEffect(() => {
+        activeWarehousesRef.current = activeWarehouses;
+        activeItemsRef.current = activeItems;
+    }, [activeWarehouses, activeItems]);
+
+    const openAddModal = useCallback(() => {
         if (!hasPermission('warehouse-transfers.create')) return;
         setError('');
         setModalError('');
-        if (activeWarehouses.length < 2 || activeItems.length === 0) {
+        if (activeWarehousesRef.current.length < 2 || activeItemsRef.current.length === 0) {
             setError('Depo transferi yapabilmek için en az 2 aktif Depo ve 1 aktif Malzeme Kartı tanımlı olmalıdır.');
             return;
         }
         setEditingDocNo(null);
         setFormData({
             documentNo: '', movementDate: todayStr(),
-            fromWarehouseId: activeWarehouses[0].id, toWarehouseId: activeWarehouses[1].id,
-            itemId: activeItems[0].id, quantity: '', unitPrice: 0, description: '', sourceType: 1, externalReferenceId: '',
+            fromWarehouseId: activeWarehousesRef.current[0].id, toWarehouseId: activeWarehousesRef.current[1].id,
+            itemId: activeItemsRef.current[0].id, quantity: '', unitPrice: 0, description: '', sourceType: 1, externalReferenceId: '',
         });
         setIsModalOpen(true);
-    };
+    }, []);
 
     const openEditModal = (trf) => {
         if (!trf || !hasPermission('warehouse-transfers.update')) return;
@@ -210,7 +217,7 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isModalOpen, isShortcutModalOpen, selectedTransfer, contextMenu, shortcutMap, activeWarehouses.length, activeItems.length]);
+    }, [isModalOpen, isShortcutModalOpen, selectedTransfer, contextMenu, shortcutMap, activeWarehouses.length, activeItems.length, openAddModal]);
 
     const fetchAll = async (retryAttempt = 0) => {
         if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
@@ -256,8 +263,13 @@ function WarehouseTransfersPage({ shortcutMap, isShortcutModalOpen, initialEditD
         }
     };
 
+    const fetchAllRef = useRef(fetchAll);
     useEffect(() => {
-        fetchAll();
+        fetchAllRef.current = fetchAll;
+    });
+
+    useEffect(() => {
+        fetchAllRef.current();
         return () => {
             if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         };
