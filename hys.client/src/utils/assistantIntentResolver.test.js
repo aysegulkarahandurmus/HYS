@@ -42,6 +42,16 @@ test('favorites, transfers, AI, and user guide are nested under System', () => {
     }
 });
 
+test('account security uses a dedicated permission and is not public', () => {
+    const systemGroup = MENU_TREE.find((group) => group.key === 'sistem');
+    const accountSecurity = systemGroup.children
+        .flatMap((entry) => entry.screens || [entry])
+        .find((screen) => screen.id === 'account-security');
+
+    assert.equal(accountSecurity.permission, 'account-security.read');
+    assert.equal(accountSecurity.public, undefined);
+});
+
 test('ambiguous menu phrases do not choose an arbitrary screen', () => {
     const ambiguousMenuTree = [
         { key: 'first', label: 'First', children: [{ id: 'first-screen', label: 'Ortak Kayıt', public: true }] },

@@ -7,6 +7,22 @@ public sealed class PermissionMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context)
     {
+        if (IsAccountSecurityRequest(context.Request.Path))
+        {
+            var requiredPermission = IsAccountSecurityUpdateRequest(context.Request.Path)
+                ? PermissionCatalog.AccountSecurityUpdatePermissionCode
+                : PermissionCatalog.AccountSecurityPermissionCode;
+            if (!context.User.HasClaim("permission", requiredPermission))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(new { message = "Bu işlem için Hesap Güvenliği izniniz bulunmuyor.", requiredPermission });
+                return;
+            }
+
+            await next(context);
+            return;
+        }
+
         if (!context.Request.Path.StartsWithSegments("/api") ||
             context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null ||
             context.Request.Path.StartsWithSegments("/api/auth"))
@@ -40,6 +56,19 @@ public sealed class PermissionMiddleware(RequestDelegate next)
 
         await next(context);
     }
+
+    private static bool IsAccountSecurityRequest(PathString path) =>
+        path.Equals("/api/auth/two-factor/status", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/api/auth/two-factor/setup", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/api/auth/two-factor/enable", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/api/auth/two-factor/disable", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsAccountSecurityUpdateRequest(PathString path) =>
+        path.Equals("/api/auth/two-factor/setup", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/api/auth/two-factor/enable", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/api/auth/two-factor/disable", StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase);
 
     private static string? ResolvePermission(PathString path, string method)
     {

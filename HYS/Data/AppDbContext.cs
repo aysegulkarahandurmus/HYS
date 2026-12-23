@@ -35,6 +35,8 @@ namespace HYS.Data
         public DbSet<AppRole> AppRoles { get; set; }
         public DbSet<AppPermission> AppPermissions { get; set; }
         public DbSet<AppRolePermission> AppRolePermissions { get; set; }
+        public DbSet<AppUserRole> AppUserRoles { get; set; }
+        public DbSet<AppUserGroupRole> AppUserGroupRoles { get; set; }
         public DbSet<AppUserPermissionOverride> AppUserPermissionOverrides { get; set; }
         public DbSet<AppUserGroup> AppUserGroups { get; set; }
         public DbSet<AppUserGroupMember> AppUserGroupMembers { get; set; }
@@ -199,6 +201,32 @@ namespace HYS.Data
                 .HasOne(permission => permission.Permission)
                 .WithMany()
                 .HasForeignKey(permission => permission.PermissionCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AppUserRole>()
+                .HasKey(item => new { item.UserId, item.RoleId });
+            modelBuilder.Entity<AppUserRole>()
+                .HasOne(item => item.User)
+                .WithMany(item => item.Roles)
+                .HasForeignKey(item => item.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<AppUserRole>()
+                .HasOne(item => item.Role)
+                .WithMany()
+                .HasForeignKey(item => item.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AppUserGroupRole>()
+                .HasKey(item => new { item.GroupId, item.RoleId });
+            modelBuilder.Entity<AppUserGroupRole>()
+                .HasOne(item => item.Group)
+                .WithMany(item => item.Roles)
+                .HasForeignKey(item => item.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<AppUserGroupRole>()
+                .HasOne(item => item.Role)
+                .WithMany()
+                .HasForeignKey(item => item.RoleId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<AppUserPermissionOverride>()

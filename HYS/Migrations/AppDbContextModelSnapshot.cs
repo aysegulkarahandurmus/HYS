@@ -44,9 +44,15 @@ namespace HYS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("OpenAiAssistantOnStartup")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -142,6 +148,9 @@ namespace HYS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -192,6 +201,21 @@ namespace HYS.Migrations
                     b.ToTable("AppUserGroupPermissions");
                 });
 
+            modelBuilder.Entity("HYS.Models.AppUserGroupRole", b =>
+                {
+                    b.Property<int>("GroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("GroupId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AppUserGroupRoles");
+                });
+
             modelBuilder.Entity("HYS.Models.AppUserPermissionOverride", b =>
                 {
                     b.Property<int>("UserId")
@@ -208,6 +232,21 @@ namespace HYS.Migrations
                     b.HasIndex("PermissionCode");
 
                     b.ToTable("AppUserPermissionOverrides");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserRole", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AppUserRoles");
                 });
 
             modelBuilder.Entity("HYS.Models.AssetCustody", b =>
@@ -916,6 +955,25 @@ namespace HYS.Migrations
                     b.Navigation("Permission");
                 });
 
+            modelBuilder.Entity("HYS.Models.AppUserGroupRole", b =>
+                {
+                    b.HasOne("HYS.Models.AppUserGroup", "Group")
+                        .WithMany("Roles")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HYS.Models.AppRole", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("HYS.Models.AppUserPermissionOverride", b =>
                 {
                     b.HasOne("HYS.Models.AppPermission", "Permission")
@@ -931,6 +989,25 @@ namespace HYS.Migrations
                         .IsRequired();
 
                     b.Navigation("Permission");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HYS.Models.AppUserRole", b =>
+                {
+                    b.HasOne("HYS.Models.AppRole", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HYS.Models.AppUser", "User")
+                        .WithMany("Roles")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
 
                     b.Navigation("User");
                 });
@@ -1008,6 +1085,8 @@ namespace HYS.Migrations
                     b.Navigation("GroupMemberships");
 
                     b.Navigation("PermissionOverrides");
+
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("HYS.Models.AppUserGroup", b =>
@@ -1015,6 +1094,8 @@ namespace HYS.Migrations
                     b.Navigation("Members");
 
                     b.Navigation("Permissions");
+
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("HYS.Models.ProgressBilling", b =>

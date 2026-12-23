@@ -28,6 +28,7 @@ public static class AuthorizationDefaults
         {
             adminRole.Name = PermissionCatalog.SystemAdministratorRoleName;
         }
+        adminRole.IsActive = true;
 
         var allPermissionCodes = PermissionCatalog.Codes.ToHashSet(StringComparer.Ordinal);
         db.AppRolePermissions.RemoveRange(adminRole.Permissions.Where(permission => !allPermissionCodes.Contains(permission.PermissionCode)));
@@ -35,6 +36,24 @@ public static class AuthorizationDefaults
         foreach (var permissionCode in PermissionCatalog.Codes.Where(code => !assignedPermissionCodes.Contains(code)))
             adminRole.Permissions.Add(new AppRolePermission { RoleId = adminRole.Id, PermissionCode = permissionCode });
         await db.SaveChangesAsync(cancellationToken);
+
+        var defaultRole = await db.AppRoles
+            .Include(role => role.Permissions)
+            .FirstOrDefaultAsync(role => role.Name == PermissionCatalog.DefaultRoleName, cancellationToken);
+        if (defaultRole is null)
+        {
+            defaultRole = new AppRole { Name = PermissionCatalog.DefaultRoleName, IsActive = true };
+            db.AppRoles.Add(defaultRole);
+            await db.SaveChangesAsync(cancellationToken);
+            foreach (var permissionCode in PermissionCatalog.DefaultRolePermissionCodes())
+                defaultRole.Permissions.Add(new AppRolePermission { RoleId = defaultRole.Id, PermissionCode = permissionCode });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
+            defaultRole.IsActive = true;
+            await db.SaveChangesAsync(cancellationToken);
+        }
 
         var everyone = await db.AppUserGroups
             .Include(group => group.Members)

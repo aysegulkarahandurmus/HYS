@@ -6,7 +6,12 @@ public static class PermissionCatalog
 {
     public const string SystemAdministratorRoleName = "Admin";
     public const string LegacySystemAdministratorRoleName = "Sistem Yöneticisi";
+    public const string DefaultRoleName = "Varsayilan";
+    public const string DefaultRolePermissionReadCode = "settings.read";
+    public const string DefaultRolePermissionUpdateCode = "settings.update";
     public const string EveryoneGroupName = "Everyone";
+    public const string AccountSecurityPermissionCode = "account-security.read";
+    public const string AccountSecurityUpdatePermissionCode = "account-security.update";
 
     private static readonly PermissionDefinition[] BasePermissions =
     {
@@ -53,6 +58,8 @@ public static class PermissionCatalog
         new PermissionDefinition("ai.stock.read", "AI stok özeti sorgula", "Yapay Zekâ"),
         new PermissionDefinition("settings.read", "Kişisel ayarları görüntüle", "Sistem"),
         new PermissionDefinition("settings.update", "Kişisel ayarları değiştir", "Sistem"),
+        new PermissionDefinition("account-security.read", "Hesap güvenliği durumunu görüntüle", "Sistem"),
+        new PermissionDefinition("account-security.update", "Hesap güvenliği ayarlarını değiştir", "Sistem"),
         new PermissionDefinition("users.manage", "Kullanıcı ve rol yönetimi", "Yönetim"),
         new PermissionDefinition("audit-logs.read", "İşlem geçmişini görüntüle", "Yönetim"),
     };
@@ -91,9 +98,14 @@ public static class PermissionCatalog
         return isSystemAdministrator ? Codes : codes;
     }
 
+    public static string[] DefaultRolePermissionCodes() =>
+        [DefaultRolePermissionReadCode, DefaultRolePermissionUpdateCode];
+
     public static string[] ResolveRolePermissions(string roleName, IEnumerable<string>? values)
     {
         if (string.Equals(roleName, SystemAdministratorRoleName, StringComparison.Ordinal)) return Codes;
+        if (string.Equals(roleName, DefaultRoleName, StringComparison.Ordinal))
+            return (values ?? []).Distinct(StringComparer.Ordinal).ToArray();
 
         var codes = (values ?? []).Distinct(StringComparer.Ordinal).ToArray();
         var containsLegacyFullRole = codes.Contains("users.manage", StringComparer.Ordinal) &&

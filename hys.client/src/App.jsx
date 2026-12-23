@@ -60,7 +60,7 @@ function App() {
     const [activePage, setActivePage] = useState(null);
     const [startupPage, setStartupPage] = useState('');
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isAiPanelOpen, setIsAiPanelOpen] = useState(true);
+    const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
 
     const [expandedGroups, setExpandedGroups] = useState({ malzeme: true });
     const [expandedSubGroups, setExpandedSubGroups] = useState({ 'malzeme-tanimlar': true });
@@ -120,6 +120,7 @@ function App() {
                 if (!meResponse.ok) throw new Error('Oturum doğrulanamadı.');
                 const user = await meResponse.json();
                 setCurrentPermissions(user.permissions);
+                setIsAiPanelOpen(Boolean(user.openAiAssistantOnStartup));
                 if (!cancelled) setAuthStatus({ state: 'authenticated', user });
             } catch {
                 setCurrentPermissions([]);
@@ -417,7 +418,11 @@ function App() {
         : group).filter((group) => !group.children || group.children.length > 0);
     const visibleReadyScreens = READY_SCREENS.filter((screen) => canOpenScreen(screen.id));
 
-    const handleAuthenticated = (user) => { setCurrentPermissions(user.permissions); setAuthStatus({ state: 'authenticated', user }); };
+    const handleAuthenticated = (user) => {
+        setCurrentPermissions(user.permissions);
+        setIsAiPanelOpen(Boolean(user.openAiAssistantOnStartup));
+        setAuthStatus({ state: 'authenticated', user });
+    };
     const handleLogout = () => {
         clearAccessToken();
         setCurrentPermissions([]);
@@ -871,7 +876,7 @@ function App() {
                 ))}
                 {activePage === 'user-admin' && <ScreenFrame><UserAdminPage /></ScreenFrame>}
                 {activePage === 'permission-catalog' && <ScreenFrame><PermissionCatalogPage /></ScreenFrame>}
-                {activePage === 'account-security' && <ScreenFrame><AccountSecurityPage /></ScreenFrame>}
+                {activePage === 'account-security' && hasPermission('account-security.read') && <ScreenFrame><AccountSecurityPage /></ScreenFrame>}
                 {activePage === 'appearance-settings' && <ScreenFrame><AppearanceSettingsPage value={appearance} onChange={setAppearance} /></ScreenFrame>}
                 {activePage === 'audit-logs' && <ScreenFrame><AuditLogsPage /></ScreenFrame>}
                 {activePage &&

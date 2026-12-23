@@ -66,11 +66,13 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
     {
         var username = (request.UserName ?? string.Empty).Trim().ToLowerInvariant();
         var user = await db.AppUsers.Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.PermissionOverrides)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Role).ThenInclude(role => role!.Permissions)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Permissions)
             .SingleOrDefaultAsync(item => item.UserName == username, cancellationToken);
-        if (user is null || !user.IsActive || user.LockoutUntilUtc > DateTime.UtcNow || !PasswordHashing.Verify(request.Password ?? string.Empty, user.PasswordHash))
+        if (user is null || !user.IsActive || !AssignedRoles(user).Any(role => role.IsActive) || user.LockoutUntilUtc > DateTime.UtcNow || !PasswordHashing.Verify(request.Password ?? string.Empty, user.PasswordHash))
         {
             if (user is { IsActive: true } && user.LockoutUntilUtc <= DateTime.UtcNow)
             {
@@ -99,8 +101,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
         await db.SaveChangesAsync(cancellationToken);
 
         var codes = EffectivePermissionResolver.Resolve(
-            user.Role.Name,
-            user.Role.Permissions.Select(permission => permission.PermissionCode),
+            AssignedRoles(user),
             user.PermissionOverrides,
             GroupRolePermissions(user),
             GroupPermissionOverrides(user));
@@ -117,11 +118,13 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
 
         var user = await db.AppUsers
             .Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.PermissionOverrides)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Role).ThenInclude(role => role!.Permissions)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Permissions)
             .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, cancellationToken);
-        if (user is null || user.SecurityVersion != securityVersion || !user.TwoFactorEnabled || user.LockoutUntilUtc > DateTime.UtcNow)
+        if (user is null || !AssignedRoles(user).Any(role => role.IsActive) || user.SecurityVersion != securityVersion || !user.TwoFactorEnabled || user.LockoutUntilUtc > DateTime.UtcNow)
             return Unauthorized(new { message = "Kullanıcı adı/parola veya doğrulama kodu hatalı ya da hesap geçici olarak kilitli." });
 
         if (!TryVerifySecondFactor(user, request.Code))
@@ -137,8 +140,7 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
         user.LockoutUntilUtc = null;
         await db.SaveChangesAsync(cancellationToken);
         var codes = EffectivePermissionResolver.Resolve(
-            user.Role.Name,
-            user.Role.Permissions.Select(permission => permission.PermissionCode),
+            AssignedRoles(user),
             user.PermissionOverrides,
             GroupRolePermissions(user),
             GroupPermissionOverrides(user));
@@ -286,11 +288,13 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
         var user = await db.AppUsers.AsNoTracking().Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.PermissionOverrides)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Role).ThenInclude(role => role!.Permissions)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group!.Permissions)
             .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, cancellationToken);
-        if (user is null) return Unauthorized();
+        if (user is null || !AssignedRoles(user).Any(role => role.IsActive)) return Unauthorized();
         return Ok(new
         {
             id = user.Id,
@@ -298,9 +302,9 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
             displayName = user.DisplayName,
             roleId = user.RoleId,
             roleName = user.Role.Name,
+            openAiAssistantOnStartup = user.Role.OpenAiAssistantOnStartup,
             permissions = EffectivePermissionResolver.Resolve(
-                user.Role.Name,
-                user.Role.Permissions.Select(permission => permission.PermissionCode),
+                AssignedRoles(user),
                 user.PermissionOverrides,
                 GroupRolePermissions(user),
                 GroupPermissionOverrides(user)),
@@ -314,17 +318,27 @@ public sealed class AuthController(AppDbContext db, AccessTokenService tokens, I
         {
             token = session.Token,
             expiresAtUtc = session.ExpiresAtUtc,
-            user = new { id = user.Id, userName = user.UserName, displayName = user.DisplayName, roleId = user.RoleId, roleName, permissions = permissionCodes },
+            user = new { id = user.Id, userName = user.UserName, displayName = user.DisplayName, roleId = user.RoleId, roleName, openAiAssistantOnStartup = user.Role.OpenAiAssistantOnStartup, permissions = permissionCodes },
         };
     }
 
     private bool TryGetCurrentUserId(out int userId) =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
 
+    private static IEnumerable<AppRole> AssignedRoles(AppUser user) =>
+        user.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+            .Concat(user.Role.IsActive ? [user.Role] : [])
+            .DistinctBy(role => role.Id);
+
     private static IEnumerable<string> GroupRolePermissions(AppUser user) => user.GroupMemberships
-        .SelectMany(member => member.Group.Role?.Permissions.Select(permission => permission.PermissionCode) ?? []);
+        .Where(member => member.Group.IsActive)
+        .SelectMany(member =>
+            member.Group.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+                .Concat(member.Group.Role?.IsActive == true ? new[] { member.Group.Role } : Array.Empty<AppRole>())
+                .SelectMany(role => role.Permissions.Select(permission => permission.PermissionCode)));
 
     private static IEnumerable<AppUserGroupPermission> GroupPermissionOverrides(AppUser user) => user.GroupMemberships
+        .Where(member => member.Group.IsActive)
         .SelectMany(member => member.Group.Permissions);
 
     private bool TryVerifyTotp(AppUser user, string? code, out long acceptedStep)

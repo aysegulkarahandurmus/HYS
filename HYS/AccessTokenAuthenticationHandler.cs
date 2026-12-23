@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using HYS.Data;
+using HYS.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,9 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
                 .AsNoTracking()
                 .Include(item => item.Role)
                     .ThenInclude(role => role.Permissions)
+                .Include(item => item.Roles)
+                    .ThenInclude(role => role.Role)
+                        .ThenInclude(role => role.Permissions)
                 .Include(item => item.PermissionOverrides)
                 .Include(item => item.GroupMemberships)
                     .ThenInclude(member => member.Group)
@@ -59,10 +63,21 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
                             .ThenInclude(role => role!.Permissions)
                 .Include(item => item.GroupMemberships)
                     .ThenInclude(member => member.Group)
+                        .ThenInclude(group => group!.Roles)
+                            .ThenInclude(role => role.Role)
+                                .ThenInclude(role => role.Permissions)
+                .Include(item => item.GroupMemberships)
+                    .ThenInclude(member => member.Group)
                         .ThenInclude(group => group!.Permissions)
                 .SingleOrDefaultAsync(item => item.Id == userId && item.IsActive, Context.RequestAborted);
             if (user is null)
                 return AuthenticateResult.Fail("Kullanıcı etkin değil.");
+            var assignedRoles = user.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+                .Concat(user.Role.IsActive ? new[] { user.Role } : Array.Empty<AppRole>())
+                .DistinctBy(role => role.Id)
+                .ToArray();
+            if (assignedRoles.Length == 0)
+                return AuthenticateResult.Fail("Kullanıcının rolü etkin değil.");
             if (user.SecurityVersion != securityVersion)
                 return AuthenticateResult.Fail("Oturum güvenlik nedeniyle yenilenmeli.");
 
@@ -71,14 +86,16 @@ public sealed class AccessTokenAuthenticationHandler : AuthenticationHandler<Aut
                 new(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new(ClaimTypes.Name, user.UserName),
                 new("display_name", user.DisplayName),
-                new(ClaimTypes.Role, user.Role.Name),
+                new(ClaimTypes.Role, assignedRoles.FirstOrDefault()?.Name ?? user.Role.Name),
             };
             var permissionCodes = EffectivePermissionResolver.Resolve(
-                user.Role.Name,
-                user.Role.Permissions.Select(permission => permission.PermissionCode),
+                assignedRoles,
                 user.PermissionOverrides,
-                user.GroupMemberships.SelectMany(member => member.Group.Role?.Permissions.Select(permission => permission.PermissionCode) ?? []),
-                user.GroupMemberships.SelectMany(member => member.Group.Permissions));
+                user.GroupMemberships.Where(member => member.Group.IsActive).SelectMany(member =>
+                    member.Group.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+                        .Concat(member.Group.Role?.IsActive == true ? new[] { member.Group.Role } : Array.Empty<AppRole>())
+                        .SelectMany(role => role.Permissions.Select(permission => permission.PermissionCode))),
+                user.GroupMemberships.Where(member => member.Group.IsActive).SelectMany(member => member.Group.Permissions));
             claims.AddRange(permissionCodes.Select(code => new Claim("permission", code)));
 
             var identity = new ClaimsIdentity(claims, Scheme.Name);

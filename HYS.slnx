@@ -6,5 +6,6 @@
     <Build />
     <Deploy />
   </Project>
+  <Project Path="HYS.Tests/HYS.Tests.csproj" />
   <Project Path="HYS/HYS.csproj" />
 </Solution>

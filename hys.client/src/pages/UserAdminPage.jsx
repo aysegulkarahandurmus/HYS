@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../apiClient';
 
 const ADMIN_URL = 'https://localhost:7027/api/admin';
-const emptyUser = { userName: '', displayName: '', password: '', roleId: '', isActive: true };
-const emptyRole = { id: 0, name: '', permissionCodes: [], isSystemAdmin: false };
-const emptyGroup = { id: 0, name: '', roleId: '', permissionOverrides: [], users: [], isEveryone: false };
+const emptyUser = { userName: '', displayName: '', password: '', roleId: '', roleIds: [], isActive: true };
+const emptyRole = { id: 0, name: '', permissionCodes: ['settings.read', 'settings.update'], isSystemAdmin: false, isDefaultRole: false, isBuiltIn: false, isActive: true, openAiAssistantOnStartup: false };
+const emptyGroup = { id: 0, name: '', roleId: '', roleIds: [], permissionOverrides: [], users: [], isEveryone: false, isActive: true };
 
 export default function UserAdminPage() {
     const [users, setUsers] = useState([]);
@@ -18,6 +18,9 @@ export default function UserAdminPage() {
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
     const [busy, setBusy] = useState(false);
+    const [userFilter, setUserFilter] = useState('active');
+    const [roleFilter, setRoleFilter] = useState('active');
+    const [groupFilter, setGroupFilter] = useState('active');
 
     const load = async () => {
         const [userResponse, roleResponse, permissionResponse, groupResponse] = await Promise.all([
@@ -68,6 +71,40 @@ export default function UserAdminPage() {
         finally { setBusy(false); }
     };
 
+    const copyRole = async (role) => {
+        const proposedName = window.prompt('Yeni rol adı', `${role.name} Kopya`);
+        if (proposedName === null) return;
+        setBusy(true); setError(''); setNotice('');
+        try {
+            const response = await apiFetch(`${ADMIN_URL}/roles/${role.id}/copy`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: proposedName }),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Rol kopyalanamadı.');
+            setNotice('Rol kopyalandı. İzinler kopyalandı; üyelikler eklenmedi.');
+            await load();
+            setRoleForm({ ...result, isSystemAdmin: false });
+        } catch (copyError) { setError(copyError.message); }
+        finally { setBusy(false); }
+    };
+
+    const setStatus = async (kind, item, isActive) => {
+        setBusy(true); setError(''); setNotice('');
+        try {
+            const response = await apiFetch(`${ADMIN_URL}/${kind}/${item.id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ isActive }),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Durum değiştirilemedi.');
+            await load();
+            setNotice(isActive ? 'Kayıt yeniden etkinleştirildi.' : 'Kayıt devre dışı bırakıldı.');
+        } catch (statusError) { setError(statusError.message); }
+        finally { setBusy(false); }
+    };
+
     const saveGroup = async (event) => {
         event.preventDefault();
         setBusy(true); setError(''); setNotice('');
@@ -77,6 +114,7 @@ export default function UserAdminPage() {
                 body: JSON.stringify({
                     name: groupForm.name,
                     roleId: groupForm.isEveryone || !groupForm.roleId ? null : Number(groupForm.roleId),
+                    roleIds: groupForm.roleIds.map(Number),
                     permissionOverrides: groupForm.permissionOverrides,
                 }),
             });
@@ -120,10 +158,13 @@ export default function UserAdminPage() {
             {notice && <div role="status" style={{ marginTop: 14, padding: 10, borderRadius: 7, background: '#ecfdf5', color: '#166534', fontSize: 13 }}>{notice}</div>}
 
             {tab === 'users' ? <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 380px)', gap: 20, marginTop: 20, alignItems: 'start' }}>
+                <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}>
+                    <select value={userFilter} onChange={(event) => setUserFilter(event.target.value)} style={inputStyle} aria-label="Kullanıcı durumu filtresi"><option value="all">Tüm kullanıcılar</option><option value="active">Etkin kullanıcılar</option><option value="inactive">Pasif kullanıcılar</option></select>
+                </div>
                 <section style={{ overflowX: 'auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}><thead><tr style={{ background: '#f8fafc', textAlign: 'left' }}>{['Kullanıcı', 'Ad Soyad', 'Rol', 'Gruplar', 'Durum', ''].map((title) => <th key={title} style={{ padding: 10, borderBottom: '1px solid #e2e8f0' }}>{title}</th>)}</tr></thead><tbody>
-                        {users.map((user) => <tr key={user.id} style={{ borderBottom: '1px solid #f1f5f9' }}><td style={{ padding: 10 }}>{user.userName}</td><td style={{ padding: 10 }}>{user.displayName}</td><td style={{ padding: 10 }}>{user.isSystemAdmin ? 'Admin · Tam yetki' : user.roleName}</td><td style={{ padding: 10 }}>{(user.groupNames || []).join(', ') || '—'}</td><td style={{ padding: 10, color: user.isActive ? '#166534' : '#991b1b' }}>{user.isActive ? 'Etkin' : 'Kapalı'}</td><td style={{ padding: 10 }}><button type="button" style={buttonStyle} onClick={() => setUserForm({ id: user.id, userName: user.userName, displayName: user.displayName, password: '', roleId: user.roleId, isActive: user.isActive, isSystemAdmin: user.isSystemAdmin })}>Düzenle</button></td></tr>)}
-                        {users.length === 0 && <tr><td colSpan="6" style={{ padding: 20, color: '#64748b', textAlign: 'center' }}>Kullanıcı bulunamadı.</td></tr>}
+                        {users.filter((user) => userFilter === 'all' || (userFilter === 'active' ? user.isActive : !user.isActive)).map((user) => <tr key={user.id} style={{ borderBottom: '1px solid #f1f5f9' }}><td style={{ padding: 10 }}>{user.userName}</td><td style={{ padding: 10 }}>{user.displayName}</td><td style={{ padding: 10 }}>{user.isSystemAdmin ? 'Admin · Tam yetki' : (user.roleNames || [user.roleName]).join(', ')}</td><td style={{ padding: 10 }}>{(user.groupNames || []).join(', ') || '—'}</td><td style={{ padding: 10, color: user.isActive ? '#166534' : '#991b1b' }}>{user.isActive ? 'Etkin' : 'Kapalı'}</td><td style={{ padding: 10, display: 'flex', gap: 6 }}><button type="button" style={buttonStyle} onClick={() => setUserForm({ id: user.id, userName: user.userName, displayName: user.displayName, password: '', roleId: user.roleId, roleIds: user.roleIds || [user.roleId], isActive: user.isActive, isSystemAdmin: user.isSystemAdmin })}>Düzenle</button>{!user.isSystemAdmin && <button type="button" disabled={busy} style={buttonStyle} onClick={() => setStatus('users', user, !user.isActive)}>{user.isActive ? 'Devre dışı bırak' : 'Etkinleştir'}</button>}</td></tr>)}
+                        {users.filter((user) => userFilter === 'all' || (userFilter === 'active' ? user.isActive : !user.isActive)).length === 0 && <tr><td colSpan="6" style={{ padding: 20, color: '#64748b', textAlign: 'center' }}>Kullanıcı bulunamadı.</td></tr>}
                     </tbody></table>
                 </section>
                 <form onSubmit={saveUser} style={{ display: 'grid', gap: 11, padding: 16, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}>
@@ -131,22 +172,51 @@ export default function UserAdminPage() {
                     <input required minLength="3" maxLength="60" placeholder="Kullanıcı adı" value={userForm.userName} onChange={(event) => setUserForm({ ...userForm, userName: event.target.value })} style={inputStyle} />
                     <input required maxLength="100" placeholder="Ad Soyad" value={userForm.displayName} onChange={(event) => setUserForm({ ...userForm, displayName: event.target.value })} style={inputStyle} />
                     <input type="password" minLength="10" maxLength="200" required={!userForm.id} placeholder={userForm.id ? 'Parolayı değiştirmek için doldurun' : 'Başlangıç parolası (en az 10 karakter)'} value={userForm.password} onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} style={inputStyle} />
-                    <select required disabled={userForm.isSystemAdmin} value={userForm.roleId} onChange={(event) => setUserForm({ ...userForm, roleId: event.target.value })} style={inputStyle}><option value="">Rol seçin</option>{roles.map((role) => <option key={role.id} value={role.id}>{role.isSystemAdmin ? 'Admin · Tam yetki' : role.name}</option>)}</select>
+                    <fieldset disabled={userForm.isSystemAdmin} style={{ border: '1px solid #e2e8f0', borderRadius: 7, padding: 8, margin: 0 }}>
+                        <legend style={{ padding: '0 5px', fontSize: 12, fontWeight: 700, color: '#475569' }}>Atanan roller</legend>
+                        {roles.filter((role) => role.isActive).map((role) => <label key={role.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '3px 0', fontSize: 12 }}>
+                            <input type="checkbox" checked={(userForm.roleIds || []).includes(role.id)} onChange={(event) => setUserForm((current) => {
+                                const roleIds = event.target.checked
+                                    ? [...(current.roleIds || []), role.id]
+                                    : (current.roleIds || []).filter((id) => id !== role.id);
+                                return { ...current, roleIds, roleId: roleIds[0] || '' };
+                            })} />
+                            {role.isSystemAdmin ? 'Admin · Tam yetki' : role.name}
+                        </label>)}
+                    </fieldset>
                     <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#334155', fontSize: 13 }}><input type="checkbox" disabled={userForm.isSystemAdmin} checked={userForm.isActive} onChange={(event) => setUserForm({ ...userForm, isActive: event.target.checked })} /> Hesap etkin{userForm.isSystemAdmin && ' · Admin hesabı her zaman etkin kalır'}</label>
                     <div style={{ display: 'flex', gap: 8 }}><button disabled={busy} type="submit" style={{ ...buttonStyle, background: '#2563eb', color: '#fff', borderColor: '#2563eb' }}>Kaydet</button><button type="button" onClick={() => setUserForm(emptyUser)} style={buttonStyle}>Temizle</button></div>
                 </form>
             </div> : tab === 'roles' ? <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 300px) minmax(0, 1fr)', gap: 20, marginTop: 20, alignItems: 'start' }}>
-                <section style={{ padding: 14, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}><strong>Roller</strong><div style={{ display: 'grid', gap: 7, marginTop: 10 }}>{roles.map((role) => <button type="button" key={role.id} onClick={() => setRoleForm({ ...role, permissionCodes: [...role.permissionCodes] })} style={{ ...buttonStyle, textAlign: 'left', background: roleForm.id === role.id ? '#dbeafe' : '#fff' }}>{role.isSystemAdmin ? '🔒 Admin · Tam yetki' : role.name}</button>)}<button type="button" onClick={() => setRoleForm(emptyRole)} style={{ ...buttonStyle, borderStyle: 'dashed' }}>+ Yeni rol</button></div></section>
-                <form onSubmit={saveRole} style={{ padding: 16, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}><strong style={{ whiteSpace: 'nowrap' }}>Rol adı</strong><input required disabled={roleForm.isSystemAdmin} maxLength="80" value={roleForm.name} onChange={(event) => setRoleForm({ ...roleForm, name: event.target.value })} style={{ ...inputStyle, flex: 1 }} /></div>
+                <section style={{ padding: 14, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><strong>Roller</strong><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} style={{ ...inputStyle, padding: '6px' }}><option value="all">Tümü</option><option value="active">Etkin</option><option value="inactive">Pasif</option></select></div><div style={{ display: 'grid', gap: 7, marginTop: 10 }}>
+                    {[
+                        ...roles.filter((role) => role.isSystemAdmin),
+                        ...roles.filter((role) => role.isDefaultRole),
+                        ...roles.filter((role) => !role.isBuiltIn && (roleFilter === 'all' || (roleFilter === 'active' ? role.isActive : !role.isActive))),
+                    ].map((role) => <div key={role.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', gap: 6 }}>
+                        <button type="button" onClick={() => setRoleForm({ ...role, permissionCodes: [...role.permissionCodes] })} style={{ ...buttonStyle, textAlign: 'left', background: roleForm.id === role.id ? '#dbeafe' : '#fff' }}>{role.isBuiltIn ? `🔒 ${role.name}${role.isSystemAdmin ? ' · Tam yetki' : ''}` : role.name}</button>
+                        {!role.isBuiltIn && <button type="button" disabled={busy} onClick={() => copyRole(role)} style={buttonStyle} title="Rolü kopyala">Kopyala</button>}
+                        {role.isBuiltIn
+                            ? <span style={{ ...buttonStyle, cursor: 'default', color: '#64748b', background: '#f8fafc' }} title="Korunan yerleşik rol">Korunan</span>
+                            : <label style={{ ...buttonStyle, display: 'flex', alignItems: 'center', gap: 6 }} title="Rol etkin durumu"><input type="checkbox" checked={role.isActive} disabled={busy} onChange={(event) => setStatus('roles', role, event.target.checked)} />{role.isActive ? 'Etkin' : 'Pasif'}</label>}
+                    </div>)}
+                    <button type="button" onClick={() => setRoleForm(emptyRole)} style={{ ...buttonStyle, borderStyle: 'dashed' }}>+ Yeni rol</button>
+                </div></section>
+                <form onSubmit={saveRole} style={{ padding: 16, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}><strong style={{ whiteSpace: 'nowrap' }}>Rol adı</strong><input required disabled={roleForm.isSystemAdmin || roleForm.isDefaultRole} maxLength="80" value={roleForm.name} onChange={(event) => setRoleForm({ ...roleForm, name: event.target.value })} style={{ ...inputStyle, flex: 1 }} /></div>
                     {roleForm.isSystemAdmin && <div style={{ marginBottom: 12, padding: 10, borderRadius: 7, background: '#eff6ff', color: '#1e40af', fontSize: 12 }}>Admin rolü tüm izinlere sahiptir. Bu rol değiştirilemez ve hiçbir izni kaldırılamaz.</div>}
+                    {roleForm.isDefaultRole && <div style={{ marginBottom: 12, padding: 10, borderRadius: 7, background: '#eff6ff', color: '#1e40af', fontSize: 12 }}>Varsayilan yerleşik roldür; adı, durumu ve yerleşik kimliği korunur. İzinleri düzenlenebilir.</div>}
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, color: '#334155', fontSize: 13 }}>
+                        <input type="checkbox" disabled={roleForm.isSystemAdmin} checked={Boolean(roleForm.openAiAssistantOnStartup)} onChange={(event) => setRoleForm({ ...roleForm, openAiAssistantOnStartup: event.target.checked })} />
+                        Yapay Zekâ Asistanı oturum açılışında otomatik açılsın
+                    </label>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 12 }}>{permissionGroups.map((group) => <fieldset key={group.group} style={{ minWidth: 0, border: '1px solid #e2e8f0', borderRadius: 7, padding: 10 }}><legend style={{ padding: '0 5px', fontSize: 12, fontWeight: 700, color: '#475569' }}>{group.group}</legend>{group.permissions.map((permission) => <label key={permission.code} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '4px 0', fontSize: 12, color: '#334155' }}><input type="checkbox" disabled={roleForm.isSystemAdmin} checked={roleForm.permissionCodes.includes(permission.code)} onChange={() => togglePermission(permission.code)} />{permission.name}</label>)}</fieldset>)}</div>
-                    <button disabled={busy || roleForm.isSystemAdmin} type="submit" style={{ ...buttonStyle, marginTop: 14, background: '#2563eb', color: '#fff', borderColor: '#2563eb' }}>{roleForm.isSystemAdmin ? 'Değiştirilemeyen Admin rolü' : 'Rol izinlerini kaydet'}</button>
+                    <button disabled={busy || roleForm.isSystemAdmin} type="submit" style={{ ...buttonStyle, marginTop: 14, background: '#2563eb', color: '#fff', borderColor: '#2563eb' }}>{roleForm.isSystemAdmin ? 'Değiştirilemeyen Admin rolü' : 'Rol ve açılış ayarını kaydet'}</button>
                 </form>
             </div> : <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 300px) minmax(0, 1fr)', gap: 20, marginTop: 20, alignItems: 'start' }}>
                 <section style={{ padding: 14, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}>
-                    <strong>Gruplar</strong>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><strong>Gruplar</strong><select value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)} style={{ ...inputStyle, padding: '6px' }}><option value="all">Tümü</option><option value="active">Etkin</option><option value="inactive">Pasif</option></select></div>
                     <div style={{ display: 'grid', gap: 7, marginTop: 10 }}>
-                        {groups.map((group) => <button type="button" key={group.id} onClick={() => setGroupForm({ ...group, roleId: group.roleId ? String(group.roleId) : '', permissionOverrides: [...group.permissionOverrides] })} style={{ ...buttonStyle, textAlign: 'left', background: groupForm.id === group.id ? '#dbeafe' : '#fff' }}>{group.isEveryone ? '🔒 ' : ''}{group.name} · {group.users?.length ?? group.userIds?.length ?? 0} kullanıcı</button>)}
+                        {groups.filter((group) => groupFilter === 'all' || (groupFilter === 'active' ? group.isActive : !group.isActive)).map((group) => <div key={group.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 6 }}><button type="button" onClick={() => setGroupForm({ ...group, roleId: group.roleId ? String(group.roleId) : '', roleIds: group.roleIds || (group.roleId ? [group.roleId] : []), permissionOverrides: [...group.permissionOverrides] })} style={{ ...buttonStyle, textAlign: 'left', background: groupForm.id === group.id ? '#dbeafe' : '#fff' }}>{group.isEveryone ? '🔒 ' : ''}{group.name} · {group.users?.length ?? group.userIds?.length ?? 0} kullanıcı</button>{!group.isEveryone && <button type="button" disabled={busy} onClick={() => setStatus('groups', group, !group.isActive)} style={buttonStyle}>{group.isActive ? 'Pasif yap' : 'Etkin yap'}</button>}</div>)}
                         <button type="button" onClick={() => setGroupForm(emptyGroup)} style={{ ...buttonStyle, borderStyle: 'dashed' }}>+ Yeni grup</button>
                     </div>
                 </section>
@@ -154,9 +224,18 @@ export default function UserAdminPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
                         <strong style={{ whiteSpace: 'nowrap' }}>Grup adı</strong>
                         <input required maxLength="80" disabled={groupForm.isEveryone} value={groupForm.name} onChange={(event) => setGroupForm({ ...groupForm, name: event.target.value })} style={{ ...inputStyle, flex: 1 }} />
-                        <select disabled={groupForm.isEveryone} value={groupForm.roleId} onChange={(event) => setGroupForm({ ...groupForm, roleId: event.target.value })} style={inputStyle}>
-                            <option value="">Ek rol yok</option>{roles.filter((role) => !role.isSystemAdmin).map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
-                        </select>
+                        <fieldset disabled={groupForm.isEveryone} style={{ border: '1px solid #e2e8f0', borderRadius: 7, padding: 8, margin: 0 }}>
+                            <legend style={{ padding: '0 5px', fontSize: 12, fontWeight: 700, color: '#475569' }}>Atanan roller</legend>
+                            {roles.filter((role) => !role.isSystemAdmin && role.isActive).map((role) => <label key={role.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '3px 0', fontSize: 12 }}>
+                                <input type="checkbox" checked={(groupForm.roleIds || []).includes(role.id)} onChange={(event) => setGroupForm((current) => {
+                                    const roleIds = event.target.checked
+                                        ? [...(current.roleIds || []), role.id]
+                                        : (current.roleIds || []).filter((id) => id !== role.id);
+                                    return { ...current, roleIds, roleId: roleIds[0] || '' };
+                                })} />
+                                {role.name}
+                            </label>)}
+                        </fieldset>
                     </div>
                     {groupForm.isEveryone && <div style={{ marginBottom: 12, padding: 10, borderRadius: 7, background: '#eff6ff', color: '#1e40af', fontSize: 12 }}>Tüm mevcut ve yeni kullanıcılar Everyone grubuna otomatik eklenir. Üyelik ve grup adı sabittir; bu ekrandan gruba izin verip kaldırabilirsiniz.</div>}
                     {!groupForm.isEveryone && groupForm.users?.length > 0 && <div style={{ marginBottom: 12, color: '#64748b', fontSize: 12 }}>Üyeler: {groupForm.users.map((user) => user.displayName || user.userName).join(', ')}</div>}

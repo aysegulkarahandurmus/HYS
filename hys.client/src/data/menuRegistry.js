@@ -82,6 +82,7 @@ export const MENU_TREE = [
         label: 'Sistem',
         icon: '⚙',
         children: [
+            { id: 'user-admin', label: '👥 Kullanıcı ve Yetki Yönetimi', ready: true, favorite: true, permission: 'users.manage', aliases: ['kullanıcı yetki ekranı', 'kullanıcı yönetimi', 'kullanıcı listesi', 'kullanıcılar', 'rol izinleri', 'rol listesi', 'roller', 'yetki grubu listesi', 'kullanıcı grupları', 'gruplar'] },
             { id: 'favorites', label: 'Sık Kullanılanlar', icon: '⭐', public: true, aliases: ['favoriler'] },
             { id: 'excel-import', label: 'Excel / Toplu Veri Aktarımı', icon: '📊', ready: true, favorite: true, permission: 'data-import.read', aliases: ['aktarım', 'veri aktarımı', 'excel aktarım', 'toplu veri aktarımı', 'excel içe aktarım'] },
             { id: 'ai-assistant', label: 'Yapay Zeka Asistanı', icon: '✨', ready: true, public: true, aliases: ['yapay zeka asistanı'] },
@@ -95,9 +96,8 @@ export const MENU_TREE = [
                     { id: 'integration-params', label: 'ERP / API Bağlantı Tanımları', ready: true, favorite: true, permission: 'integrations.menu', aliases: ['dış bağlantı tanımları', 'erp bağlantıları', 'api bağlantıları'] },
                     { id: 'shortcuts', label: '⌨ Kısayol Ayarları', ready: true, favorite: false, permission: 'settings.read', aliases: ['klavye kısayolları'] },
                     { id: 'startup-setting', label: '🚀 Açılış Sayfası Ayarı', ready: true, favorite: false, permission: 'settings.read', aliases: ['başlangıç sayfası'] },
-                    { id: 'user-admin', label: '👥 Kullanıcı ve Yetki Yönetimi', ready: true, favorite: true, permission: 'users.manage', aliases: ['kullanıcı yetki ekranı', 'kullanıcı yönetimi', 'kullanıcı listesi', 'kullanıcılar', 'rol izinleri', 'rol listesi', 'roller', 'yetki grubu listesi', 'kullanıcı grupları', 'gruplar'] },
                     { id: 'permission-catalog', label: 'Yetki Kataloğu', ready: true, favorite: true, permission: 'users.manage' },
-                    { id: 'account-security', label: '🔐 Hesap Güvenliği', ready: true, favorite: true, public: true, aliases: ['parola değiştirme', 'authenticator ayarları', 'iki faktörlü doğrulama'] },
+                    { id: 'account-security', label: '🔐 Hesap Güvenliği', ready: true, favorite: true, permission: 'account-security.read', aliases: ['parola değiştirme', 'authenticator ayarları', 'iki faktörlü doğrulama'] },
                     { id: 'appearance-settings', label: '🎨 Görünüm ve Kişiselleştirme', ready: true, favorite: true, public: true, aliases: ['görünüm ayarları', 'tema ayarları', 'renk şeması', 'arayüz kişiselleştirme'] },
                 ],
             },
