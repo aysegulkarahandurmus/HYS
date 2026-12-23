@@ -2,6 +2,14 @@
 
 Bu dosyayi yeni bir yapay zeka oturumuna baslangic baglami olarak ver. Ilk olarak tum depoyu bastan tarama; once bu dosyayi, `git status --short`, ilgili ekran/API dosyalarini ve kullanici istegini oku. Mevcut yerel degisiklikleri koru; `reset`, `checkout`, stash silme veya kullanicidan izin almadan commit/push yapma. Istenen degisikligi mevcut HYS mimarisine gore tamamla, kucuk kapsamli testleri calistir ve sonucu dogrula.
 
+## Guncel devam noktasi
+
+- Son gonderilen ana commit `8e1dd57 Add initial work order screen`; `master` dalinda `origin/master` ile eslesiyordu.
+- Kullanici SYS `Assets` ekranindaki "Asset" kavramini HYS'deki bakim yapilabilen varlik olarak acikladi. Her demirbas bakim gerektirmez; varlik kartindaki `RequiresMaintenance` alani bu ayrimi yapar.
+- Guncel yerel degisiklikler varlik kartina SYS VarlikListesi alanlarini ekler (kapı/plaka, sahip, sase/motor no, renk, sorumlu/telefon), bakim gerektiren varliklari Is Emri secim listesine sunar ve secilen varligin ayrintilarini formda gosterir.
+- Is Emri icin gelistirme ortamina ozel, idempotent test verisi `HYS/Data/WorkOrderDevelopmentSeeder.cs` ile eklenir: durum, oncelik, tur, is tipi, bekleme nedeni icin birer tanim ve bir test varligi. Seeder yalnizca Development ortaminda cagrilir; production veritabanina test verisi eklenmez.
+- Kullanici, bu degisiklik push edildikten sonra `D:\Visual Studio\SYS_20241211\SYS\SYS\Current` referans kismina gecilmesini istedi; bu bolum henuz incelenmedi veya gelistirilmedi.
+
 ## Aktif kullanici istegi ve devam noktasi
 
 Kullanici Is Emri ana sayfasini tasarlamaya baslamamizi istedi. Guncel GitHub kodu cekildi; calisma agacinda Is Emirleri icin ilk ekran/API/model/migration taslagi bulunuyor ve yerel uygulama calisiyor. Kullanici tasarim icin eski sistemdeki su sayfayi referans almamiza izin verdi:
@@ -20,7 +28,7 @@ Kullanici acikca bu asamada **stok dusumu ve maliyet hesaplamasi yapilmamasini**
 
 - Depo: `durmusmuammer/HYS`, calisma klasoru `C:\Users\MUAMMER\orca\projects\Home`.
 - Aktif dal `master`; son cekilen GitHub commit'i `0b8f541` (`Improve mobile UI and user permission diagnostics`).
-- Is Emri degisiklikleri commit/push edilmedi. `git status --short` ile mevcut staged/unstaged dosyalari kontrol et; `HYS/Data/AppDbContext.cs`, migration snapshot'i, permission dosyalari, `docs/ui-standards.md`, `hys.client/src/App.jsx`, `hys.client/src/data/menuRegistry.js`, `hys.client/src/data/userGuide.json` ve yeni WorkOrders model/controller/page/migration dosyalarinda yerel calisma vardir.
+- Ilk Is Emri degisiklikleri `8e1dd57` commit'iyle push edildi. Bu yeni Assets/varlik gelistirmeleri ise kullanici ayrica istemedikce commit/push edilmemeli.
 - Guncel upstream ile eski degisiklikler stash uzerinden birlestirildi. `stash@{0}` girdisi guvenlik icin hala duruyor; incelemeden silme ya da yeniden pop etme. `App.jsx` conflict'i cozuldu ve merge marker kalmadigi dogrulandi.
 - Yerel migration otomasyonu `scripts/migrate.ps1` ile calistirildi. Yerel DB'ye o anki bekleyen GitHub migration'lari uygulandi; Is Emri migration'i de mevcut yerel DB'de uygulanmis durumdadir. Baglanti bilgisini user secrets/ignored config'de tut; hicbir zaman repoya yazma.
 - En son dogrulamada `dotnet build HYS\HYS.csproj --no-restore`, `npm run build` (hys.client dizininde) ve `dotnet ef migrations has-pending-model-changes` basariliydi. Mevcut, ilgisiz uyarilar: AdminController nullable uyarilari, DataImportController CA2024, React bundle buyukluk uyarisi. Referans commit 0b8f541'in coklu rol/permission ve mobil degisikliklerini geri alma.

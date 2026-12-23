@@ -38,9 +38,9 @@ public sealed class WorkOrdersController(AppDbContext db) : ControllerBase
             .ToListAsync(cancellationToken);
         var assets = await db.FixedAssets
             .AsNoTracking()
-            .Where(asset => asset.IsActive)
+            .Where(asset => asset.IsActive && asset.RequiresMaintenance)
             .OrderBy(asset => asset.Code)
-            .Select(asset => new WorkOrderAssetDto(asset.Id, asset.Code, asset.Name))
+            .Select(asset => ToAssetDto(asset))
             .ToListAsync(cancellationToken);
 
         return Ok(new WorkOrderLookupsDto(definitions, assets));
@@ -103,8 +103,10 @@ public sealed class WorkOrdersController(AppDbContext db) : ControllerBase
         if (status is null) return "Etkin bir iş emri durumu seçilmelidir.";
 
         if (request.AssetId is not null &&
-            !await db.FixedAssets.AnyAsync(asset => asset.Id == request.AssetId && asset.IsActive, cancellationToken))
-            return "Seçilen demirbaş bulunamadı veya kullanım dışı.";
+            !await db.FixedAssets.AnyAsync(
+                asset => asset.Id == request.AssetId && asset.IsActive && asset.RequiresMaintenance,
+                cancellationToken))
+            return "Seçilen varlık bulunamadı, kullanım dışı veya bakım gerektirmiyor.";
 
         if (!await IsActiveDefinitionAsync(request.PriorityId, "priority", cancellationToken))
             return "Seçilen öncelik bulunamadı veya kullanım dışı.";
@@ -159,7 +161,7 @@ public sealed class WorkOrdersController(AppDbContext db) : ControllerBase
             order.Title,
             order.Description,
             order.AssetId,
-            order.Asset is null ? null : new WorkOrderAssetDto(order.Asset.Id, order.Asset.Code, order.Asset.Name),
+            order.Asset is null ? null : ToAssetDto(order.Asset),
             order.StatusId,
             status,
             order.PriorityId,
@@ -179,6 +181,23 @@ public sealed class WorkOrdersController(AppDbContext db) : ControllerBase
 
     private static WorkOrderDefinitionDto? ToDefinitionDto(WorkOrderDefinition? definition) =>
         definition is null ? null : new WorkOrderDefinitionDto(definition.Id, definition.Kind, definition.Code, definition.Name);
+
+    private static WorkOrderAssetDto ToAssetDto(FixedAsset asset) =>
+        new(
+            asset.Id,
+            asset.Code,
+            asset.Name,
+            asset.Category,
+            asset.Brand,
+            asset.Model,
+            asset.SerialNumber,
+            asset.PlateNumber,
+            asset.OwnerName,
+            asset.ChassisNumber,
+            asset.EngineNumber,
+            asset.Color,
+            asset.ResponsibleName,
+            asset.ResponsiblePhone);
 
     private static DateTime? ToUtcDate(DateTime? value) =>
         value is null ? null : DateTime.SpecifyKind(value.Value.Date, DateTimeKind.Utc);
@@ -200,7 +219,21 @@ public sealed record SaveWorkOrderRequest(
     DateTime? PlannedEndAtUtc);
 
 public sealed record WorkOrderDefinitionDto(int Id, string Kind, string Code, string Name);
-public sealed record WorkOrderAssetDto(int Id, string Code, string Name);
+public sealed record WorkOrderAssetDto(
+    int Id,
+    string Code,
+    string Name,
+    string Category,
+    string? Brand,
+    string? Model,
+    string? SerialNumber,
+    string? PlateNumber,
+    string? OwnerName,
+    string? ChassisNumber,
+    string? EngineNumber,
+    string? Color,
+    string? ResponsibleName,
+    string? ResponsiblePhone);
 public sealed record WorkOrderLookupsDto(
     IReadOnlyList<WorkOrderDefinitionDto> Definitions,
     IReadOnlyList<WorkOrderAssetDto> Assets);

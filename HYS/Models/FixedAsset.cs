@@ -25,6 +25,29 @@ public sealed class FixedAsset
     [MaxLength(100)]
     public string? SerialNumber { get; set; }
 
+    [MaxLength(50)]
+    public string? PlateNumber { get; set; }
+
+    [MaxLength(150)]
+    public string? OwnerName { get; set; }
+
+    [MaxLength(100)]
+    public string? ChassisNumber { get; set; }
+
+    [MaxLength(100)]
+    public string? EngineNumber { get; set; }
+
+    [MaxLength(80)]
+    public string? Color { get; set; }
+
+    [MaxLength(100)]
+    public string? ResponsibleName { get; set; }
+
+    [MaxLength(40)]
+    public string? ResponsiblePhone { get; set; }
+
+    public bool RequiresMaintenance { get; set; }
+
     public DateTime? PurchaseDate { get; set; }
 
     [Column(TypeName = "decimal(18,2)")]

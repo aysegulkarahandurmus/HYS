@@ -13,7 +13,7 @@ const API_URL = 'https://localhost:7027/api/work-orders';
 const columns = [
     { key: 'number', label: 'İş Emri No', value: (row) => row.number },
     { key: 'title', label: 'Konu', value: (row) => row.title },
-    { key: 'assetName', label: 'Demirbaş', value: (row) => row.asset?.name || 'Genel bakım' },
+    { key: 'assetName', label: 'Varlık', value: (row) => row.asset?.name || 'Genel bakım' },
     { key: 'statusName', label: 'Durum', value: (row) => row.status?.name || '-' },
     { key: 'priorityName', label: 'Öncelik', value: (row) => row.priority?.name || '-' },
     { key: 'typeName', label: 'Tür', value: (row) => row.type?.name || '-' },
@@ -97,6 +97,7 @@ function WorkOrdersPage() {
     const canIssueMaterials = hasPermission('work-orders.material-issue');
     const statuses = lookups.definitions.filter((definition) => definition.kind === 'status');
     const selectedOrder = orders.find((order) => order.id === selectedId);
+    const selectedAsset = lookups.assets.find((asset) => String(asset.id) === formData.assetId);
 
     useEffect(() => {
         let cancelled = false;
@@ -139,6 +140,9 @@ function WorkOrdersPage() {
             order.title,
             order.asset?.code,
             order.asset?.name,
+            order.asset?.code,
+            order.asset?.plateNumber,
+            order.asset?.chassisNumber,
             order.status?.name,
             order.priority?.name,
             order.type?.name,
@@ -232,7 +236,7 @@ function WorkOrdersPage() {
     const updateForm = (field, value) => setFormData((current) => ({ ...current, [field]: value }));
     const definitionsOf = (kind) => lookups.definitions.filter((definition) => definition.kind === kind);
     const groups = [
-        { key: 'assetName', label: 'Demirbaş' },
+        { key: 'assetName', label: 'Varlık' },
         { key: 'statusName', label: 'Durum' },
         { key: 'priorityName', label: 'Öncelik' },
         { key: 'typeName', label: 'Tür' },
@@ -389,7 +393,28 @@ function WorkOrdersPage() {
                             <SelectField label="İş Emri Türü" value={formData.typeId} onChange={(value) => updateForm('typeId', value)} options={definitionsOf('type')} />
                             <SelectField label="İş Tipi" value={formData.workTypeId} onChange={(value) => updateForm('workTypeId', value)} options={definitionsOf('work-type')} />
                             <SelectField label="Bekleme Nedeni" value={formData.waitingReasonId} onChange={(value) => updateForm('waitingReasonId', value)} options={definitionsOf('waiting-reason')} />
-                            <SelectField label="Demirbaş" value={formData.assetId} onChange={(value) => updateForm('assetId', value)} options={lookups.assets.map((asset) => ({ id: asset.id, name: `${asset.code} - ${asset.name}` }))} />
+                            <SelectField label="Varlık" value={formData.assetId} onChange={(value) => updateForm('assetId', value)} options={lookups.assets.map((asset) => ({ id: asset.id, name: `${asset.code} - ${asset.name}${asset.plateNumber ? ` (${asset.plateNumber})` : ''}` }))} />
+                            {selectedAsset && (
+                                <div style={{ gridColumn: '1 / -1', padding: '12px', border: '1px solid #cbd5e1', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
+                                    <strong style={{ display: 'block', marginBottom: '8px', fontSize: '13px' }}>Varlık Bilgileri</strong>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px 14px', fontSize: '12px', color: '#475569' }}>
+                                        {[
+                                            ['Kategori', selectedAsset.category],
+                                            ['Marka / Model', [selectedAsset.brand, selectedAsset.model].filter(Boolean).join(' / ')],
+                                            ['Kapı / Plaka No', selectedAsset.plateNumber],
+                                            ['Şase No', selectedAsset.chassisNumber],
+                                            ['Motor No', selectedAsset.engineNumber],
+                                            ['Seri No', selectedAsset.serialNumber],
+                                            ['Renk', selectedAsset.color],
+                                            ['Araç Sahibi', selectedAsset.ownerName],
+                                            ['Sorumlu', selectedAsset.responsibleName],
+                                            ['Telefon', selectedAsset.responsiblePhone],
+                                        ].filter(([, value]) => value).map(([label, value]) => (
+                                            <div key={label}><span style={{ color: '#64748b' }}>{label}: </span><strong>{value}</strong></div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                             <DateField label="Talep Tarihi *" required value={formData.requestedAtUtc} onChange={(value) => updateForm('requestedAtUtc', value)} />
                             <DateField label="Planlanan Başlangıç" value={formData.plannedStartAtUtc} onChange={(value) => updateForm('plannedStartAtUtc', value)} />
                             <DateField label="Planlanan Bitiş" value={formData.plannedEndAtUtc} onChange={(value) => updateForm('plannedEndAtUtc', value)} />

@@ -43,7 +43,7 @@ export const MENU_TREE = [
                 label: 'Tanımlar',
                 icon: '📁',
                 screens: [
-                    { id: 'asset-cards', label: 'Demirbaş Tanımları', ready: true, favorite: true, permission: 'fixed-assets.menu', aliases: ['demirbaş listesi', 'demirbaşlar'] },
+                    { id: 'asset-cards', label: 'Varlık Tanımları', ready: true, favorite: true, permission: 'fixed-assets.menu', aliases: ['demirbaş listesi', 'demirbaşlar', 'varlık listesi', 'varlıklar'] },
                 ],
             },
         ],

@@ -35,6 +35,14 @@ public sealed class FixedAssetsController : ControllerBase
                 asset.Brand,
                 asset.Model,
                 asset.SerialNumber,
+                asset.PlateNumber,
+                asset.OwnerName,
+                asset.ChassisNumber,
+                asset.EngineNumber,
+                asset.Color,
+                asset.ResponsibleName,
+                asset.ResponsiblePhone,
+                asset.RequiresMaintenance,
                 asset.PurchaseDate,
                 asset.PurchaseCost,
                 asset.Description,
@@ -60,6 +68,7 @@ public sealed class FixedAssetsController : ControllerBase
         asset.Brand = Clean(asset.Brand);
         asset.Model = Clean(asset.Model);
         asset.SerialNumber = Clean(asset.SerialNumber);
+        CleanAssetDetails(asset);
         asset.Description = Clean(asset.Description);
         asset.CreatedAt = DateTime.UtcNow;
         _db.FixedAssets.Add(asset);
@@ -82,12 +91,31 @@ public sealed class FixedAssetsController : ControllerBase
         asset.Brand = Clean(updated.Brand);
         asset.Model = Clean(updated.Model);
         asset.SerialNumber = Clean(updated.SerialNumber);
+        asset.PlateNumber = Clean(updated.PlateNumber);
+        asset.OwnerName = Clean(updated.OwnerName);
+        asset.ChassisNumber = Clean(updated.ChassisNumber);
+        asset.EngineNumber = Clean(updated.EngineNumber);
+        asset.Color = Clean(updated.Color);
+        asset.ResponsibleName = Clean(updated.ResponsibleName);
+        asset.ResponsiblePhone = Clean(updated.ResponsiblePhone);
+        asset.RequiresMaintenance = updated.RequiresMaintenance;
         asset.PurchaseDate = updated.PurchaseDate;
         asset.PurchaseCost = updated.PurchaseCost;
         asset.Description = Clean(updated.Description);
         asset.IsActive = updated.IsActive;
         await _db.SaveChangesAsync(cancellationToken);
         return Ok(asset);
+    }
+
+    private static void CleanAssetDetails(FixedAsset asset)
+    {
+        asset.PlateNumber = Clean(asset.PlateNumber);
+        asset.OwnerName = Clean(asset.OwnerName);
+        asset.ChassisNumber = Clean(asset.ChassisNumber);
+        asset.EngineNumber = Clean(asset.EngineNumber);
+        asset.Color = Clean(asset.Color);
+        asset.ResponsibleName = Clean(asset.ResponsibleName);
+        asset.ResponsiblePhone = Clean(asset.ResponsiblePhone);
     }
 
     private async Task<string?> ValidateAssetAsync(FixedAsset asset, int? excludedId, CancellationToken cancellationToken)

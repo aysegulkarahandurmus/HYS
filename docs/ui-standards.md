@@ -25,6 +25,7 @@ Giris, yapay zeka asistani, yardim ve ayarlar gibi tablo disi ekranlar kendi ama
 - Is emri malzeme cikisi `work-orders.material-issue` izniyle korunur; bu izin stok hareketini kendiliginden baslatmaz.
 - Is emri maliyet alanlari `work-orders.cost.read` izni olmadan arayuzde gosterilmez ve API'den sunulmaz.
 - Malzeme stok dusumu ve maliyet hesaplama, ilgili entegrasyon asamasi tamamlanana kadar gerceklesmez.
+- Varlik/demirbas kartlarinda `Bakim gerektirir` secenegi acik olan kayitlar Is Emri varlik listesinde secilebilir; diger demirbaslar genel varlik listesinde kalir ancak Is Emri varligi olarak kullanilmaz.
 
 ## Gelistirme kontrol listesi
 
