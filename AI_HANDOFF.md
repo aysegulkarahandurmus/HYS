@@ -1,64 +1,100 @@
-# HYS AI Handoff
+# HYS AI Handoff / Devam Komutu
 
-This repository is an ASP.NET Core 10 / Entity Framework Core SQL Server application for HYS with a separate React/Vite client.
+Bu dosyayi yeni bir yapay zeka oturumuna baslangic baglami olarak ver. Ilk olarak tum depoyu bastan tarama; once bu dosyayi, `git status --short`, ilgili ekran/API dosyalarini ve kullanici istegini oku. Mevcut yerel degisiklikleri koru; `reset`, `checkout`, stash silme veya kullanicidan izin almadan commit/push yapma. Istenen degisikligi mevcut HYS mimarisine gore tamamla, kucuk kapsamli testleri calistir ve sonucu dogrula.
 
-## Continue locally
+## Aktif kullanici istegi ve devam noktasi
 
-1. Open `C:\Muammer\Projects\HYS`.
-2. Review `git status --short` and the current commit conventions.
-3. Use the local SQL Server LocalDB instance `HYS` for development. Local connection configuration belongs in ignored `HYS/appsettings.json` or user secrets; use `HYS/appsettings.Example.json` only as a non-secret template.
-4. Never add passwords, connection strings containing secrets, tokens, or API keys to tracked files. The configured local connection uses Windows/Integrated Security.
-5. Apply pending schema changes:
+Kullanici Is Emri ana sayfasini tasarlamaya baslamamizi istedi. Guncel GitHub kodu cekildi; calisma agacinda Is Emirleri icin ilk ekran/API/model/migration taslagi bulunuyor ve yerel uygulama calisiyor. Kullanici tasarim icin eski sistemdeki su sayfayi referans almamiza izin verdi:
 
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\migrate.ps1
-   ```
+`D:\Visual Studio\SYS_20241211\SYS\SYS\WorkOrders\IsEmriListesi.aspx`
 
-6. Dry-run the generated migration SQL:
+Ilgili eski kod-behind:
 
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\migrate.ps1 -DryRun
-   ```
+`D:\Visual Studio\SYS_20241211\SYS\SYS\WorkOrders\IsEmriListesi.aspx.cs`
 
-7. Run the focused automation check:
+Eski ASP.NET Web Forms/DevExpress kodunu kopyalama. Yalnizca is akisini ve alanlari referans al; React + ASP.NET Core + EF Core deseninde uygula. Eski listede onemli gorunen alanlar: is emri no, tur, is tipi, oncelik, durum, sevkiyat/arıza tarih-saatleri, fis turu, cikis ambari, cari, arac/plaka, motor/sase no, KM, talep eden/sorumlu, aciklama, planlanan baslangic/bitis, yapilan isler. Is emri detayinda malzeme ve servis/iscilik satirlari da eski sistemde var; bunlarin API/veri baglantilari HYS'de henüz tamamlanmadi.
 
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-MigrationAutomation.ps1
-   ```
+Kullanici acikca bu asamada **stok dusumu ve maliyet hesaplamasi yapilmamasini** secti. Bunlar sonraki asamaya birakilmali. Ayri yetkiler tanimlandi: `work-orders.material-issue` ve `work-orders.cost.read`. Su an bunlar sadece izin katalogu/middleware ve ekrandaki yetki farkindaligi icin hazirliktir; malzeme cikis endpoint'i, maliyet endpoint'i, stok hareketi olusturma veya maliyet hesabi varmis gibi davranma. Maliyet API'si henuz yoktur; izin olmayan kullaniciya maliyet verisi donulmemelidir.
 
-## Migration conventions
+## Depo ve yerel durum
 
-- EF Core migrations live in `HYS/Migrations`.
-- `AppDbContext` is in `HYS/Data/AppDbContext.cs`; entity configuration also lives there.
-- Create migrations with the repository project:
+- Depo: `durmusmuammer/HYS`, calisma klasoru `C:\Users\MUAMMER\orca\projects\Home`.
+- Aktif dal `master`; son cekilen GitHub commit'i `0b8f541` (`Improve mobile UI and user permission diagnostics`).
+- Is Emri degisiklikleri commit/push edilmedi. `git status --short` ile mevcut staged/unstaged dosyalari kontrol et; `HYS/Data/AppDbContext.cs`, migration snapshot'i, permission dosyalari, `docs/ui-standards.md`, `hys.client/src/App.jsx`, `hys.client/src/data/menuRegistry.js`, `hys.client/src/data/userGuide.json` ve yeni WorkOrders model/controller/page/migration dosyalarinda yerel calisma vardir.
+- Guncel upstream ile eski degisiklikler stash uzerinden birlestirildi. `stash@{0}` girdisi guvenlik icin hala duruyor; incelemeden silme ya da yeniden pop etme. `App.jsx` conflict'i cozuldu ve merge marker kalmadigi dogrulandi.
+- Yerel migration otomasyonu `scripts/migrate.ps1` ile calistirildi. Yerel DB'ye o anki bekleyen GitHub migration'lari uygulandi; Is Emri migration'i de mevcut yerel DB'de uygulanmis durumdadir. Baglanti bilgisini user secrets/ignored config'de tut; hicbir zaman repoya yazma.
+- En son dogrulamada `dotnet build HYS\HYS.csproj --no-restore`, `npm run build` (hys.client dizininde) ve `dotnet ef migrations has-pending-model-changes` basariliydi. Mevcut, ilgisiz uyarilar: AdminController nullable uyarilari, DataImportController CA2024, React bundle buyukluk uyarisi. Referans commit 0b8f541'in coklu rol/permission ve mobil degisikliklerini geri alma.
+- API ve Vite yerel olarak baslatildi ve HTTP 200 ile dogrulandi: `https://localhost:7027` ve `http://localhost:57383`. Baslamadan once portlari kontrol et; onceki surec durduysa yeniden baslat.
 
-  ```powershell
-  dotnet ef migrations add <PascalCaseMigrationName> --project .\HYS\HYS.csproj --context AppDbContext
-  ```
+## Simdiye kadar yapilan urun gelistirmeleri
 
-- Review and test the migration, then commit both migration files and the model snapshot.
-- The local database is migrated automatically by `post-commit` after a Git commit. Install or repair the hook locally:
+1. Is Emri tanimlari eklendi: durum, oncelik, tur, is tipi, bekleme nedeni. API, EF tablo/migration'i, permission middleware/catalog kayitlari, menu ve kullanim kilavuzu eklendi.
+2. Is Emri ana ekraninin ilk surumu eklendi. Kayit listesi, arama, siralama, sayfalama/gruplama, Excel export yetkisi; yeni kayit/duzenleme formu; demirbas, durum, oncelik, tur, is tipi, bekleme nedeni, aciklama ve talep/plan tarihleri vardir.
+3. API `GET api/work-orders`, `GET api/work-orders/lookups`, `POST api/work-orders`, `PUT api/work-orders/{id}` olarak uygulanmistir. Lookup verileri aktif tanim ve demirbaslardan gelir; temel alan dogrulamalari vardir.
+4. Is emri ana sayfasi `hys.client/src/pages/WorkOrdersPage.jsx`; API `HYS/Controllers/WorkOrdersController.cs`; entity `HYS/Models/WorkOrder.cs`; model konfigurasyonu `HYS/Data/AppDbContext.cs`; ana menu kaydi `hys.client/src/data/menuRegistry.js`.
+5. Ana ekran route'u merkezi menu registry'den cikarilmalidir. Menu/AI navigasyonunda ayri bir ikinci menu veya permission listesi olusturma. Yeni sayfa AI navigasyonunda da gorunmuyorsa menuRegistry ve mevcut assistant intent testlerini incele.
+6. Arayuz standardi `docs/ui-standards.md` icindedir. Liste ekranlari `hys.client/src/pages/ItemsPage.jsx` referansina uyar; var olan ortak tablolar/hooks ve `ScreenFrame` kullanilir. Icerik davranisi ozel olabilir, tema/typography tutarli kalmali.
+7. Onceki commit'lerde auth, rol/izin sistemi, audit, AI intent/navigation, mobil uyumluluk ve UI standardizasyonu gelistirildi. Son cekilen `0b8f541` birden cok rol, AI ekran navigasyonu ve mobil UI/permission diagnostics duzeltmeleri icerir; bu altyapiyi koru.
 
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-post-commit-hook.ps1
-  ```
+## Yetki modeli
 
-The hook is machine-local and is not tracked in Git. The repository script it invokes is tracked and is safe to run manually.
+- Modulu/menuyu gorme: `work-orders.menu`.
+- Is emri listeleme: `work-orders.read`.
+- Olusturma/duzenleme: `work-orders.create`, `work-orders.update`.
+- Raporlama/gruplama ve disa aktarma/yazdirma: mevcut standart `work-orders.report`, `work-orders.export-*`, `work-orders.print` izinleri.
+- Sonraki stok cikisi: `work-orders.material-issue` (hazirlik var, endpoint/stock movement davranisi yok).
+- Sonraki maliyet goruntuleme: `work-orders.cost.read` (gercek maliyet verisi/API yok).
+- API erisimini sadece React'te gizlemek yeterli degildir; `HYS/PermissionMiddleware.cs` sunucu tarafindaki zorunlu kontrol noktasi. Yeni maliyet veya malzeme cikis API'lerinde izin eslemesini ve testleri ekle.
 
-## Project structure
+## Mimari ve dosya haritasi
 
-- `HYS/`: ASP.NET Core API, EF Core models/context, migrations, and server configuration.
-- `HYS.API/`: separate weather sample/API project; the main application is `HYS/`.
-- `hys.client/`: React/Vite client.
-- `docs/`: product and implementation documentation.
-- `scripts/`: local database migration and validation automation.
+- `HYS/`: ana ASP.NET Core 10 API, SQL Server/EF Core, permission middleware ve migrations. `HYS.API/` ayri ornek hava durumu projesidir; ana uygulama degil.
+- `hys.client/`: React 19 + Vite istemcisi.
+- `hys.client/src/data/menuRegistry.js`: menu agaci, ekran ID/label/alias/permission ve favori/navigasyon katalogu icin tek kaynak.
+- `hys.client/src/pages/ItemsPage.jsx`: operasyonel liste ekranlari icin gorunum referansi.
+- `hys.client/src/components/`: ortak `SortableTh`, `PaginationBar`, `ColumnGroupingBar`, `GroupedTableRows`, `ColumnVisibilityMenu`, `ExcelExportButton`, `ScreenFrame`.
+- `HYS/Security/EffectivePermissionResolver.cs`: rol/grup/kullanici etkili yetkileri; yeni permission'larin rol yonetimiyle uyumunu burada dogrula.
+- `HYS/PermissionCatalog.cs`: izin kodlari ve kullaniciya gorunen adlari.
+- `HYS/PermissionMiddleware.cs`: tum API endpoint izin eslemesi.
+- `scripts/migrate.ps1`: yerel migration otomasyonu.
 
-## Navigation and AI intent rule
+## Devam ederken yapilacaklar
 
-- Keep menu labels, screen IDs, hierarchy, aliases, and screen permissions in `hys.client/src/data/menuRegistry.js`; derive both rendered menus and AI navigation discovery from that canonical registry.
-- Do not add a separate AI-only screen catalogue or permission map. Add concise domain synonyms only when useful, and rely on shared Turkish normalization and generated list/definition forms for ordinary phrasing.
-- Preserve access checks and return no navigation result when a phrase is ambiguous. Add focused tests for new screens and intent variants when changing this registry or the resolver.
+1. `git status --short` ve `git diff`/`git diff --cached` ile tum mevcut yerel degisiklikleri oku; hicbirini atma. WorkOrders branch/dal yapisi olmadigini, dosyalarin calisma agacinda oldugunu unutma.
+2. Referans ASPX/CS'deki liste alanlarini kullanici akisina gore ayikla; HYS'deki aktif model/lookup'larla dogrula. HYS'de henüz olmayan cari, arac, personel, ambar secimleri veya servis kalemleri icin uydurma API/veri uretme. Gerekirse bu alanlari sonraki asama olarak ayir.
+3. Mevcut ilk ekranin UX'ini referansla gelistir: ana liste, filtre/siralama, uygun form ve detay akislarini ItemsPage standardina yaklastir; surekli tum kayitlari cekme/filtreleme buyurse server-side pagination ihtiyacini degerlendir.
+4. Her yeni islev icin backend validasyonu, izin ve hata davranisini UI ile birlikte ele al. Maliyet ve stok islemlerini kullanici yeniden onaylamadan ekleme.
+5. Migration'i `dotnet ef migrations list --project .\HYS\HYS.csproj` ve `dotnet ef migrations has-pending-model-changes --project .\HYS\HYS.csproj` ile incele. Migration uygulamadan once yalnizca yerel konfigurasyonu kullandigini kontrol et.
+6. API build, client build ve ilgili hedefli lint/testleri calistir. Var olan ilgisiz uyarilari yeni hatalardan ayir.
+7. Kullanici ayrica istemedikce commit/push etme; ilk olarak Orca/local test icin calisir halini goster ve kullanici geri bildirimini bekle.
 
-## Commit conventions
+## Yerel calistirma
 
-Use short imperative English summaries, for example `Add work order definitions and standardize screens`.
+Bu repoda:
+
+```powershell
+dotnet run --project .\HYS\HYS.csproj --launch-profile https
+```
+
+Client:
+
+```powershell
+Set-Location .\hys.client
+npm.cmd run dev
+```
+
+Migration:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\migrate.ps1
+```
+
+NPM komutlari `hys.client` dizinindeki `package.json` dosyasindan calisir; repository root'ta `npm run` calistirma.
+
+## Git commit conventions
+
+Kisa, eylem belirten Ingilizce commit mesaji kullan; commit gerekiyorsa su trailer'i ekle:
+
+```text
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+```

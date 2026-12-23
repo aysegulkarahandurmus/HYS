@@ -80,6 +80,18 @@
     ]
   },
   {
+    "id": "work-orders",
+    "category": "Bakım yönetimi",
+    "title": "İş Emirleri",
+    "keywords": ["iş emri", "bakım", "demirbaş", "öncelik", "durum"],
+    "summary": "Bakım kayıtlarını durum, öncelik, iş tipi ve planlanan tarihlerle takip edin.",
+    "steps": [
+      "Bakım Yönetimi > İş Emirleri ekranından yeni kayıt oluşturun veya mevcut kaydı düzenleyin.",
+      "İş emri oluşturabilmek için önce İş Emri Durumları tanımını ekleyin.",
+      "Bu aşamada iş emri temel kayıtları tutulur; malzeme stok düşümü ve maliyet hesabı sonraki aşamalarda etkinleştirilecektir."
+    ]
+  },
+  {
     "id": "work-order-definitions",
     "category": "Bakım yönetimi",
     "title": "İş Emri Tanımları",

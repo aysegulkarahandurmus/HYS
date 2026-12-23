@@ -20,6 +20,7 @@ import AccountSecurityPage from './pages/AccountSecurityPage';
 import AppearanceSettingsPage from './pages/AppearanceSettingsPage';
 import AuditLogsPage from './pages/AuditLogsPage';
 import WorkOrderDefinitionsPage from './pages/WorkOrderDefinitionsPage';
+import WorkOrdersPage from './pages/WorkOrdersPage';
 import { apiFetch, clearAccessToken, getAccessToken } from './apiClient';
 import { setCurrentPermissions } from './auth/permissionAccess';
 import { getScreenById, MENU_TREE, READY_SCREENS, WORK_ORDER_DEFINITION_SCREENS } from './data/menuRegistry';
@@ -873,6 +874,7 @@ function App() {
                 {activePage === 'custody' && <ScreenFrame><AssetCustodiesPage /></ScreenFrame>}
                 {activePage === 'contracts' && <ScreenFrame><SalesContractsPage /></ScreenFrame>}
                 {activePage === 'progress-billing' && <ScreenFrame><ProgressBillingsPage /></ScreenFrame>}
+                {activePage === 'work-orders' && <ScreenFrame><WorkOrdersPage /></ScreenFrame>}
                 {WORK_ORDER_DEFINITION_SCREENS.map((screen) => activePage === screen.id && (
                     <ScreenFrame key={screen.id}>
                         <WorkOrderDefinitionsPage
@@ -889,7 +891,7 @@ function App() {
                 {activePage === 'appearance-settings' && <ScreenFrame><AppearanceSettingsPage value={appearance} onChange={setAppearance} /></ScreenFrame>}
                 {activePage === 'audit-logs' && <ScreenFrame><AuditLogsPage /></ScreenFrame>}
                 {activePage &&
-                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
+                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'work-orders', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
                 !WORK_ORDER_DEFINITION_SCREENS.some((screen) => screen.id === activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>

@@ -20,6 +20,12 @@ Bu standart tum HYS ekranlari icin gecerlidir; ItemsPage yalnizca gorsel referan
 
 Giris, yapay zeka asistani, yardim ve ayarlar gibi tablo disi ekranlar kendi amacina uygun yerlesimi koruyabilir. Bunlar da HYS renk paleti, tipografi, dugme, form ve durum gorunumlerinden ayrilmaz.
 
+## Is emri yetkileri
+
+- Is emri malzeme cikisi `work-orders.material-issue` izniyle korunur; bu izin stok hareketini kendiliginden baslatmaz.
+- Is emri maliyet alanlari `work-orders.cost.read` izni olmadan arayuzde gosterilmez ve API'den sunulmaz.
+- Malzeme stok dusumu ve maliyet hesaplama, ilgili entegrasyon asamasi tamamlanana kadar gerceklesmez.
+
 ## Gelistirme kontrol listesi
 
 - `ItemsPage.jsx` ile karsilastir; yeni ve degistirilen ekranlarda farkli tema olusturma.

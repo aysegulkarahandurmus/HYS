@@ -53,6 +53,7 @@ export const MENU_TREE = [
         label: 'Bakım Yönetimi',
         icon: '🛠',
         children: [
+            { id: 'work-orders', label: 'İş Emirleri', icon: '🛠', permission: 'work-orders.menu', ready: true, favorite: true, aliases: ['iş emirleri', 'bakım işleri', 'arıza kayıtları'] },
             {
                 key: 'work-order-definitions',
                 label: 'Tanımlar',

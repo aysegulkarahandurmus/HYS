@@ -840,6 +840,75 @@ namespace HYS.Migrations
                     b.ToTable("Warehouses");
                 });
 
+            modelBuilder.Entity("HYS.Models.WorkOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("PlannedEndAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PlannedStartAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("PriorityId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("StatusId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("TypeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("WaitingReasonId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WorkTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex("PriorityId");
+
+                    b.HasIndex("RequestedAtUtc");
+
+                    b.HasIndex("StatusId");
+
+                    b.HasIndex("TypeId");
+
+                    b.HasIndex("WaitingReasonId");
+
+                    b.HasIndex("WorkTypeId");
+
+                    b.ToTable("WorkOrders");
+                });
+
             modelBuilder.Entity("HYS.Models.WorkOrderDefinition", b =>
                 {
                     b.Property<int>("Id")
@@ -1073,6 +1142,52 @@ namespace HYS.Migrations
                         .IsRequired();
 
                     b.Navigation("ProgressBilling");
+                });
+
+            modelBuilder.Entity("HYS.Models.WorkOrder", b =>
+                {
+                    b.HasOne("HYS.Models.FixedAsset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.WorkOrderDefinition", "Priority")
+                        .WithMany()
+                        .HasForeignKey("PriorityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.WorkOrderDefinition", "Status")
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HYS.Models.WorkOrderDefinition", "Type")
+                        .WithMany()
+                        .HasForeignKey("TypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.WorkOrderDefinition", "WaitingReason")
+                        .WithMany()
+                        .HasForeignKey("WaitingReasonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.WorkOrderDefinition", "WorkType")
+                        .WithMany()
+                        .HasForeignKey("WorkTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Asset");
+
+                    b.Navigation("Priority");
+
+                    b.Navigation("Status");
+
+                    b.Navigation("Type");
+
+                    b.Navigation("WaitingReason");
+
+                    b.Navigation("WorkType");
                 });
 
             modelBuilder.Entity("HYS.Models.AppRole", b =>

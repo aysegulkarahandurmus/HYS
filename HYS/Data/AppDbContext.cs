@@ -31,6 +31,7 @@ namespace HYS.Data
         public DbSet<ProgressBilling> ProgressBillings { get; set; }
         public DbSet<ProgressBillingLine> ProgressBillingLines { get; set; }
         public DbSet<WorkOrderDefinition> WorkOrderDefinitions { get; set; }
+        public DbSet<WorkOrder> WorkOrders { get; set; }
         public DbSet<AppUser> AppUsers { get; set; }
         public DbSet<AppRole> AppRoles { get; set; }
         public DbSet<AppPermission> AppPermissions { get; set; }
@@ -332,6 +333,45 @@ namespace HYS.Data
             modelBuilder.Entity<WorkOrderDefinition>()
                 .HasIndex(definition => new { definition.Kind, definition.Code })
                 .IsUnique();
+
+            modelBuilder.Entity<WorkOrder>()
+                .HasIndex(order => order.RequestedAtUtc);
+
+            modelBuilder.Entity<WorkOrder>()
+                .HasOne(order => order.Asset)
+                .WithMany()
+                .HasForeignKey(order => order.AssetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WorkOrder>()
+                .HasOne(order => order.Status)
+                .WithMany()
+                .HasForeignKey(order => order.StatusId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WorkOrder>()
+                .HasOne(order => order.Priority)
+                .WithMany()
+                .HasForeignKey(order => order.PriorityId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WorkOrder>()
+                .HasOne(order => order.Type)
+                .WithMany()
+                .HasForeignKey(order => order.TypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WorkOrder>()
+                .HasOne(order => order.WorkType)
+                .WithMany()
+                .HasForeignKey(order => order.WorkTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WorkOrder>()
+                .HasOne(order => order.WaitingReason)
+                .WithMany()
+                .HasForeignKey(order => order.WaitingReasonId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             base.OnModelCreating(modelBuilder);
         }

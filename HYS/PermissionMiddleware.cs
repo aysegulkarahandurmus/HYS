@@ -111,6 +111,14 @@ public sealed class PermissionMiddleware(RequestDelegate next)
         }
         if (controller == "sales-contracts") return Standard("contracts");
         if (controller == "work-order-definitions") return Standard("work-orders");
+        if (controller == "work-orders")
+        {
+            if (parts.Any(part => part.Equals("costs", StringComparison.OrdinalIgnoreCase)))
+                return isRead ? "work-orders.cost.read" : null;
+            if (parts.Any(part => part.Equals("material-issue", StringComparison.OrdinalIgnoreCase)))
+                return isCreate ? "work-orders.material-issue" : null;
+            return Standard("work-orders");
+        }
         if (controller == "progress-billings")
         {
             if (parts.Length > 3 && parts[3].Equals("approve", StringComparison.OrdinalIgnoreCase)) return isCreate ? "progress-billings.approve" : null;
