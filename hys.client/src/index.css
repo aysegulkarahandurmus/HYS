@@ -194,3 +194,194 @@ html[data-theme="dark"] .hys-screen-frame h3 {
         padding: 20px 16px !important;
     }
 }
+
+/* Shared mobile and tablet shell rules */
+html,
+body,
+#root {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.hys-app-shell {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.hys-main-menu {
+    max-width: calc(100vw - 24px);
+}
+
+.hys-screen-frame,
+.hys-items-page,
+.hys-auth-screen {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.hys-screen-frame [style*="overflow-x"],
+.hys-screen-frame [style*="overflow: auto"],
+.hys-items-page [style*="overflow-x"],
+.hys-items-page [style*="overflow: auto"],
+.hys-ai-panel [style*="overflow-x"],
+.hys-ai-panel [style*="overflow: auto"] {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+    .hys-app-header {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    .hys-header-left,
+    .hys-header-right {
+        flex-wrap: nowrap !important;
+    }
+
+    .hys-header-left {
+        gap: 6px !important;
+    }
+
+    .hys-header-right {
+        gap: 6px !important;
+    }
+
+    .hys-breadcrumb,
+    .hys-user-name {
+        display: none !important;
+    }
+
+    .hys-app-header button {
+        flex: 0 0 auto;
+    }
+
+    .hys-main-menu {
+        width: min(310px, calc(100vw - 24px)) !important;
+    }
+
+    .hys-screen-frame > * {
+        min-width: 0;
+    }
+
+    .hys-screen-frame [style*="grid-template-columns"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .hys-screen-frame [style*="display: flex"],
+    .hys-items-page [style*="display: flex"] {
+        flex-wrap: wrap;
+    }
+
+    .hys-screen-frame [role="presentation"] {
+        align-items: flex-start !important;
+        overflow-y: auto !important;
+        padding: 8px !important;
+    }
+
+    .hys-screen-frame [role="presentation"] > div {
+        max-height: calc(100vh - 16px) !important;
+        overflow-y: auto !important;
+        width: min(100%, 720px) !important;
+    }
+
+    .hys-auth-screen {
+        padding: 12px !important;
+        place-items: start center !important;
+    }
+
+    .hys-auth-form {
+        margin: 12px 0;
+        padding: 20px 16px !important;
+    }
+
+    .hys-app-modal {
+        align-items: flex-start !important;
+        padding: 8px;
+    }
+
+    .hys-app-modal-card {
+        width: min(520px, calc(100vw - 16px)) !important;
+        max-height: calc(100vh - 16px) !important;
+        padding: 16px 12px !important;
+    }
+
+    .hys-shortcut-row {
+        align-items: stretch !important;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 640px) {
+    .hys-app-header {
+        height: 56px !important;
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+    }
+
+    .hys-brand {
+        max-width: 42px;
+        overflow: hidden;
+        white-space: nowrap;
+        font-size: 16px !important;
+    }
+
+    .hys-brand span {
+        display: none;
+    }
+
+    .hys-header-left,
+    .hys-header-right {
+        gap: 4px !important;
+    }
+
+    .hys-favorites-button {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 7px !important;
+        display: grid;
+        place-items: center;
+    }
+
+    .hys-favorites-label {
+        display: none;
+    }
+
+    .hys-logout-button {
+        padding: 7px 8px !important;
+    }
+
+    .hys-items-page {
+        padding: 16px 12px !important;
+    }
+
+    .hys-screen-frame > * {
+        padding: 16px 12px !important;
+    }
+
+    .hys-screen-frame [style*="min-width: 170px"],
+    .hys-screen-frame [style*="min-width: 240px"],
+    .hys-screen-frame [style*="min-width: 250px"] {
+        min-width: 0 !important;
+    }
+
+    .hys-screen-frame [style*="grid-template-columns"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .hys-screen-frame [style*="display: flex"],
+    .hys-items-page [style*="display: flex"] {
+        width: 100%;
+    }
+
+    .hys-screen-frame button,
+    .hys-items-page button {
+        max-width: 100%;
+    }
+
+    .hys-auth-form {
+        width: 100% !important;
+    }
+}

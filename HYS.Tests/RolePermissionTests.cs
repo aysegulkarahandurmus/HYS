@@ -140,6 +140,54 @@ public sealed class RolePermissionTests
     }
 
     [TestMethod]
+    public void DirectAllowDenyAndInheritFollowExistingPrecedence()
+    {
+        var role = new AppRole
+        {
+            Name = "Custom",
+            IsActive = true,
+            Permissions = [new AppRolePermission { PermissionCode = "warehouses.read" }],
+        };
+        var inherited = EffectivePermissionResolver.Resolve(
+            new[] { role },
+            Array.Empty<AppUserPermissionOverride>());
+        var denied = EffectivePermissionResolver.Resolve(
+            new[] { role },
+            [new AppUserPermissionOverride { PermissionCode = "warehouses.read", IsGranted = false }]);
+        var allowed = EffectivePermissionResolver.Resolve(
+            new[] { role },
+            [new AppUserPermissionOverride { PermissionCode = "items.read", IsGranted = true }]);
+
+        CollectionAssert.Contains(inherited, "warehouses.read");
+        Assert.IsFalse(denied.Contains("warehouses.read", StringComparer.Ordinal));
+        CollectionAssert.Contains(allowed, "items.read");
+    }
+
+    [TestMethod]
+    public void MultipleRoleAndGroupSourcesAggregateAndDiagnose()
+    {
+        var sources = new[]
+        {
+            new EffectivePermissionResolver.PermissionSource("role", "Depo Uzmanı", "warehouses.read", true),
+            new EffectivePermissionResolver.PermissionSource("group-role", "Operasyon: Ambar", "warehouses.read", true),
+            new EffectivePermissionResolver.PermissionSource("group-direct-deny", "Muhasebe", "warehouses.read", false),
+            new EffectivePermissionResolver.PermissionSource("direct-user-override", "Kullanıcı geçersiz kılma", "warehouses.read", true),
+        };
+        var diagnostics = EffectivePermissionResolver.BuildPermissionDiagnostics(
+            sources,
+            ["warehouses.read"],
+            true,
+            false);
+        var diagnostic = diagnostics.Single(item => item.PermissionCode == "warehouses.read");
+
+        Assert.IsTrue(diagnostic.EffectiveGranted);
+        Assert.AreEqual("Kullanıcı geçersiz kılma", diagnostic.EffectiveSource);
+        CollectionAssert.AreEquivalent(
+            new[] { "Depo Uzmanı", "Operasyon: Ambar", "Muhasebe", "Kullanıcı geçersiz kılma" },
+            diagnostic.Sources.Select(source => source.Name).ToArray());
+    }
+
+    [TestMethod]
     public void InactiveRoleImmediatelyRemovesPermissionsAndReactivationRestoresThem()
     {
         var inactive = EffectivePermissionResolver.Resolve(

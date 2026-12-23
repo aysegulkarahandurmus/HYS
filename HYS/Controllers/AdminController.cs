@@ -452,6 +452,11 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
             rolePermissionSources,
             assignedRoles.Length > 0,
             assignedRoles.Any(role => role.Name == PermissionCatalog.SystemAdministratorRoleName));
+        var diagnostics = EffectivePermissionResolver.BuildPermissionDiagnostics(
+            rolePermissionSources,
+            effectivePermissionCodes,
+            assignedRoles.Length > 0,
+            assignedRoles.Any(role => role.Name == PermissionCatalog.SystemAdministratorRoleName));
         return Ok(new
         {
             user.Id,
@@ -464,6 +469,7 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
             rolePermissionCodes = assignedRoles.SelectMany(role => PermissionCatalog.ResolveRolePermissions(role.Name, role.Permissions.Select(permission => permission.PermissionCode))).Distinct().ToArray(),
             effectivePermissionCodes,
             conflicts,
+            diagnostics,
             overrides = user.PermissionOverrides.Select(item => new { item.PermissionCode, item.IsGranted }),
         });
     }
@@ -476,7 +482,11 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
 
         var user = await db.AppUsers
             .Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
             .Include(item => item.PermissionOverrides)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Permissions)
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (user is null) return NotFound(new { message = "Kullanıcı bulunamadı." });
         if (user.Role.Name == PermissionCatalog.SystemAdministratorRoleName)
@@ -486,23 +496,38 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
             .Where(item => item.PermissionCode != permissionCode)
             .Append(new AppUserPermissionOverride { UserId = user.Id, PermissionCode = permissionCode, IsGranted = request.IsGranted })
             .ToArray();
+        var assignedRoles = user.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+            .Concat(user.Role.IsActive ? [user.Role] : [])
+            .DistinctBy(role => role.Id).ToArray();
+        var groupRolePermissionCodes = user.GroupMemberships
+            .Where(member => member.Group.IsActive)
+            .SelectMany(member => member.Group.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+                .Concat(member.Group.Role?.IsActive == true ? [member.Group.Role] : [])
+                .DistinctBy(role => role.Id)
+                .SelectMany(role => PermissionCatalog.ResolveRolePermissions(role.Name, role.Permissions.Select(permission => permission.PermissionCode))))
+            .Distinct(StringComparer.Ordinal);
+        var groupDirectPermissions = user.GroupMemberships
+            .Where(member => member.Group.IsActive)
+            .SelectMany(member => member.Group.Permissions);
         var currentEffective = EffectivePermissionResolver.Resolve(
-            user.Role.Name,
-            user.Role.Permissions.Select(item => item.PermissionCode),
-            proposedOverrides);
+            assignedRoles,
+            proposedOverrides,
+            groupRolePermissionCodes,
+            groupDirectPermissions);
         var retainsAdmin = currentEffective.Contains("users.manage", StringComparer.Ordinal);
         if (user.IsActive && !retainsAdmin)
         {
             var otherActiveUsers = await db.AppUsers.AsNoTracking()
                 .Include(item => item.Role).ThenInclude(role => role.Permissions)
+                .Include(item => item.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
                 .Include(item => item.PermissionOverrides)
+                .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Role).ThenInclude(role => role.Permissions)
+                .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
+                .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Permissions)
                 .Where(item => item.Id != id && item.IsActive)
                 .ToListAsync(cancellationToken);
             var anotherAdminExists = otherActiveUsers.Any(item =>
-                EffectivePermissionResolver.Resolve(
-                    item.Role.Name,
-                    item.Role.Permissions.Select(permission => permission.PermissionCode),
-                    item.PermissionOverrides).Contains("users.manage", StringComparer.Ordinal));
+                ResolveEffectiveForUser(item).Contains("users.manage", StringComparer.Ordinal));
 
             if (!anotherAdminExists)
                 return Conflict(new { message = "Son etkin yönetici kullanıcısından yönetim izni kaldırılamaz." });
@@ -524,6 +549,60 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
             permissionCode,
             request.IsGranted,
             effectivePermissionCodes = currentEffective,
+        });
+    }
+
+    [HttpDelete("users/{id:int}/permissions/{permissionCode}")]
+    public async Task<IActionResult> InheritUserPermission(int id, string permissionCode, CancellationToken cancellationToken)
+    {
+        if (!PermissionCatalog.Codes.Contains(permissionCode, StringComparer.Ordinal))
+            return BadRequest(new { message = "Bilinmeyen izin kodu." });
+
+        var user = await db.AppUsers
+            .Include(item => item.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.PermissionOverrides)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Roles).ThenInclude(role => role.Role).ThenInclude(role => role.Permissions)
+            .Include(item => item.GroupMemberships).ThenInclude(member => member.Group).ThenInclude(group => group.Permissions)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (user is null) return NotFound(new { message = "Kullanıcı bulunamadı." });
+        if (user.Role.Name == PermissionCatalog.SystemAdministratorRoleName ||
+            user.Roles.Any(item => item.Role.Name == PermissionCatalog.SystemAdministratorRoleName))
+            return Conflict(new { message = "Sistem yöneticisinin tam yetkileri değiştirilemez." });
+
+        var currentOverride = user.PermissionOverrides.SingleOrDefault(item => item.PermissionCode == permissionCode);
+        if (currentOverride is not null)
+            db.AppUserPermissionOverrides.Remove(currentOverride);
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var assignedRoles = user.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+            .Concat(user.Role.IsActive ? [user.Role] : [])
+            .DistinctBy(role => role.Id).ToArray();
+        var groupRolePermissionCodes = user.GroupMemberships
+            .Where(member => member.Group.IsActive)
+            .SelectMany(member => member.Group.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+                .Concat(member.Group.Role?.IsActive == true ? [member.Group.Role] : [])
+                .DistinctBy(role => role.Id)
+                .SelectMany(role => PermissionCatalog.ResolveRolePermissions(role.Name, role.Permissions.Select(permission => permission.PermissionCode))))
+            .Distinct(StringComparer.Ordinal);
+        var groupDirectPermissions = user.GroupMemberships
+            .Where(member => member.Group.IsActive)
+            .SelectMany(member => member.Group.Permissions);
+        var effectivePermissionCodes = EffectivePermissionResolver.Resolve(
+            assignedRoles,
+            user.PermissionOverrides.Where(item => item.PermissionCode != permissionCode),
+            groupRolePermissionCodes,
+            groupDirectPermissions);
+        return Ok(new
+        {
+            user.Id,
+            user.UserName,
+            user.DisplayName,
+            permissionCode,
+            isInherited = true,
+            effectivePermissionCodes,
         });
     }
 
@@ -631,6 +710,28 @@ public sealed class AdminController(AppDbContext db) : ControllerBase
         }
         await db.SaveChangesAsync(cancellationToken);
         return Ok(new { user.Id, user.UserName, user.DisplayName, user.IsActive, user.RoleId });
+    }
+
+    private static string[] ResolveEffectiveForUser(AppUser user)
+    {
+        var assignedRoles = user.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+            .Concat(user.Role.IsActive ? [user.Role] : [])
+            .DistinctBy(role => role.Id).ToArray();
+        var groupRolePermissionCodes = user.GroupMemberships
+            .Where(member => member.Group.IsActive)
+            .SelectMany(member => member.Group.Roles.Where(item => item.Role.IsActive).Select(item => item.Role)
+                .Concat(member.Group.Role?.IsActive == true ? [member.Group.Role] : [])
+                .DistinctBy(role => role.Id)
+                .SelectMany(role => PermissionCatalog.ResolveRolePermissions(role.Name, role.Permissions.Select(permission => permission.PermissionCode))))
+            .Distinct(StringComparer.Ordinal);
+        var groupDirectPermissions = user.GroupMemberships
+            .Where(member => member.Group.IsActive)
+            .SelectMany(member => member.Group.Permissions);
+        return EffectivePermissionResolver.Resolve(
+            assignedRoles,
+            user.PermissionOverrides,
+            groupRolePermissionCodes,
+            groupDirectPermissions);
     }
 
     private async Task EnsurePermissionRowsAsync(CancellationToken cancellationToken)

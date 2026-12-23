@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../apiClient';
+import { formatPermissionSources, getDirectOverrideValue } from '../utils/userPermissionDiagnostics.js';
 
 const ADMIN_URL = 'https://localhost:7027/api/admin';
 const emptyUser = { userName: '', displayName: '', password: '', roleId: '', roleIds: [], isActive: true };
@@ -21,6 +22,7 @@ export default function UserAdminPage() {
     const [userFilter, setUserFilter] = useState('active');
     const [roleFilter, setRoleFilter] = useState('active');
     const [groupFilter, setGroupFilter] = useState('active');
+    const [userPermissionDetail, setUserPermissionDetail] = useState(null);
 
     const load = async () => {
         const [userResponse, roleResponse, permissionResponse, groupResponse] = await Promise.all([
@@ -51,7 +53,7 @@ export default function UserAdminPage() {
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.message || 'Kullanıcı kaydedilemedi.');
-            setUserForm(emptyUser); setNotice('Kullanıcı kaydedildi.'); await load();
+            setUserForm(emptyUser); setUserPermissionDetail(null); setNotice('Kullanıcı kaydedildi.'); await load();
         } catch (saveError) { setError(saveError.message); }
         finally { setBusy(false); }
     };
@@ -145,6 +147,45 @@ export default function UserAdminPage() {
         return permission ? permission.isGranted ? 'grant' : 'deny' : 'inherit';
     };
 
+    const openUserPermissions = async (user) => {
+        setUserForm({ id: user.id, userName: user.userName, displayName: user.displayName, password: '', roleId: user.roleId, roleIds: user.roleIds || [user.roleId], isActive: user.isActive, isSystemAdmin: user.isSystemAdmin });
+        setError('');
+        try {
+            const response = await apiFetch(`${ADMIN_URL}/users/${user.id}/permissions`);
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Kullanıcı izinleri yüklenemedi.');
+            setUserPermissionDetail(result);
+        } catch (loadError) {
+            setUserPermissionDetail(null);
+            setError(loadError.message);
+        }
+    };
+
+    const setUserPermission = async (permissionCode, value) => {
+        if (!userPermissionDetail?.id) return;
+        setBusy(true); setError(''); setNotice('');
+        try {
+            const response = await apiFetch(
+                `${ADMIN_URL}/users/${userPermissionDetail.id}/permissions/${encodeURIComponent(permissionCode)}`,
+                value === 'inherit'
+                    ? { method: 'DELETE' }
+                    : { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isGranted: value === 'grant' }) },
+            );
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Kullanıcı izni kaydedilemedi.');
+            const detailResponse = await apiFetch(`${ADMIN_URL}/users/${userPermissionDetail.id}/permissions`);
+            const detail = await detailResponse.json().catch(() => ({}));
+            if (!detailResponse.ok) throw new Error(detail.message || 'İzin özeti yenilenemedi.');
+            setUserPermissionDetail(detail);
+            setNotice(result.isInherited ? 'Kullanıcı izni role/gruplara devredildi.' : 'Kullanıcı izni kaydedildi.');
+            await load();
+        } catch (saveError) {
+            setError(saveError.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const inputStyle = { padding: '9px 10px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit', minWidth: 0 };
     const buttonStyle = { padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', cursor: 'pointer', fontWeight: 600 };
 
@@ -163,7 +204,7 @@ export default function UserAdminPage() {
                 </div>
                 <section style={{ overflowX: 'auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}><thead><tr style={{ background: '#f8fafc', textAlign: 'left' }}>{['Kullanıcı', 'Ad Soyad', 'Rol', 'Gruplar', 'Durum', ''].map((title) => <th key={title} style={{ padding: 10, borderBottom: '1px solid #e2e8f0' }}>{title}</th>)}</tr></thead><tbody>
-                        {users.filter((user) => userFilter === 'all' || (userFilter === 'active' ? user.isActive : !user.isActive)).map((user) => <tr key={user.id} style={{ borderBottom: '1px solid #f1f5f9' }}><td style={{ padding: 10 }}>{user.userName}</td><td style={{ padding: 10 }}>{user.displayName}</td><td style={{ padding: 10 }}>{user.isSystemAdmin ? 'Admin · Tam yetki' : (user.roleNames || [user.roleName]).join(', ')}</td><td style={{ padding: 10 }}>{(user.groupNames || []).join(', ') || '—'}</td><td style={{ padding: 10, color: user.isActive ? '#166534' : '#991b1b' }}>{user.isActive ? 'Etkin' : 'Kapalı'}</td><td style={{ padding: 10, display: 'flex', gap: 6 }}><button type="button" style={buttonStyle} onClick={() => setUserForm({ id: user.id, userName: user.userName, displayName: user.displayName, password: '', roleId: user.roleId, roleIds: user.roleIds || [user.roleId], isActive: user.isActive, isSystemAdmin: user.isSystemAdmin })}>Düzenle</button>{!user.isSystemAdmin && <button type="button" disabled={busy} style={buttonStyle} onClick={() => setStatus('users', user, !user.isActive)}>{user.isActive ? 'Devre dışı bırak' : 'Etkinleştir'}</button>}</td></tr>)}
+                        {users.filter((user) => userFilter === 'all' || (userFilter === 'active' ? user.isActive : !user.isActive)).map((user) => <tr key={user.id} style={{ borderBottom: '1px solid #f1f5f9' }}><td style={{ padding: 10 }}>{user.userName}</td><td style={{ padding: 10 }}>{user.displayName}</td><td style={{ padding: 10 }}>{user.isSystemAdmin ? 'Admin · Tam yetki' : (user.roleNames || [user.roleName]).join(', ')}</td><td style={{ padding: 10 }}>{(user.groupNames || []).join(', ') || '—'}</td><td style={{ padding: 10, color: user.isActive ? '#166534' : '#991b1b' }}>{user.isActive ? 'Etkin' : 'Kapalı'}</td><td style={{ padding: 10, display: 'flex', gap: 6 }}><button type="button" style={buttonStyle} onClick={() => openUserPermissions(user)}>Düzenle</button>{!user.isSystemAdmin && <button type="button" disabled={busy} style={buttonStyle} onClick={() => setStatus('users', user, !user.isActive)}>{user.isActive ? 'Devre dışı bırak' : 'Etkinleştir'}</button>}</td></tr>)}
                         {users.filter((user) => userFilter === 'all' || (userFilter === 'active' ? user.isActive : !user.isActive)).length === 0 && <tr><td colSpan="6" style={{ padding: 20, color: '#64748b', textAlign: 'center' }}>Kullanıcı bulunamadı.</td></tr>}
                     </tbody></table>
                 </section>
@@ -185,8 +226,36 @@ export default function UserAdminPage() {
                         </label>)}
                     </fieldset>
                     <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#334155', fontSize: 13 }}><input type="checkbox" disabled={userForm.isSystemAdmin} checked={userForm.isActive} onChange={(event) => setUserForm({ ...userForm, isActive: event.target.checked })} /> Hesap etkin{userForm.isSystemAdmin && ' · Admin hesabı her zaman etkin kalır'}</label>
-                    <div style={{ display: 'flex', gap: 8 }}><button disabled={busy} type="submit" style={{ ...buttonStyle, background: '#2563eb', color: '#fff', borderColor: '#2563eb' }}>Kaydet</button><button type="button" onClick={() => setUserForm(emptyUser)} style={buttonStyle}>Temizle</button></div>
+                    <div style={{ display: 'flex', gap: 8 }}><button disabled={busy} type="submit" style={{ ...buttonStyle, background: '#2563eb', color: '#fff', borderColor: '#2563eb' }}>Kaydet</button><button type="button" onClick={() => { setUserForm(emptyUser); setUserPermissionDetail(null); }} style={buttonStyle}>Temizle</button></div>
                 </form>
+                {userPermissionDetail && <section style={{ gridColumn: '1 / -1', minWidth: 0, overflowX: 'auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9, padding: 14 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                        <strong>{userPermissionDetail.displayName || userPermissionDetail.userName} · Bireysel izinler</strong>
+                        {userPermissionDetail.isSystemAdmin && <span style={{ color: '#1e40af', fontSize: 12 }}>Admin hesabında doğrudan izin değiştirme korunmuştur.</span>}
+                    </div>
+                    <table style={{ width: '100%', minWidth: 760, borderCollapse: 'collapse', fontSize: 12 }}>
+                        <thead><tr style={{ background: '#f8fafc', textAlign: 'left' }}>
+                            {['İzin', 'Doğrudan kullanıcı ayarı', 'Rol/grup kaynakları', 'Etkili sonuç', 'Etkili kaynak'].map((title) => <th key={title} style={{ padding: 9, borderBottom: '1px solid #e2e8f0' }}>{title}</th>)}
+                        </tr></thead>
+                        <tbody>{(userPermissionDetail.diagnostics || []).map((diagnostic) => {
+                            const directValue = getDirectOverrideValue(userPermissionDetail.overrides, diagnostic.permissionCode);
+                            return <tr key={diagnostic.permissionCode} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                <td style={{ padding: 9 }}><strong>{diagnostic.permissionLabel}</strong><div style={{ color: '#64748b', fontFamily: 'monospace', fontSize: 11 }}>{diagnostic.permissionCode}</div></td>
+                                <td style={{ padding: 9 }}><select
+                                    aria-label={`${diagnostic.permissionLabel} kullanıcı izni`}
+                                    disabled={busy || userPermissionDetail.isSystemAdmin}
+                                    value={directValue}
+                                    onChange={(event) => setUserPermission(diagnostic.permissionCode, event.target.value)}
+                                    style={{ ...inputStyle, padding: '6px 7px', width: '100%', maxWidth: 130 }}>
+                                    <option value="inherit">Devral</option><option value="grant">İzin ver</option><option value="deny">Engelle</option>
+                                </select></td>
+                                <td style={{ padding: 9, color: '#475569' }}>{formatPermissionSources(diagnostic.sources)}</td>
+                                <td style={{ padding: 9 }}><span style={{ display: 'inline-block', padding: '3px 8px', borderRadius: 999, background: diagnostic.effectiveGranted ? '#dcfce7' : '#fee2e2', color: diagnostic.effectiveGranted ? '#166534' : '#991b1b', fontWeight: 700 }}>{diagnostic.effectiveGranted ? 'İzinli' : 'Yok'}</span></td>
+                                <td style={{ padding: 9 }}>{diagnostic.effectiveSource}</td>
+                            </tr>;
+                        })}</tbody>
+                    </table>
+                </section>}
             </div> : tab === 'roles' ? <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 300px) minmax(0, 1fr)', gap: 20, marginTop: 20, alignItems: 'start' }}>
                 <section style={{ padding: 14, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><strong>Roller</strong><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} style={{ ...inputStyle, padding: '6px' }}><option value="all">Tümü</option><option value="active">Etkin</option><option value="inactive">Pasif</option></select></div><div style={{ display: 'grid', gap: 7, marginTop: 10 }}>
                     {[

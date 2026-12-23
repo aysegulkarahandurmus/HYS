@@ -33,6 +33,48 @@ public static class EffectivePermissionResolver
 
     public sealed record PermissionSource(string Kind, string Name, string PermissionCode, bool IsGranted);
     public sealed record PermissionConflict(string PermissionCode, string PermissionLabel, PermissionSource[] Sources, bool EffectiveGranted, string EffectiveSource);
+    public sealed record PermissionDiagnostic(string PermissionCode, string PermissionLabel, PermissionSource[] Sources, bool EffectiveGranted, string EffectiveSource);
+
+    public static PermissionDiagnostic[] BuildPermissionDiagnostics(
+        IEnumerable<PermissionSource> sources,
+        IEnumerable<string> effectivePermissionCodes,
+        bool roleIsActive,
+        bool isSystemAdministrator)
+    {
+        var activeSources = sources.Where(source =>
+            source.Kind != "inactive-role" &&
+            source.Kind != "inactive-group" &&
+            source.Kind != "inactive-group-role").ToArray();
+        var effectiveCodes = effectivePermissionCodes.ToHashSet(StringComparer.Ordinal);
+
+        return PermissionCatalog.All.Select(permission =>
+        {
+            var permissionSources = activeSources
+                .Where(source => source.PermissionCode == permission.Code)
+                .ToArray();
+            var directOverride = permissionSources.LastOrDefault(source => source.Kind == "direct-user-override");
+            var effectiveGranted = effectiveCodes.Contains(permission.Code);
+
+            var effectiveSource = directOverride is not null
+                ? directOverride.Name
+                : isSystemAdministrator && roleIsActive
+                    ? "Admin"
+                    : effectiveGranted
+                        ? permissionSources.FirstOrDefault(source => source.Kind == "group-direct-grant")?.Name
+                            ?? permissionSources.FirstOrDefault(source => source.Kind == "group-role")?.Name
+                            ?? permissionSources.FirstOrDefault(source => source.Kind == "role")?.Name
+                            ?? "Atanmayan izin"
+                        : permissionSources.FirstOrDefault(source => source.Kind == "group-direct-deny")?.Name
+                            ?? "Atanmayan izin";
+
+            return new PermissionDiagnostic(
+                permission.Code,
+                permission.Name,
+                permissionSources,
+                effectiveGranted,
+                effectiveSource);
+        }).ToArray();
+    }
 
     public static PermissionConflict[] BuildConflictDiagnostics(
         IEnumerable<PermissionSource> sources,

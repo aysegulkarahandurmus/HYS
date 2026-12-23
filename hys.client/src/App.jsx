@@ -439,9 +439,10 @@ function App() {
     if (authStatus.state === 'error') return <AuthPage mode="login" onAuthenticated={handleAuthenticated} />;
 
     return (
-        <div style={{ width: '100%', minHeight: '100vh', backgroundColor: '#f1f5f9', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+        <div className="hys-app-shell" style={{ width: '100%', minHeight: '100vh', backgroundColor: '#f1f5f9', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
             {/* Üst Çubuk */}
             <header
+                className="hys-app-header"
                 style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -457,8 +458,9 @@ function App() {
                     gap: '12px',
                 }}
             >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <div className="hys-header-left" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                     <div
+                        className="hys-brand"
                         onClick={() => setActivePage('home')}
                         title="Ana Sayfaya Dön"
                         style={{ fontSize: '18px', fontWeight: '700', letterSpacing: '0.5px', cursor: 'pointer' }}
@@ -468,8 +470,12 @@ function App() {
 
                     <button
                         type="button"
+                        className="hys-menu-toggle"
                         onClick={() => setIsMenuOpen((prev) => !prev)}
                         title="Ana Menüyü Aç / Kapat"
+                        aria-label="Ana menüyü aç veya kapat"
+                        aria-expanded={isMenuOpen}
+                        aria-controls="hys-main-menu"
                         style={{
                             display: 'flex',
                             flexDirection: 'column',
@@ -491,6 +497,7 @@ function App() {
 
                     <button
                         type="button"
+                        className="hys-favorites-button"
                         onClick={() => { setIsMenuOpen(false); setActivePage('favorites'); }}
                         style={{
                             padding: '7px 12px',
@@ -503,7 +510,7 @@ function App() {
                             cursor: 'pointer',
                         }}
                     >
-                        ⭐ Sık Kullanılanlar
+                        <span aria-hidden="true">⭐</span> <span className="hys-favorites-label">Sık Kullanılanlar</span>
                     </button>
 
                     {/* Herhangi bir çalışma ekranı açıkken tek tıkla otomatik Sık Kullanılanlara ekle */}
@@ -532,8 +539,8 @@ function App() {
                     )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: 'auto' }}>
-                    <div style={{ fontSize: '13px', color: '#94a3b8', textAlign: 'right' }}>
+                <div className="hys-header-right" style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: 'auto' }}>
+                    <div className="hys-breadcrumb" style={{ fontSize: '13px', color: '#94a3b8', textAlign: 'right' }}>
                         {breadcrumb.slice(0, -1).join(' › ')}
                         {breadcrumb.length > 1 ? ' › ' : ''}
                         <strong style={{ color: '#ffffff' }}>{breadcrumb[breadcrumb.length - 1] || ''}</strong>
@@ -556,8 +563,8 @@ function App() {
                     >
                         ✨
                     </button>
-                    <span style={{ color: '#cbd5e1', fontSize: 12, whiteSpace: 'nowrap' }}>{authStatus.user?.displayName}</span>
-                    <button type="button" onClick={handleLogout} title="Oturumu kapat" style={{ padding: '7px 10px', border: '1px solid #334155', borderRadius: 6, background: '#1e293b', color: '#e2e8f0', cursor: 'pointer' }}>Çıkış</button>
+                    <span className="hys-user-name" style={{ color: '#cbd5e1', fontSize: 12, whiteSpace: 'nowrap' }}>{authStatus.user?.displayName}</span>
+                    <button className="hys-logout-button" type="button" onClick={handleLogout} title="Oturumu kapat" style={{ padding: '7px 10px', border: '1px solid #334155', borderRadius: 6, background: '#1e293b', color: '#e2e8f0', cursor: 'pointer' }}>Çıkış</button>
                 </div>
             </header>
 
@@ -570,6 +577,8 @@ function App() {
                     />
 
                     <aside
+                        id="hys-main-menu"
+                        className="hys-main-menu"
                         style={{
                             position: 'fixed',
                             top: '56px',
@@ -900,8 +909,8 @@ function App() {
 
             {/* Ortak Kısayol Ayarları Popup'ı */}
             {isShortcutModalOpen && (
-                <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 2500 }}>
-                    <div style={{ width: 'min(520px, 94vw)', backgroundColor: '#ffffff', color: '#1e293b', borderRadius: '12px', padding: '24px', boxShadow: '0 12px 32px rgba(0,0,0,0.25)', textAlign: 'left' }}>
+                <div className="hys-app-modal" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 2500 }}>
+                    <div className="hys-app-modal-card" style={{ width: 'min(520px, 94vw)', maxHeight: '90vh', overflowY: 'auto', backgroundColor: '#ffffff', color: '#1e293b', borderRadius: '12px', padding: '24px', boxShadow: '0 12px 32px rgba(0,0,0,0.25)', textAlign: 'left' }}>
                         <h2 style={{ marginTop: 0, marginBottom: '6px', fontSize: '18px' }}>⌨ Kısayol Ayarları</h2>
                         <p style={{ marginTop: 0, marginBottom: '16px', fontSize: '13px', color: '#64748b' }}>
                             Değiştirmek istediğin kutuya tıkla ve klavyeden yeni kısayol tuşuna bas (Örn: F2, Alt+N, Ctrl+E).
@@ -917,7 +926,7 @@ function App() {
                             {draftShortcuts.map((item) => {
                                 const isCapturing = capturingKey === item.actionKey;
                                 return (
-                                    <div key={item.actionKey} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', gap: '12px' }}>
+                                    <div className="hys-shortcut-row" key={item.actionKey} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', gap: '12px' }}>
                                         <div>
                                             <div style={{ fontWeight: '600', fontSize: '14px' }}>{item.actionName}</div>
                                             <div style={{ fontSize: '11px', color: '#64748b' }}>Varsayılan: {item.DefaultCombo || item.defaultCombo}</div>
@@ -955,8 +964,8 @@ function App() {
 
             {/* Açılış Sayfası Tanımlama Popup'ı */}
             {isStartupModalOpen && (
-                <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 2500 }}>
-                    <div style={{ width: 'min(440px, 92vw)', backgroundColor: '#ffffff', color: '#1e293b', borderRadius: '12px', padding: '24px', boxShadow: '0 12px 32px rgba(0,0,0,0.25)', textAlign: 'left' }}>
+                <div className="hys-app-modal" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 2500 }}>
+                    <div className="hys-app-modal-card" style={{ width: 'min(440px, 92vw)', maxHeight: '90vh', overflowY: 'auto', backgroundColor: '#ffffff', color: '#1e293b', borderRadius: '12px', padding: '24px', boxShadow: '0 12px 32px rgba(0,0,0,0.25)', textAlign: 'left' }}>
                         <h2 style={{ marginTop: 0, marginBottom: '8px', fontSize: '18px' }}>🚀 Açılış Sayfası Ayarı</h2>
                         <p style={{ marginTop: 0, marginBottom: '16px', fontSize: '13px', color: '#64748b' }}>
                             Program ilk açıldığında hangi ekranın doğrudan karşılama yapacağını seçebilirsin.
