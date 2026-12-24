@@ -47,6 +47,33 @@ public sealed class RolePermissionTests
     }
 
     [TestMethod]
+    public async Task FinanceMovementRoutesMapToRegisteredFinancePermissions()
+    {
+        var permissionCodes = PermissionCatalog.Codes;
+        CollectionAssert.IsSubsetOf(
+            new[] { "finance.menu", "finance.read", "finance.create", "finance.update" },
+            permissionCodes);
+
+        var calledNext = false;
+        var middleware = new PermissionMiddleware(_ =>
+        {
+            calledNext = true;
+            return Task.CompletedTask;
+        });
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/api/finance-movements";
+        context.Request.Method = HttpMethods.Get;
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("permission", "finance.read")],
+            "test"));
+
+        await middleware.InvokeAsync(context);
+
+        Assert.IsTrue(calledNext);
+        Assert.AreEqual(StatusCodes.Status200OK, context.Response.StatusCode);
+    }
+
+    [TestMethod]
     public async Task CopyRoleCopiesPermissionsButNotUsersOrGroups()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");

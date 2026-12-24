@@ -590,6 +590,270 @@ namespace HYS.Migrations
                     b.ToTable("FavoriteScreens");
                 });
 
+            modelBuilder.Entity("HYS.Models.FinanceDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<int?>("InventoryDirection")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("WarehouseId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("Kind", "Code")
+                        .IsUnique();
+
+                    b.ToTable("FinanceDefinitions");
+                });
+
+            modelBuilder.Entity("HYS.Models.FinanceExchangeRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("BuyRate")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateTime>("RateDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("SellRate")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrencyCode", "RateDate")
+                        .IsUnique();
+
+                    b.ToTable("FinanceExchangeRates");
+                });
+
+            modelBuilder.Entity("HYS.Models.FinanceMovement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("BalanceHas")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("BalanceUsd")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("CashDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrentAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeliveredTo")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("DocumentTypeDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("MovementDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MovementTime")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int?>("StatusDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("StoneWeight")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CashDefinitionId");
+
+                    b.HasIndex("CurrentAccountId");
+
+                    b.HasIndex("DocumentTypeDefinitionId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("StatusDefinitionId");
+
+                    b.ToTable("FinanceMovements");
+                });
+
+            modelBuilder.Entity("HYS.Models.FinanceMovementLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AffectsInventory")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Credit")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal>("Debit")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("FinanceMovementId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InventoryDirection")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InventoryMovementId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCalculated")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCredit")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsMatched")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LineKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("Milyem")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int?>("MovementTypeDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProjectCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StoneInventoryMovementId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StoneItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("StoneWeight")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("WarehouseId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FinanceMovementId");
+
+                    b.HasIndex("InventoryMovementId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("MovementTypeDefinitionId");
+
+                    b.HasIndex("StoneInventoryMovementId");
+
+                    b.HasIndex("StoneItemId");
+
+                    b.HasIndex("WarehouseId");
+
+                    b.ToTable("FinanceMovementLines");
+                });
+
             modelBuilder.Entity("HYS.Models.FixedAsset", b =>
                 {
                     b.Property<int>("Id")
@@ -1307,6 +1571,102 @@ namespace HYS.Migrations
                     b.Navigation("Type");
                 });
 
+            modelBuilder.Entity("HYS.Models.FinanceDefinition", b =>
+                {
+                    b.HasOne("HYS.Models.Warehouse", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("HYS.Models.FinanceMovement", b =>
+                {
+                    b.HasOne("HYS.Models.FinanceDefinition", "CashDefinition")
+                        .WithMany()
+                        .HasForeignKey("CashDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HYS.Models.CurrentAccount", "CurrentAccount")
+                        .WithMany()
+                        .HasForeignKey("CurrentAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HYS.Models.FinanceDefinition", "DocumentTypeDefinition")
+                        .WithMany()
+                        .HasForeignKey("DocumentTypeDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.FinanceDefinition", "StatusDefinition")
+                        .WithMany()
+                        .HasForeignKey("StatusDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CashDefinition");
+
+                    b.Navigation("CurrentAccount");
+
+                    b.Navigation("DocumentTypeDefinition");
+
+                    b.Navigation("StatusDefinition");
+                });
+
+            modelBuilder.Entity("HYS.Models.FinanceMovementLine", b =>
+                {
+                    b.HasOne("HYS.Models.FinanceMovement", "FinanceMovement")
+                        .WithMany("Lines")
+                        .HasForeignKey("FinanceMovementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HYS.Models.ItemMovement", "InventoryMovement")
+                        .WithMany()
+                        .HasForeignKey("InventoryMovementId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HYS.Models.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.FinanceDefinition", "MovementTypeDefinition")
+                        .WithMany()
+                        .HasForeignKey("MovementTypeDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.ItemMovement", "StoneInventoryMovement")
+                        .WithMany()
+                        .HasForeignKey("StoneInventoryMovementId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HYS.Models.Item", "StoneItem")
+                        .WithMany()
+                        .HasForeignKey("StoneItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.Warehouse", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("FinanceMovement");
+
+                    b.Navigation("InventoryMovement");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("MovementTypeDefinition");
+
+                    b.Navigation("StoneInventoryMovement");
+
+                    b.Navigation("StoneItem");
+
+                    b.Navigation("Warehouse");
+                });
+
             modelBuilder.Entity("HYS.Models.FixedAsset", b =>
                 {
                     b.HasOne("HYS.Models.CurrentAccount", "OwnerCurrent")
@@ -1425,6 +1785,11 @@ namespace HYS.Migrations
                     b.Navigation("Permissions");
 
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("HYS.Models.FinanceMovement", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("HYS.Models.ProgressBilling", b =>

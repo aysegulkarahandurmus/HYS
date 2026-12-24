@@ -123,12 +123,16 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync(cancellationToken);
 
         var lineEntities = request.Lines!.Select(ToEntity).ToList();
+        var rates = (await GetRatesAsync(movement.MovementDate, cancellationToken))
+            .ToDictionary(pair => pair.Key, pair => pair.Value.BuyRate, StringComparer.OrdinalIgnoreCase);
+        var balance = FinanceCalculationService.CalculateBalances(lineEntities, rates);
+        movement.BalanceUsd = balance.BalanceUsd;
+        movement.BalanceHas = balance.BalanceHas;
         var stockError = await ValidateStockEffectsAsync(lineEntities, cancellationToken);
         if (stockError is not null) return BadRequest(stockError);
         movement.Lines.AddRange(lineEntities);
         AddInventoryEffects(movement, lineEntities);
         await db.SaveChangesAsync(cancellationToken);
-        await RecalculateBalancesAsync([movement.CurrentAccountId], cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         var saved = await QueryMovements().SingleAsync(item => item.Id == movement.Id, cancellationToken);
@@ -145,7 +149,6 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "Cari seçimi için currents.read izni gerekir.", requiredPermission = "currents.read" });
         var movement = await db.FinanceMovements.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (movement is null) return NotFound("Finans hareketi bulunamadı.");
-        var oldCurrentAccountId = movement.CurrentAccountId;
         if (await db.FinanceMovementLines.AnyAsync(
                 line => line.FinanceMovementId == id &&
                     (line.AffectsInventory || line.StoneInventoryMovementId != null),
@@ -182,12 +185,16 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         ApplyHeader(movement, request);
         movement.UpdatedAtUtc = DateTime.UtcNow;
         var lineEntities = request.Lines!.Select(ToEntity).ToList();
+        var rates = (await GetRatesAsync(movement.MovementDate, cancellationToken))
+            .ToDictionary(pair => pair.Key, pair => pair.Value.BuyRate, StringComparer.OrdinalIgnoreCase);
+        var balance = FinanceCalculationService.CalculateBalances(lineEntities, rates);
+        movement.BalanceUsd = balance.BalanceUsd;
+        movement.BalanceHas = balance.BalanceHas;
         var stockError = await ValidateStockEffectsAsync(lineEntities, cancellationToken);
         if (stockError is not null) return BadRequest(stockError);
         movement.Lines.AddRange(lineEntities);
         AddInventoryEffects(movement, lineEntities);
         await db.SaveChangesAsync(cancellationToken);
-        await RecalculateBalancesAsync([oldCurrentAccountId, movement.CurrentAccountId], cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         var saved = await QueryMovements().SingleAsync(item => item.Id == id, cancellationToken);
@@ -453,43 +460,6 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         return rates
             .GroupBy(rate => FinanceCalculationService.NormalizeCurrencyCode(rate.CurrencyCode), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-    }
-
-    private async Task RecalculateBalancesAsync(
-        IEnumerable<int> currentAccountIds,
-        CancellationToken cancellationToken)
-    {
-        foreach (var currentAccountId in currentAccountIds.Distinct())
-        {
-            var movements = await db.FinanceMovements
-                .Include(movement => movement.Lines)
-                .Where(movement => movement.CurrentAccountId == currentAccountId)
-                .OrderBy(movement => movement.MovementDate)
-                .ThenBy(movement => movement.MovementTime)
-                .ThenBy(movement => movement.Id)
-                .ToListAsync(cancellationToken);
-            var accountLines = new List<FinanceMovementLine>();
-            DateTime? loadedRateDate = null;
-            Dictionary<string, decimal>? rates = null;
-
-            foreach (var movement in movements)
-            {
-                if (movement.IsActive) accountLines.AddRange(movement.Lines);
-                var rateDate = movement.MovementDate.Date;
-                if (loadedRateDate != rateDate)
-                {
-                    rates = (await GetRatesAsync(rateDate, cancellationToken))
-                        .ToDictionary(pair => pair.Key, pair => pair.Value.BuyRate, StringComparer.OrdinalIgnoreCase);
-                    loadedRateDate = rateDate;
-                }
-
-                var balance = FinanceCalculationService.CalculateBalances(accountLines, rates!);
-                movement.BalanceUsd = balance.BalanceUsd;
-                movement.BalanceHas = balance.BalanceHas;
-            }
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static FinanceMovementLine ToEntity(SaveFinanceMovementLineRequest request)
