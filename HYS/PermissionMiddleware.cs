@@ -105,6 +105,8 @@ public sealed class PermissionMiddleware(RequestDelegate next)
         }
         if (controller == "fixedassets") return Standard("fixed-assets");
         if (controller == "currents" || controller == "currentdefinitions" || controller == "current-definitions") return Standard("currents");
+        if (controller is "finance-movements" or "financemovements" or "finance-definitions" or "financedefinitions" or "finance-rates" or "financerates")
+            return Standard("finance");
         if (controller == "asset-custodies")
         {
             if (parts.Length > 3 && parts[3].Equals("return", StringComparison.OrdinalIgnoreCase)) return isCreate ? "asset-custodies.update" : null;

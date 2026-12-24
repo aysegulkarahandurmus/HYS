@@ -34,6 +34,10 @@ namespace HYS.Data
         public DbSet<ProgressBillingLine> ProgressBillingLines { get; set; }
         public DbSet<WorkOrderDefinition> WorkOrderDefinitions { get; set; }
         public DbSet<WorkOrder> WorkOrders { get; set; }
+        public DbSet<FinanceDefinition> FinanceDefinitions { get; set; }
+        public DbSet<FinanceExchangeRate> FinanceExchangeRates { get; set; }
+        public DbSet<FinanceMovement> FinanceMovements { get; set; }
+        public DbSet<FinanceMovementLine> FinanceMovementLines { get; set; }
         public DbSet<AppUser> AppUsers { get; set; }
         public DbSet<AppRole> AppRoles { get; set; }
         public DbSet<AppPermission> AppPermissions { get; set; }
@@ -412,6 +416,90 @@ namespace HYS.Data
                 .WithMany()
                 .HasForeignKey(order => order.WaitingReasonId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceDefinition>()
+                .HasIndex(definition => new { definition.Kind, definition.Code })
+                .IsUnique();
+
+            modelBuilder.Entity<FinanceDefinition>()
+                .HasOne(definition => definition.Warehouse)
+                .WithMany()
+                .HasForeignKey(definition => definition.WarehouseId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceExchangeRate>()
+                .HasIndex(rate => new { rate.CurrencyCode, rate.RateDate })
+                .IsUnique();
+
+            modelBuilder.Entity<FinanceMovement>()
+                .HasIndex(movement => movement.Number)
+                .IsUnique();
+
+            modelBuilder.Entity<FinanceMovement>()
+                .HasOne(movement => movement.CurrentAccount)
+                .WithMany()
+                .HasForeignKey(movement => movement.CurrentAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceMovement>()
+                .HasOne(movement => movement.CashDefinition)
+                .WithMany()
+                .HasForeignKey(movement => movement.CashDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceMovement>()
+                .HasOne(movement => movement.StatusDefinition)
+                .WithMany()
+                .HasForeignKey(movement => movement.StatusDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceMovement>()
+                .HasOne(movement => movement.DocumentTypeDefinition)
+                .WithMany()
+                .HasForeignKey(movement => movement.DocumentTypeDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceMovementLine>()
+                .HasOne(line => line.FinanceMovement)
+                .WithMany(movement => movement.Lines)
+                .HasForeignKey(line => line.FinanceMovementId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<FinanceMovementLine>()
+                .HasOne(line => line.MovementTypeDefinition)
+                .WithMany()
+                .HasForeignKey(line => line.MovementTypeDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceMovementLine>()
+                .HasOne(line => line.Item)
+                .WithMany()
+                .HasForeignKey(line => line.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceMovementLine>()
+                .HasOne(line => line.StoneItem)
+                .WithMany()
+                .HasForeignKey(line => line.StoneItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceMovementLine>()
+                .HasOne(line => line.Warehouse)
+                .WithMany()
+                .HasForeignKey(line => line.WarehouseId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FinanceMovementLine>()
+                .HasOne(line => line.InventoryMovement)
+                .WithMany()
+                .HasForeignKey(line => line.InventoryMovementId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<FinanceMovementLine>()
+                .HasOne(line => line.StoneInventoryMovement)
+                .WithMany()
+                .HasForeignKey(line => line.StoneInventoryMovementId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             base.OnModelCreating(modelBuilder);
         }

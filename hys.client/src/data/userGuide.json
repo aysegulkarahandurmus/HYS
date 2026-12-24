@@ -80,6 +80,20 @@
     ]
   },
   {
+    "id": "finance-movements",
+    "category": "Finans yönetimi",
+    "title": "Finans Hareketleri",
+    "screenId": "finance-movements",
+    "keywords": ["finans", "cari bakiye", "döviz", "kasa", "işçilik", "taş", "stok hareketi"],
+    "summary": "Cari finans kayıtlarını yönetin; dövizli borç/alacak bakiyelerini, işçilik ve taş hesaplarını izleyin.",
+    "steps": [
+      "Finans Yönetimi > Finans Hareketleri ekranında cari, kasa, tarih, saat, durum ve belge bilgilerini girin.",
+      "Satırlarda para birimi ve borç/alacak tutarlarını belirleyin. İşçilik ve taş satırları miktar, fiyat, milyem ve taş ağırlığına göre hesaplanır.",
+      "Stok satırları yalnızca stok görüntüleme ve oluşturma yetkisi olan kullanıcılar tarafından eklenebilir; stok miktarı eksiye düşecekse kayıt reddedilir.",
+      "Cari seçimi ve işlem tarihi değiştiğinde önceki bakiye TRY, USD ve HAS olarak görüntülenir. Kayıt listesinde USD ve HAS bakiyeleri yer alır."
+    ]
+  },
+  {
     "id": "work-orders",
     "category": "Bakım yönetimi",
     "title": "İş Emirleri",

@@ -65,6 +65,14 @@ export const MENU_TREE = [
         ],
     },
     {
+        key: 'finance',
+        label: 'Finans Yönetimi',
+        icon: '💰',
+        children: [
+            { id: 'finance-movements', label: 'Finans Hareketleri', icon: '💱', ready: true, favorite: true, permission: 'finance.menu', aliases: ['finans hareketleri', 'kasa hareketleri', 'cari finans hareketleri'] },
+        ],
+    },
+    {
         key: 'maintenance',
         label: 'Bakım Yönetimi',
         icon: '🛠',
