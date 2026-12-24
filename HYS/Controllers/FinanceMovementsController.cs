@@ -78,7 +78,7 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         if (!User.HasClaim("permission", "currents.read"))
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "Cari bakiyesi için currents.read izni gerekir.", requiredPermission = "currents.read" });
         if (!await db.CurrentAccounts.AnyAsync(current => current.Id == currentAccountId, cancellationToken))
-            return NotFound("Cari kaydı bulunamadı.");
+            return NotFound(new { message = "Cari kaydı bulunamadı." });
 
         var date = (asOfDate ?? DateTime.UtcNow).Date;
         var lines = await db.FinanceMovementLines
@@ -99,7 +99,7 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         }
         catch (InvalidOperationException error)
         {
-            return BadRequest(error.Message);
+            return BadRequest(new { message = error.Message });
         }
     }
 
@@ -111,10 +111,10 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         if (!User.HasClaim("permission", "currents.read"))
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "Cari seçimi için currents.read izni gerekir.", requiredPermission = "currents.read" });
         var error = await ValidateAsync(request, cancellationToken);
-        if (error is not null) return BadRequest(error);
+        if (error is not null) return BadRequest(new { message = error });
         var number = Clean(request.Number) ?? GenerateNumber();
         if (await db.FinanceMovements.AnyAsync(movement => movement.Number == number, cancellationToken))
-            return Conflict("Bu finans hareket numarası zaten kullanılıyor.");
+            return Conflict(new { message = "Bu finans hareket numarası zaten kullanılıyor." });
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var movement = new FinanceMovement { Number = number };
@@ -129,7 +129,7 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         movement.BalanceUsd = balance.BalanceUsd;
         movement.BalanceHas = balance.BalanceHas;
         var stockError = await ValidateStockEffectsAsync(lineEntities, cancellationToken);
-        if (stockError is not null) return BadRequest(stockError);
+        if (stockError is not null) return BadRequest(new { message = stockError });
         movement.Lines.AddRange(lineEntities);
         AddInventoryEffects(movement, lineEntities);
         await db.SaveChangesAsync(cancellationToken);
@@ -148,7 +148,7 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         if (!User.HasClaim("permission", "currents.read"))
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "Cari seçimi için currents.read izni gerekir.", requiredPermission = "currents.read" });
         var movement = await db.FinanceMovements.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (movement is null) return NotFound("Finans hareketi bulunamadı.");
+        if (movement is null) return NotFound(new { message = "Finans hareketi bulunamadı." });
         if (await db.FinanceMovementLines.AnyAsync(
                 line => line.FinanceMovementId == id &&
                     (line.AffectsInventory || line.StoneInventoryMovementId != null),
@@ -158,10 +158,10 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "Stok etkili satırları düzenlemek için stok görüntüleme ve oluşturma izinleri gerekir.", requiredPermission = "stock-movements.read, stock-movements.create" });
 
         var error = await ValidateAsync(request, cancellationToken);
-        if (error is not null) return BadRequest(error);
+        if (error is not null) return BadRequest(new { message = error });
         var number = Clean(request.Number) ?? movement.Number;
         if (await db.FinanceMovements.AnyAsync(item => item.Number == number && item.Id != id, cancellationToken))
-            return Conflict("Bu finans hareket numarası zaten kullanılıyor.");
+            return Conflict(new { message = "Bu finans hareket numarası zaten kullanılıyor." });
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var existingLines = await db.FinanceMovementLines
@@ -191,7 +191,7 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
         movement.BalanceUsd = balance.BalanceUsd;
         movement.BalanceHas = balance.BalanceHas;
         var stockError = await ValidateStockEffectsAsync(lineEntities, cancellationToken);
-        if (stockError is not null) return BadRequest(stockError);
+        if (stockError is not null) return BadRequest(new { message = stockError });
         movement.Lines.AddRange(lineEntities);
         AddInventoryEffects(movement, lineEntities);
         await db.SaveChangesAsync(cancellationToken);
@@ -595,7 +595,8 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
             definition.CurrencyCode,
             definition.WarehouseId,
             definition.InventoryDirection,
-            definition.IsActive);
+            definition.IsActive,
+            definition.IsDefault);
 
     private static FinanceRateDto ToRateDto(FinanceExchangeRate rate) =>
         new(rate.CurrencyCode, rate.RateDate, rate.BuyRate, rate.SellRate);

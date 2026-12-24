@@ -25,3 +25,16 @@ export async function apiFetch(input, init = {}) {
     }
     return response;
 }
+
+export async function readApiJson(response, fallbackMessage) {
+    const text = await response.text();
+    if (!text) return null;
+
+    try {
+        return JSON.parse(text);
+    } catch {
+        const message = text.trim();
+        if (message) throw new Error(message);
+        throw new Error(fallbackMessage);
+    }
+}

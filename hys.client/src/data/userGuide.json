@@ -1,5 +1,15 @@
 [
   {
+    "id": "action-buttons",
+    "category": "Kurallar",
+    "title": "Global işlem butonu standartları",
+    "keywords": ["buton", "ekle", "düzenle", "sil", "yenile", "vazgeç", "iptal", "ikon", "etiket"],
+    "summary": "İşlem butonları görünür metin ve tutarlı ikon kullanır.",
+    "steps": [
+      "Ekle, Düzenle, Sil, Yenile gibi işlem butonları ikonla birlikte görünür etiket taşımalı; VAZGEÇ yanındaki dahil, etiketsiz/icon-only işlem butonu bırakılmamalı."
+    ]
+  },
+  {
     "id": "navigation",
     "category": "Genel kullanım",
     "title": "Ana menü, ekran seçimi ve üst çubuk",
