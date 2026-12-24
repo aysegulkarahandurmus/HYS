@@ -7,6 +7,7 @@ import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { hasPermission } from '../auth/permissionAccess';
 import useTableGrouping from '../hooks/useTableGrouping';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
+import ActionButton from '../components/ActionButton';
 
 const API_URL = 'https://localhost:7027/api/work-orders';
 
@@ -286,9 +287,9 @@ function WorkOrdersPage() {
                     onChange={(event) => { setFilter(event.target.value); setPage(1); }}
                     style={{ width: 'min(460px, 100%)', padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
                 />
-                <button type="button" onClick={refresh} disabled={loading} style={{ padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', backgroundColor: '#ffffff', color: '#334155', cursor: loading ? 'wait' : 'pointer' }}>
+                <ActionButton action="refresh" variant="secondary" onClick={refresh} disabled={loading}>
                     Yenile
-                </button>
+                </ActionButton>
             </div>
 
             {!loading && (
@@ -369,12 +370,12 @@ function WorkOrdersPage() {
             {loading && <p style={{ color: '#64748b' }}>İş emirleri yükleniyor...</p>}
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
-                <button type="button" disabled={!canCreate || !hasStatusDefinitions} onClick={openNew} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: canCreate && hasStatusDefinitions ? 'pointer' : 'not-allowed' }}>
-                    + Yeni İş Emri
-                </button>
-                <button type="button" disabled={!selectedOrder || !canUpdate} onClick={() => openEdit(selectedOrder)} style={{ padding: '10px 20px', backgroundColor: selectedOrder && canUpdate ? '#0f766e' : '#cbd5e1', color: selectedOrder && canUpdate ? '#ffffff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedOrder && canUpdate ? 'pointer' : 'not-allowed' }}>
+                <ActionButton action="add" disabled={!canCreate || !hasStatusDefinitions} onClick={openNew}>
+                    Yeni İş Emri
+                </ActionButton>
+                <ActionButton action="edit" variant="edit" disabled={!selectedOrder || !canUpdate} onClick={() => openEdit(selectedOrder)}>
                     Düzenle
-                </button>
+                </ActionButton>
             </div>
 
             {isModalOpen && (
@@ -429,7 +430,7 @@ function WorkOrdersPage() {
                             )}
                             {error && <div role="alert" style={{ gridColumn: '1 / -1', padding: '10px' }}>{error}</div>}
                             <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                                <button type="button" onClick={() => setIsModalOpen(false)} style={{ padding: '9px 14px', border: '1px solid #cbd5e1', borderRadius: '6px', backgroundColor: '#f1f5f9', color: '#334155', cursor: 'pointer' }}>İptal</button>
+                                <ActionButton action="cancel" variant="secondary" onClick={() => setIsModalOpen(false)}>İptal</ActionButton>
                                 <button type="submit" style={{ padding: '9px 18px', border: 0, borderRadius: '6px', backgroundColor: '#2563eb', color: '#ffffff', fontWeight: 600, cursor: 'pointer' }}>Kaydet</button>
                             </div>
                         </form>

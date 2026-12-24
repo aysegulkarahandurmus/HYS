@@ -6,6 +6,7 @@ import ExcelExportButton from '../components/ExcelExportButton';
 import GroupedTableRows from '../components/GroupedTableRows';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { hasPermission } from '../auth/permissionAccess';
+import ActionButton from '../components/ActionButton';
 import useTableGrouping from '../hooks/useTableGrouping';
 import useTablePreferences from '../hooks/useTablePreferences';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
@@ -477,12 +478,12 @@ function WorkOrderDefinitionsPage({ kind, title, shortcutMap, isShortcutModalOpe
             )}
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button type="button" disabled={!hasPermission('work-orders.create')} onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
-                    + Ekle ({shortcutMap.NEW_RECORD})
-                </button>
-                <button type="button" onClick={() => openEditModal(selectedDefinition)} disabled={!selectedDefinition || !hasPermission('work-orders.update')} style={{ padding: '10px 20px', backgroundColor: selectedDefinition ? '#0f766e' : '#cbd5e1', color: selectedDefinition ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedDefinition ? 'pointer' : 'not-allowed' }}>
-                    ✎ Düzenle ({shortcutMap.EDIT_RECORD})
-                </button>
+                <ActionButton action="add" onClick={openAddModal} disabled={!hasPermission('work-orders.create')}>
+                    Ekle ({shortcutMap.NEW_RECORD})
+                </ActionButton>
+                <ActionButton action="edit" variant="edit" onClick={() => openEditModal(selectedDefinition)} disabled={!selectedDefinition || !hasPermission('work-orders.update')}>
+                    Düzenle ({shortcutMap.EDIT_RECORD})
+                </ActionButton>
                 <span style={{ fontSize: '12px', color: '#64748b', marginLeft: 'auto' }}>
                     {shortcutMap.NEW_RECORD} (Yeni) · {shortcutMap.EDIT_RECORD} / Çift tık (Düzenle) · {shortcutMap.SAVE_RECORD} (Kaydet)
                 </span>
@@ -490,9 +491,7 @@ function WorkOrderDefinitionsPage({ kind, title, shortcutMap, isShortcutModalOpe
 
             {contextMenu && (
                 <div style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '190px', overflow: 'hidden', textAlign: 'left' }}>
-                    <button type="button" disabled={!hasPermission('work-orders.update')} onClick={() => openEditModal(contextMenu.definition)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
-                        ✎ Düzenle ({contextMenu.definition.code}) - {shortcutMap.EDIT_RECORD}
-                    </button>
+                    <ActionButton action="edit" variant="secondary" disabled={!hasPermission('work-orders.update')} onClick={() => openEditModal(contextMenu.definition)} style={{ display: 'block', width: '100%', justifyContent: 'flex-start', borderRadius: 0 }}>Düzenle ({contextMenu.definition.code}) - {shortcutMap.EDIT_RECORD}</ActionButton>
                 </div>
             )}
 
@@ -517,7 +516,7 @@ function WorkOrderDefinitionsPage({ kind, title, shortcutMap, isShortcutModalOpe
                             </label>
                             {error && <div role="alert" style={{ padding: '10px', borderRadius: '7px', backgroundColor: '#fef2f2', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-                                <button type="button" onClick={() => setIsModalOpen(false)} style={{ padding: '9px 14px', backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}>İptal ({shortcutMap.CLOSE_MODAL})</button>
+                                <ActionButton action="cancel" variant="secondary" onClick={() => setIsModalOpen(false)}>İptal ({shortcutMap.CLOSE_MODAL})</ActionButton>
                                 <button type="submit" style={{ padding: '9px 18px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>Kaydet ({shortcutMap.SAVE_RECORD})</button>
                             </div>
                         </form>

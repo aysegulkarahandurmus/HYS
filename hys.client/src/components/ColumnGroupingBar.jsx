@@ -1,4 +1,5 @@
 import { hasPermission } from '../auth/permissionAccess';
+import ActionButton from './ActionButton';
 
 function ColumnGroupingBar({ columns, groupKeys, setGroupKeys, permissionModule }) {
     if (permissionModule && !hasPermission(`${permissionModule}.report`)) return null;
@@ -57,7 +58,7 @@ function ColumnGroupingBar({ columns, groupKeys, setGroupKeys, permissionModule 
                     title="Sürükleyerek grup sırasını değiştir"
                 >
                     {index + 1}. {labels.get(key) || key}
-                    <button type="button" onClick={() => setGroupKeys((current) => current.filter((item) => item !== key))} aria-label={`${labels.get(key) || key} grubunu kaldır`} style={{ padding: 0, border: 0, background: 'transparent', color: '#1e40af', cursor: 'pointer', fontWeight: 700 }}>×</button>
+                    <ActionButton action="cancel" variant="secondary" onClick={() => setGroupKeys((current) => current.filter((item) => item !== key))} aria-label={`${labels.get(key) || key} grubunu kaldır`} style={{ minHeight: 28, padding: '4px 7px' }}>Kaldır</ActionButton>
                 </span>
             ))}
         </div>

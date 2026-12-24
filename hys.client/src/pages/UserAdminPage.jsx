@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../apiClient';
 import { formatPermissionSources, getDirectOverrideValue } from '../utils/userPermissionDiagnostics.js';
+import ActionButton from '../components/ActionButton';
 
 const ADMIN_URL = 'https://localhost:7027/api/admin';
 const emptyUser = { userName: '', displayName: '', password: '', roleId: '', roleIds: [], isActive: true };
@@ -204,7 +205,7 @@ export default function UserAdminPage() {
                 </div>
                 <section style={{ overflowX: 'auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}><thead><tr style={{ background: '#f8fafc', textAlign: 'left' }}>{['Kullanıcı', 'Ad Soyad', 'Rol', 'Gruplar', 'Durum', ''].map((title) => <th key={title} style={{ padding: 10, borderBottom: '1px solid #e2e8f0' }}>{title}</th>)}</tr></thead><tbody>
-                        {users.filter((user) => userFilter === 'all' || (userFilter === 'active' ? user.isActive : !user.isActive)).map((user) => <tr key={user.id} style={{ borderBottom: '1px solid #f1f5f9' }}><td style={{ padding: 10 }}>{user.userName}</td><td style={{ padding: 10 }}>{user.displayName}</td><td style={{ padding: 10 }}>{user.isSystemAdmin ? 'Admin · Tam yetki' : (user.roleNames || [user.roleName]).join(', ')}</td><td style={{ padding: 10 }}>{(user.groupNames || []).join(', ') || '—'}</td><td style={{ padding: 10, color: user.isActive ? '#166534' : '#991b1b' }}>{user.isActive ? 'Etkin' : 'Kapalı'}</td><td style={{ padding: 10, display: 'flex', gap: 6 }}><button type="button" style={buttonStyle} onClick={() => openUserPermissions(user)}>Düzenle</button>{!user.isSystemAdmin && <button type="button" disabled={busy} style={buttonStyle} onClick={() => setStatus('users', user, !user.isActive)}>{user.isActive ? 'Devre dışı bırak' : 'Etkinleştir'}</button>}</td></tr>)}
+                        {users.filter((user) => userFilter === 'all' || (userFilter === 'active' ? user.isActive : !user.isActive)).map((user) => <tr key={user.id} style={{ borderBottom: '1px solid #f1f5f9' }}><td style={{ padding: 10 }}>{user.userName}</td><td style={{ padding: 10 }}>{user.displayName}</td><td style={{ padding: 10 }}>{user.isSystemAdmin ? 'Admin · Tam yetki' : (user.roleNames || [user.roleName]).join(', ')}</td><td style={{ padding: 10 }}>{(user.groupNames || []).join(', ') || '—'}</td><td style={{ padding: 10, color: user.isActive ? '#166534' : '#991b1b' }}>{user.isActive ? 'Etkin' : 'Kapalı'}</td><td style={{ padding: 10, display: 'flex', gap: 6 }}><ActionButton action="edit" variant="edit" onClick={() => openUserPermissions(user)}>Düzenle</ActionButton>{!user.isSystemAdmin && <button type="button" disabled={busy} style={buttonStyle} onClick={() => setStatus('users', user, !user.isActive)}>{user.isActive ? 'Devre dışı bırak' : 'Etkinleştir'}</button>}</td></tr>)}
                         {users.filter((user) => userFilter === 'all' || (userFilter === 'active' ? user.isActive : !user.isActive)).length === 0 && <tr><td colSpan="6" style={{ padding: 20, color: '#64748b', textAlign: 'center' }}>Kullanıcı bulunamadı.</td></tr>}
                     </tbody></table>
                 </section>
@@ -269,7 +270,7 @@ export default function UserAdminPage() {
                             ? <span style={{ ...buttonStyle, cursor: 'default', color: '#64748b', background: '#f8fafc' }} title="Korunan yerleşik rol">Korunan</span>
                             : <label style={{ ...buttonStyle, display: 'flex', alignItems: 'center', gap: 6 }} title="Rol etkin durumu"><input type="checkbox" checked={role.isActive} disabled={busy} onChange={(event) => setStatus('roles', role, event.target.checked)} />{role.isActive ? 'Etkin' : 'Pasif'}</label>}
                     </div>)}
-                    <button type="button" onClick={() => setRoleForm(emptyRole)} style={{ ...buttonStyle, borderStyle: 'dashed' }}>+ Yeni rol</button>
+                    <ActionButton action="add" variant="secondary" onClick={() => setRoleForm(emptyRole)}>Yeni Rol</ActionButton>
                 </div></section>
                 <form onSubmit={saveRole} style={{ padding: 16, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}><strong style={{ whiteSpace: 'nowrap' }}>Rol adı</strong><input required disabled={roleForm.isSystemAdmin || roleForm.isDefaultRole} maxLength="80" value={roleForm.name} onChange={(event) => setRoleForm({ ...roleForm, name: event.target.value })} style={{ ...inputStyle, flex: 1 }} /></div>
                     {roleForm.isSystemAdmin && <div style={{ marginBottom: 12, padding: 10, borderRadius: 7, background: '#eff6ff', color: '#1e40af', fontSize: 12 }}>Admin rolü tüm izinlere sahiptir. Bu rol değiştirilemez ve hiçbir izni kaldırılamaz.</div>}
@@ -286,7 +287,7 @@ export default function UserAdminPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><strong>Gruplar</strong><select value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)} style={{ ...inputStyle, padding: '6px' }}><option value="all">Tümü</option><option value="active">Etkin</option><option value="inactive">Pasif</option></select></div>
                     <div style={{ display: 'grid', gap: 7, marginTop: 10 }}>
                         {groups.filter((group) => groupFilter === 'all' || (groupFilter === 'active' ? group.isActive : !group.isActive)).map((group) => <div key={group.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 6 }}><button type="button" onClick={() => setGroupForm({ ...group, roleId: group.roleId ? String(group.roleId) : '', roleIds: group.roleIds || (group.roleId ? [group.roleId] : []), permissionOverrides: [...group.permissionOverrides] })} style={{ ...buttonStyle, textAlign: 'left', background: groupForm.id === group.id ? '#dbeafe' : '#fff' }}>{group.isEveryone ? '🔒 ' : ''}{group.name} · {group.users?.length ?? group.userIds?.length ?? 0} kullanıcı</button>{!group.isEveryone && <button type="button" disabled={busy} onClick={() => setStatus('groups', group, !group.isActive)} style={buttonStyle}>{group.isActive ? 'Pasif yap' : 'Etkin yap'}</button>}</div>)}
-                        <button type="button" onClick={() => setGroupForm(emptyGroup)} style={{ ...buttonStyle, borderStyle: 'dashed' }}>+ Yeni grup</button>
+                        <ActionButton action="add" variant="secondary" onClick={() => setGroupForm(emptyGroup)}>Yeni Grup</ActionButton>
                     </div>
                 </section>
                 <form onSubmit={saveGroup} style={{ padding: 16, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9 }}>

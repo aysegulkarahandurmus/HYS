@@ -434,11 +434,12 @@ export default function FinanceMovementsPage() {
       </div>}
       {error && <div className="finance-error" role="alert">{error}</div>}
 
-      <div className="finance-lines-header"><h3>Hareket satırları</h3><ActionButton action="add" onClick={() => openLineEditor()}>Satır Ekle</ActionButton></div>
+          <div className="finance-lines-header"><h3>Hareket satırları</h3>
+              <ActionButton action="add" variant="secondary"  onClick={() => openLineEditor()}>Satır Ekle</ActionButton></div>
       {renderLineTable()}
       <footer className="finance-modal-footer">
         <ActionButton action="cancel" variant="secondary" onClick={closeEditor}>Vazgeç</ActionButton>
-        <ActionButton action="save" type="submit" disabled={saving || Boolean(form.lines.some((line) => line.inventoryDetailsRestricted || (line.affectsInventory && !canManageInventory)))}>{saving ? 'Kaydediliyor...' : 'Kaydet'}</ActionButton>
+              <ActionButton action="save" variant="secondary" type="submit" disabled={saving || Boolean(form.lines.some((line) => line.inventoryDetailsRestricted || (line.affectsInventory && !canManageInventory)))}>{saving ? 'Kaydediliyor...' : 'Kaydet'}</ActionButton>
       </footer>
     </form>
   );
@@ -564,7 +565,7 @@ export default function FinanceMovementsPage() {
             </div>}
             {error && <div className="finance-error" role="alert">{error}</div>}
 
-            <div className="finance-lines-header"><h3>Hareket satırları</h3><ActionButton action="add" onClick={() => openLineEditor()}>Satır Ekle</ActionButton></div>
+                      <div className="finance-lines-header"><h3>Hareket satırları</h3><ActionButton action="add" variant="secondary" onClick={() => openLineEditor()}>Satır Ekle</ActionButton></div>
             {renderLineTable()}
             <footer className="finance-modal-footer">
               <ActionButton action="cancel" variant="secondary" onClick={closeEditor}>Vazgeç</ActionButton>
@@ -625,7 +626,7 @@ export default function FinanceMovementsPage() {
             </div>
             <footer className="finance-modal-footer">
               <ActionButton action="cancel" variant="secondary" onClick={closeLineEditor}>Vazgeç</ActionButton>
-              <ActionButton action={editingLineIndex === null ? 'add' : 'edit'} type="submit">{editingLineIndex === null ? 'Satırı ekle' : 'Satırı güncelle'}</ActionButton>
+                          <ActionButton action={editingLineIndex === null ? 'add' : 'edit'} variant="secondary" type="submit">{editingLineIndex === null ? 'Satırı ekle' : 'Satırı güncelle'}</ActionButton>
             </footer>
           </form>
         </div>
@@ -643,7 +644,7 @@ export default function FinanceMovementsPage() {
         .finance-modal-backdrop,.finance-line-modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:stretch;padding:0;background:#0f172a88}.finance-line-modal-backdrop{z-index:1100}.finance-modal,.finance-line-modal{width:100vw;height:100vh;max-height:none;box-sizing:border-box;overflow:auto;background:white;border-radius:0;padding:18px 24px;box-shadow:none}.finance-modal>header,.finance-line-modal>header{position:sticky;top:-18px;background:white;padding:2px 0 14px;z-index:1}.finance-modal>header h2,.finance-line-modal>header h2{margin:0}
         .finance-form-grid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px}.finance-line-grid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:8px}.finance-field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#475569}.finance-check{display:flex;align-items:center;gap:7px;font-size:13px;color:#475569}.finance-check input{min-width:auto}
         .finance-line-grid .finance-field{gap:3px;font-size:11px}.finance-line-grid input,.finance-line-grid select{height:32px;padding:5px 6px;font-size:12px}
-        .finance-lines-header{margin-top:16px}.finance-lines-header h3{margin:0}.finance-lines-table-wrap{max-height:38vh}.finance-lines-table{font-size:12px}.finance-lines-table th,.finance-lines-table td{padding:7px 8px}.finance-line-actions{display:flex;gap:8px}.finance-line-actions button{font-size:12px}.finance-line-footer{margin-top:9px;padding-top:8px;border-top:1px solid #e2e8f0;color:#475569}
+        .finance-lines-header{margin-top:16px;margin-bottom: 12px;}.finance-lines-header h3{margin:0}.finance-lines-table-wrap{max-height:38vh}.finance-lines-table{font-size:12px}.finance-lines-table th,.finance-lines-table td{padding:7px 8px}.finance-line-actions{display:flex;gap:8px}.finance-line-actions button{font-size:12px}.finance-line-footer{margin-top:9px;padding-top:8px;border-top:1px solid #e2e8f0;color:#475569}
         .finance-modal-footer{position:sticky;bottom:0;padding:14px 0;background:white;justify-content:flex-end}.finance-modal-footer button:disabled{opacity:.55;cursor:not-allowed}
         @media(max-width:800px){.finance-page{padding:14px}.finance-header{align-items:flex-start;flex-direction:column}.finance-modal,.finance-line-modal{padding:14px}.finance-form-grid{grid-template-columns:repeat(2,minmax(120px,1fr))}.finance-line-grid{grid-template-columns:repeat(3,minmax(100px,1fr))}}
       `}</style>

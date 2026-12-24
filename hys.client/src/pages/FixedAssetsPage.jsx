@@ -9,6 +9,7 @@ import useTablePreferences from '../hooks/useTablePreferences';
 import { hasPermission } from '../auth/permissionAccess';
 import useTableGrouping from '../hooks/useTableGrouping';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
+import ActionButton from '../components/ActionButton';
 
 const API_URL = 'https://localhost:7027/api/fixedassets';
 const CURRENTS_URL = 'https://localhost:7027/api/currents/lookups';
@@ -210,8 +211,8 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
                 </div>
                 <div style={{ marginTop: '10px' }}><PaginationBar page={pagination.safePage} totalPages={pagination.totalPages} totalCount={pagination.totalCount} pageSize={pagination.safeSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /></div>
                 <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <button type="button" onClick={openNew} disabled={!hasPermission('fixed-assets.create')} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>+ Ekle ({shortcutMap.NEW_RECORD})</button>
-                    <button type="button" onClick={() => selectedAsset && openEdit(selectedAsset)} disabled={!selectedAsset || !hasPermission('fixed-assets.update')} style={{ padding: '10px 20px', backgroundColor: selectedAsset ? '#0f766e' : '#cbd5e1', color: selectedAsset ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedAsset ? 'pointer' : 'not-allowed' }}>✎ Düzenle ({shortcutMap.EDIT_RECORD})</button>
+                    <ActionButton action="add" onClick={openNew} disabled={!hasPermission('fixed-assets.create')}>Ekle ({shortcutMap.NEW_RECORD})</ActionButton>
+                    <ActionButton action="edit" variant="edit" onClick={() => selectedAsset && openEdit(selectedAsset)} disabled={!selectedAsset || !hasPermission('fixed-assets.update')}>Düzenle ({shortcutMap.EDIT_RECORD})</ActionButton>
                     <span style={{ fontSize: '12px', color: '#64748b', marginLeft: 'auto' }}>Satırı seçip düzenleyebilir veya çift tıklayabilirsin.</span>
                 </div>
 
@@ -243,7 +244,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '14px 0 8px' }}><input type="checkbox" checked={!!form.requiresMaintenance} onChange={(event) => setForm((current) => ({ ...current, requiresMaintenance: event.target.checked }))} /> Bakım gerektirir; İş Emri varlık listesinde göster</label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '8px 0 14px' }}><input type="checkbox" checked={!!form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Aktif</label>
                     {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><button type="button" onClick={() => setModalOpen(false)} style={BUTTON_STYLE}>İptal</button><button type="submit" style={{ ...BUTTON_STYLE, border: 0, background: '#2563eb', color: '#fff' }}>Kaydet</button></div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><ActionButton action="cancel" variant="secondary" onClick={() => setModalOpen(false)}>İptal</ActionButton><button type="submit" style={{ ...BUTTON_STYLE, border: 0, background: '#2563eb', color: '#fff' }}>Kaydet</button></div>
                 </form>
             </div>}
         </div>

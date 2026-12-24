@@ -1,5 +1,6 @@
 import { apiFetch } from '../apiClient';
 import { useCallback, useEffect, useState } from 'react';
+import ActionButton from '../components/ActionButton';
 
 const FAVORITES_URL = 'https://localhost:7027/api/userpreferences/favorites';
 
@@ -297,53 +298,21 @@ function FavoritesPage({
                         </button>
 
                         {newShortcutKey && (
-                            <button
-                                type="button"
-                                onClick={() => setNewShortcutKey('')}
-                                title="Kısayolu temizle"
-                                style={{
-                                    padding: '0 10px',
-                                    borderRadius: '6px',
-                                    border: '1px solid #cbd5e1',
-                                    backgroundColor: '#ffffff',
-                                    color: '#64748b',
-                                    cursor: 'pointer',
-                                }}
-                            >
-                                ×
-                            </button>
+                            <ActionButton action="cancel" variant="secondary" onClick={() => setNewShortcutKey('')} title="Kısayolu temizle">Temizle</ActionButton>
                         )}
                     </div>
                 </div>
 
-                <button
+                <ActionButton
+                    action="add"
                     type="submit"
                     disabled={availableToAdd.length === 0}
                     title={availableToAdd.length === 0
                         ? 'Eklenecek uygun ekran bulunmuyor'
                         : `${availableToAdd.find((screen) => screen.id === selectedScreenIdForAdd)?.label || 'Seçili ekran'} ekranını sık kullanılanlara ekle`}
-                    aria-label={availableToAdd.length === 0
-                        ? 'Eklenecek uygun ekran bulunmuyor'
-                        : `${availableToAdd.find((screen) => screen.id === selectedScreenIdForAdd)?.label || 'Seçili ekran'} ekranını sık kullanılanlara ekle`}
-                    style={{
-                        width: 40,
-                        height: 40,
-                        padding: 0,
-                        backgroundColor:
-                            availableToAdd.length === 0 ? '#cbd5e1' : '#2563eb',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '6px',
-                        fontWeight: '600',
-                        cursor:
-                            availableToAdd.length === 0
-                                ? 'not-allowed'
-                                : 'pointer',
-                        fontSize: 20,
-                    }}
                 >
-                    <span aria-hidden="true">＋</span>
-                </button>
+                    Ekle
+                </ActionButton>
             </form>
 
             <div
@@ -454,27 +423,7 @@ function FavoritesPage({
                                                 </button>
 
                                                 {fav.shortcutKey && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            updateShortcut(
-                                                                fav,
-                                                                ''
-                                                            )
-                                                        }
-                                                        title="Kısayolu kaldır"
-                                                        style={{
-                                                            padding: '5px 9px',
-                                                            borderRadius: '6px',
-                                                            border: '1px solid #cbd5e1',
-                                                            backgroundColor:
-                                                                '#ffffff',
-                                                            color: '#64748b',
-                                                            cursor: 'pointer',
-                                                        }}
-                                                    >
-                                                        ×
-                                                    </button>
+                                                    <ActionButton action="delete" variant="danger" onClick={() => updateShortcut(fav, '')} title="Kısayolu kaldır">Kısayolu Kaldır</ActionButton>
                                                 )}
                                             </div>
                                         </td>
@@ -508,24 +457,13 @@ function FavoritesPage({
                                                 >
                                                     Ekranı Aç →
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleDelete(fav.id)
-                                                    }
-                                                    style={{
-                                                        padding: '7px 12px',
-                                                        backgroundColor: '#fee2e2',
-                                                        color: '#991b1b',
-                                                        border: '1px solid #fecaca',
-                                                        borderRadius: '6px',
-                                                        fontWeight: '600',
-                                                        fontSize: '13px',
-                                                        cursor: 'pointer',
-                                                    }}
+                                                <ActionButton
+                                                    action="delete"
+                                                    variant="danger"
+                                                    onClick={() => handleDelete(fav.id)}
                                                 >
                                                     Kaldır
-                                                </button>
+                                                </ActionButton>
                                             </div>
                                         </td>
                                     </tr>

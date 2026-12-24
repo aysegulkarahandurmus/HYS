@@ -9,6 +9,7 @@ import useTablePreferences from '../hooks/useTablePreferences';
 import useTableGrouping from '../hooks/useTableGrouping';
 import { hasPermission } from '../auth/permissionAccess';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
+import ActionButton from '../components/ActionButton';
 
 const API_URL = 'https://localhost:7027/api/asset-custodies';
 const ASSETS_URL = 'https://localhost:7027/api/fixedassets';
@@ -244,7 +245,7 @@ function AssetCustodiesPage() {
                     <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Birim<input maxLength={120} value={assignment.department} onChange={(event) => setAssignment((current) => ({ ...current, department: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px' }} /></label>
                     <label style={{ display: 'block', marginBottom: '16px', fontSize: '13px', fontWeight: 600 }}>Zimmet notu<textarea maxLength={2000} rows={3} value={assignment.assignmentNote} onChange={(event) => setAssignment((current) => ({ ...current, assignmentNote: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', resize: 'vertical' }} /></label>
                     {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><button type="button" onClick={() => setAssignOpen(false)} style={BUTTON_STYLE}>İptal</button><button type="submit" disabled={saving} style={{ ...BUTTON_STYLE, border: 0, background: '#2563eb', color: '#fff' }}>{saving ? 'Kaydediliyor…' : 'Zimmetle'}</button></div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><ActionButton action="cancel" variant="secondary" onClick={() => setAssignOpen(false)}>İptal</ActionButton><button type="submit" disabled={saving} style={{ ...BUTTON_STYLE, border: 0, background: '#2563eb', color: '#fff' }}>{saving ? 'Kaydediliyor…' : 'Zimmetle'}</button></div>
                 </form>
             </div>}
 
@@ -254,7 +255,7 @@ function AssetCustodiesPage() {
                     <p style={{ color: '#475569', fontSize: '13px' }}>{selectedRecord.assetCode} · {selectedRecord.assetName} / {selectedRecord.recipientName}</p>
                     <label style={{ display: 'block', marginBottom: '16px', fontSize: '13px', fontWeight: 600 }}>İade notu<textarea maxLength={2000} rows={3} value={returnNote} onChange={(event) => setReturnNote(event.target.value)} style={{ ...INPUT_STYLE, marginTop: '5px', resize: 'vertical' }} /></label>
                     {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><button type="button" onClick={() => setReturnOpen(false)} style={BUTTON_STYLE}>İptal</button><button type="submit" disabled={saving} style={{ ...BUTTON_STYLE, border: 0, background: '#0f766e', color: '#fff' }}>{saving ? 'Kaydediliyor…' : 'İadeyi Kaydet'}</button></div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><ActionButton action="cancel" variant="secondary" onClick={() => setReturnOpen(false)}>İptal</ActionButton><button type="submit" disabled={saving} style={{ ...BUTTON_STYLE, border: 0, background: '#0f766e', color: '#fff' }}>{saving ? 'Kaydediliyor…' : 'İadeyi Kaydet'}</button></div>
                 </form>
             </div>}
         </div>

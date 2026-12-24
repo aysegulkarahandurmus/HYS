@@ -27,6 +27,7 @@ import FinanceMovementsPage from './pages/FinanceMovementsPage';
 import { apiFetch, clearAccessToken, getAccessToken } from './apiClient';
 import { setCurrentPermissions } from './auth/permissionAccess';
 import { getScreenById, MENU_TREE, READY_SCREENS, WORK_ORDER_DEFINITION_SCREENS } from './data/menuRegistry';
+import ActionButton from './components/ActionButton';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
 const STARTUP_URL = 'https://localhost:7027/api/userpreferences/startup-page';
@@ -958,9 +959,9 @@ function App() {
                             </button>
 
                             <div style={{ display: 'flex', gap: '8px' }}>
-                                <button type="button" onClick={() => { setCapturingKey(null); setIsShortcutModalOpen(false); }} style={{ padding: '9px 16px', backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
+                                <ActionButton action="cancel" variant="secondary" onClick={() => { setCapturingKey(null); setIsShortcutModalOpen(false); }}>
                                     İptal
-                                </button>
+                                </ActionButton>
                                 <button type="button" onClick={handleSaveShortcuts} style={{ padding: '9px 18px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
                                     Ayarları Kaydet
                                 </button>
@@ -995,9 +996,9 @@ function App() {
                         </select>
 
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
-                            <button type="button" onClick={() => setIsStartupModalOpen(false)} style={{ padding: '9px 16px', backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
+                            <ActionButton action="cancel" variant="secondary" onClick={() => setIsStartupModalOpen(false)}>
                                 İptal (ESC)
-                            </button>
+                            </ActionButton>
                             <button type="button" onClick={handleSaveStartupPage} style={{ padding: '9px 18px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
                                 Kaydet
                             </button>

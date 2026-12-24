@@ -1,6 +1,7 @@
 import { apiFetch } from '../apiClient';
 import { useEffect, useState } from 'react';
 import { hasPermission } from '../auth/permissionAccess';
+import ActionButton from '../components/ActionButton';
 
 const API_URL = 'https://localhost:7027/api/externalconnections';
 
@@ -195,7 +196,7 @@ function ExternalConnectionsPage() {
                         <h1 style={{ margin: 0, fontSize: '23px', color: '#0f172a' }}>ERP / API Bağlantı Tanımları</h1>
                         <p style={{ margin: '6px 0 0', color: '#64748b', fontSize: '13px' }}>Kaynak bağlantıyı tanımlayın, erişimi deneyin; parolalar API yanıtlarında gösterilmez.</p>
                     </div>
-                    <button type="button" disabled={!hasPermission('integrations.create')} onClick={openNew} style={primaryButtonStyle}>＋ Yeni Bağlantı</button>
+                    <ActionButton action="add" onClick={openNew} disabled={!hasPermission('integrations.create')}>Yeni Bağlantı</ActionButton>
                 </div>
 
                 {error && <div role="alert" style={{ padding: '11px 13px', marginBottom: '12px', borderRadius: '7px', background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
@@ -228,8 +229,8 @@ function ExternalConnectionsPage() {
                                 <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
                                     <button type="button" onClick={() => testConnection(profile)} disabled={profile.testing || !hasPermission('integrations.test')} style={secondaryButtonStyle}>{profile.testing ? 'Test ediliyor…' : 'Bağlantıyı Dene'}</button>
                                     <button type="button" onClick={() => inspectSource(profile)} style={secondaryButtonStyle}>Kaynağı İncele</button>
-                                    <button type="button" disabled={!hasPermission('integrations.update')} onClick={() => openEdit(profile)} style={secondaryButtonStyle}>Düzenle</button>
-                                    <button type="button" disabled={!hasPermission('integrations.delete')} onClick={() => deleteProfile(profile)} style={{ ...secondaryButtonStyle, color: '#b91c1c' }}>Sil</button>
+                                    <ActionButton action="edit" variant="edit" disabled={!hasPermission('integrations.update')} onClick={() => openEdit(profile)}>Düzenle</ActionButton>
+                                    <ActionButton action="delete" variant="danger" disabled={!hasPermission('integrations.delete')} onClick={() => deleteProfile(profile)}>Sil</ActionButton>
                                 </div>
                             </article>
                         ))}
@@ -313,7 +314,7 @@ function ExternalConnectionsPage() {
                         <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '10px 0 18px', fontSize: '13px' }}><input type="checkbox" checked={form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Bağlantı aktif</label>
                         {error && <div role="alert" style={{ padding: '9px', marginBottom: '12px', borderRadius: '6px', background: '#fee2e2', color: '#991b1b', fontSize: '13px' }}>{error}</div>}
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
-                            <button type="button" onClick={() => setIsEditorOpen(false)} style={secondaryButtonStyle}>İptal</button>
+                            <ActionButton action="cancel" variant="secondary" onClick={() => setIsEditorOpen(false)}>İptal</ActionButton>
                             <button type="submit" disabled={saving || (form.id ? !hasPermission('integrations.update') : !hasPermission('integrations.create'))} style={primaryButtonStyle}>{saving ? 'Kaydediliyor…' : 'Kaydet'}</button>
                         </div>
                     </form>

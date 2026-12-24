@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import userGuide from '../data/userGuide.json';
 import { getMenuScreens } from '../data/menuRegistry';
 import { findNavigationCommand, findScreenMention, normalizeTurkish } from '../utils/assistantIntentResolver';
+import ActionButton from '../components/ActionButton';
 
 const API_URL = 'https://localhost:7027/api/aiassistant';
 const WAREHOUSES_URL = 'https://localhost:7027/api/warehouses';
@@ -1494,7 +1495,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                         <strong style={{ color: '#0f172a', fontSize: 15 }}>✨ HYS Asistanı</strong>
                         <div style={{ color: '#64748b', fontSize: 12, marginTop: 3 }}>Şu an: {screenTitle || 'Ana Ekran'}</div>
                     </div>
-                    <button type="button" onClick={onClose} aria-label="Asistanı kapat" title="Asistanı kapat" style={{ border: 0, background: 'transparent', color: '#64748b', fontSize: 22, cursor: 'pointer' }}>×</button>
+                    <ActionButton action="cancel" variant="secondary" onClick={onClose} aria-label="Asistanı kapat" title="Asistanı kapat">Kapat</ActionButton>
                 </header>
 
                 <div style={{ padding: '9px 14px', background: '#fffbeb', color: '#92400e', fontSize: 11, lineHeight: 1.5, borderBottom: '1px solid #fde68a' }}>
@@ -1559,7 +1560,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     </div>
                                     {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                         <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmUserStatusUpdate(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600 }}>{message.action.status === 'error' ? 'Tekrar dene' : 'Durumu değiştir'}</button>
-                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12 }}>Vazgeç</button>
+                                        <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                     </div>}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>Kullanıcı durumu güncelleniyor…</div>}
                                     {message.action.status === 'updated' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>Kullanıcı durumu güncellendi.</div>}
@@ -1578,7 +1579,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     </div>
                                     {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                         <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmRecordUpdate(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600 }}>{message.action.status === 'error' ? 'Tekrar dene' : 'Değişikliği kaydet'}</button>
-                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12 }}>Vazgeç</button>
+                                        <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                     </div>}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>Kayıt güncelleniyor…</div>}
                                     {message.action.status === 'updated' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>Değişiklik kaydedildi.</div>}
@@ -1596,7 +1597,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     </div>
                                     {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                         <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmWarehouseUpdate(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600 }}>{message.action.status === 'error' ? 'Tekrar dene' : message.action.isActive !== null && message.action.isActive !== undefined ? 'Depo durumunu değiştir' : 'Depo adını değiştir'}</button>
-                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12 }}>Vazgeç</button>
+                                        <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                     </div>}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>Depo güncelleniyor…</div>}
                                     {message.action.status === 'updated' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>{message.action.name ? `Depo adı “${message.action.currentName}” olarak güncellendi.` : `Depo ${message.action.isActive ? 'aktif edildi' : 'pasife alındı'}.`}</div>}
@@ -1622,7 +1623,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                             <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmWarehouseCreation(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600, cursor: creatingMessageIndex !== null ? 'wait' : 'pointer' }}>
                                                 {message.action.status === 'error' ? 'Tekrar dene' : message.action.status === 'saving' ? 'Kaydediliyor…' : 'Depoyu oluştur'}
                                             </button>
-                                            <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12, cursor: 'pointer' }}>Vazgeç</button>
+                                            <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                         </div>
                                     ) : null}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>Depo kaydediliyor…</div>}
@@ -1655,7 +1656,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     </div>
                                     {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                         <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmAssetCreation(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600 }}>{message.action.status === 'error' ? 'Tekrar dene' : 'Demirbaşı oluştur'}</button>
-                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12 }}>Vazgeç</button>
+                                        <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                     </div>}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>Demirbaş kaydediliyor…</div>}
                                     {message.action.status === 'created' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>Demirbaş oluşturuldu.</div>}
@@ -1675,7 +1676,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     </div>
                                     {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                         <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmCustodyAction(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600 }}>{message.action.status === 'error' ? 'Tekrar dene' : message.action.type === 'assign_custody' ? 'Zimmeti kaydet' : 'İadeyi kaydet'}</button>
-                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12 }}>Vazgeç</button>
+                                        <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                     </div>}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>İşlem kaydediliyor…</div>}
                                     {message.action.status === 'created' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>{message.action.type === 'assign_custody' ? 'Zimmet kaydedildi.' : `${message.action.recipientName || 'Teslim alan'} için iade kaydedildi.`}</div>}
@@ -1694,7 +1695,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     </div>
                                     {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                         <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmContractCreation(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600 }}>{message.action.status === 'error' ? 'Tekrar dene' : 'Sözleşmeyi oluştur'}</button>
-                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12 }}>Vazgeç</button>
+                                        <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                     </div>}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>Sözleşme kaydediliyor…</div>}
                                     {message.action.status === 'created' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>Sözleşme oluşturuldu.</div>}
@@ -1714,7 +1715,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     </div>
                                     {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                         <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmBillingAction(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600 }}>{message.action.status === 'error' ? 'Tekrar dene' : message.action.type === 'create_billing' ? 'Hakedişi oluştur' : 'Hakedişi onayla'}</button>
-                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12 }}>Vazgeç</button>
+                                        <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                     </div>}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>İşlem kaydediliyor…</div>}
                                     {message.action.status === 'created' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>{message.action.type === 'create_billing' ? 'Hakediş taslağı oluşturuldu.' : 'Hakediş onaylandı.'}</div>}
@@ -1741,7 +1742,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     </div>
                                     {['pending', 'error'].includes(message.action.status) && <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                         <button type="button" disabled={creatingMessageIndex !== null} onClick={() => message.action.type === 'create_item' ? confirmItemCreation(index, message.action) : message.action.type === 'create_transfer' ? confirmTransferCreation(index, message.action) : confirmMovementCreation(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600, cursor: creatingMessageIndex !== null ? 'wait' : 'pointer' }}>{message.action.status === 'error' ? 'Tekrar dene' : message.action.type === 'create_item' ? 'Malzemeyi oluştur' : message.action.type === 'create_transfer' ? 'Transferi kaydet' : 'Stok hareketini kaydet'}</button>
-                                        <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12, cursor: 'pointer' }}>Vazgeç</button>
+                                        <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled' }))}>Vazgeç</ActionButton>
                                     </div>}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>İşlem kaydediliyor…</div>}
                                     {message.action.status === 'created' && <div style={{ marginTop: 8, color: '#166534', fontSize: 12 }}>{message.action.type === 'create_item' ? 'Malzeme kartı oluşturuldu.' : message.action.type === 'create_transfer' ? `Transfer kaydedildi${message.action.documentNo ? ` (${message.action.documentNo})` : ''}.` : `Stok hareketi kaydedildi${message.action.documentNo ? ` (${message.action.documentNo})` : ''}.`}</div>}
@@ -1842,7 +1843,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                                     {['pending', 'error'].includes(message.action.status) && !['invalid_request'].includes(message.action.type) && (
                                         <div style={{ display: 'flex', gap: 7, marginTop: 10 }}>
                                             <button type="button" disabled={creatingMessageIndex !== null} onClick={() => confirmPermissionAction(index, message.action)} style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#15803d', color: '#fff', fontSize: 12, fontWeight: 600, cursor: creatingMessageIndex !== null ? 'wait' : 'pointer' }}>{message.action.status === 'error' ? 'Tekrar dene' : 'Onayla ve uygula'}</button>
-                                            <button type="button" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled', password: undefined }))} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', fontSize: 12, cursor: 'pointer' }}>Vazgeç</button>
+                                            <ActionButton action="cancel" variant="secondary" disabled={creatingMessageIndex !== null} onClick={() => updateMessageAction(index, (current) => ({ ...current, status: 'cancelled', password: undefined }))}>Vazgeç</ActionButton>
                                         </div>
                                     )}
                                     {message.action.status === 'saving' && <div style={{ marginTop: 8, color: '#475569', fontSize: 12 }}>İşlem uygulanıyor…</div>}
@@ -1865,7 +1866,7 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                 )}
                 <form onSubmit={(event) => { event.preventDefault(); sendMessage(); }} style={{ display: 'flex', gap: 8, padding: 12, borderTop: '1px solid #e2e8f0', background: '#fff' }}>
                     <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} rows={2} maxLength={2000} placeholder="Bu ekran hakkında sorun…" aria-label="Asistana soru yaz" style={{ flex: 1, resize: 'none', padding: 9, border: '1px solid #cbd5e1', borderRadius: 8, font: 'inherit', fontSize: 13 }} />
-                    <button type="submit" disabled={(!configured && !localCommandAvailable) || !draft.trim() || sending} title={!configured && !localCommandAvailable ? 'Önce Gemini API anahtarını tanımlayın' : 'Gönder'} style={{ alignSelf: 'flex-end', padding: '9px 12px', border: 0, borderRadius: 7, background: (configured || localCommandAvailable) && draft.trim() && !sending ? '#2563eb' : '#94a3b8', color: '#fff', fontWeight: 600, cursor: (configured || localCommandAvailable) && draft.trim() && !sending ? 'pointer' : 'not-allowed' }}>➤</button>
+                    <ActionButton type="submit" variant="primary" disabled={(!configured && !localCommandAvailable) || !draft.trim() || sending} title={!configured && !localCommandAvailable ? 'Önce Gemini API anahtarını tanımlayın' : 'Gönder'}>Gönder</ActionButton>
                 </form>
             </aside>
         </>

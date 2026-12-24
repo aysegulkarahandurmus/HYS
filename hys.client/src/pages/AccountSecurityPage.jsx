@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch, setAccessToken } from '../apiClient';
+import ActionButton from '../components/ActionButton';
 
 const AUTH_URL = 'https://localhost:7027/api/auth';
 const inputStyle = { width: '100%', boxSizing: 'border-box', padding: '9px 10px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit' };
@@ -139,7 +140,7 @@ export default function AccountSecurityPage() {
                         </div>
                         <details><summary style={{ cursor: 'pointer', fontSize: 12, color: '#475569' }}>Kurulum URI’sini göster</summary><code style={{ display: 'block', marginTop: 6, overflowWrap: 'anywhere', fontSize: 11 }}>{setup.otpauthUri}</code></details>
                         <label style={{ fontSize: 13 }}>Authenticator kodu<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} style={{ ...inputStyle, display: 'block', marginTop: 5 }} /></label>
-                        <div style={{ display: 'flex', gap: 8 }}><button type="submit" disabled={busy || code.length !== 6} style={{ ...buttonStyle, background: '#15803d', borderColor: '#15803d', color: '#fff' }}>Kodu doğrula ve etkinleştir</button><button type="button" onClick={() => { setSetup(null); setCode(''); }} style={buttonStyle}>İptal</button></div>
+                        <div style={{ display: 'flex', gap: 8 }}><button type="submit" disabled={busy || code.length !== 6} style={{ ...buttonStyle, background: '#15803d', borderColor: '#15803d', color: '#fff' }}>Kodu doğrula ve etkinleştir</button><ActionButton action="cancel" variant="secondary" onClick={() => { setSetup(null); setCode(''); }}>İptal</ActionButton></div>
                         <small style={{ color: '#64748b' }}>Kurulum anahtarı yalnızca ekranda gösterilir. Güvenli tutun ve başkalarıyla paylaşmayın.</small>
                     </form>
                 )}

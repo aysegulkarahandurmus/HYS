@@ -6,6 +6,60 @@
     --hys-accent: #2563eb;
 }
 
+.hys-action-button {
+    box-sizing: border-box;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.hys-action-button__icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+
+.hys-action-button--primary {
+    background: var(--hys-accent);
+    border-color: var(--hys-accent);
+    color: #fff;
+}
+
+.hys-action-button--secondary {
+    background: #fff;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
+.hys-action-button--edit {
+    background: #0f766e;
+    border-color: #0f766e;
+    color: #fff;
+}
+
+.hys-action-button--danger {
+    background: #fff;
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+.hys-action-button:disabled {
+    background: #cbd5e1;
+    border-color: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
 html, body, #root {
     margin: 0;
     padding: 0;

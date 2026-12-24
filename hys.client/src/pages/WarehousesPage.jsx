@@ -9,6 +9,7 @@ import GroupedTableRows from '../components/GroupedTableRows';
 import useTableGrouping from '../hooks/useTableGrouping';
 import useTablePreferences from '../hooks/useTablePreferences';
 import { hasPermission } from '../auth/permissionAccess';
+import ActionButton from '../components/ActionButton';
 
 const API_URL = 'https://localhost:7027/api/warehouses';
 
@@ -602,17 +603,18 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
             )}
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button disabled={!hasPermission('warehouses.create')} onClick={openAddModal} style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
-                    + Ekle ({shortcutMap.NEW_RECORD})
-                </button>
+                <ActionButton action="add" onClick={openAddModal} disabled={!hasPermission('warehouses.create')}>
+                    Ekle ({shortcutMap.NEW_RECORD})
+                </ActionButton>
 
-                <button
+                <ActionButton
+                    action="edit"
+                    variant="edit"
                     onClick={() => openEditModal(selectedWarehouse)}
                     disabled={!selectedWarehouse || !hasPermission('warehouses.update')}
-                    style={{ padding: '10px 20px', backgroundColor: selectedWarehouse ? '#0f766e' : '#cbd5e1', color: selectedWarehouse ? '#ffffff' : '#64748b', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: selectedWarehouse ? 'pointer' : 'not-allowed' }}
                 >
-                    ✎ Düzenle ({shortcutMap.EDIT_RECORD})
-                </button>
+                    Düzenle ({shortcutMap.EDIT_RECORD})
+                </ActionButton>
 
                 <span style={{ fontSize: '12px', color: '#64748b', marginLeft: 'auto' }}>
                     Kısayollar: {shortcutMap.NEW_RECORD} (Yeni) • {shortcutMap.EDIT_RECORD} / Çift Tık / Sağ Tık (Düzenle) • {shortcutMap.SAVE_RECORD} (Kaydet) • {shortcutMap.CLOSE_MODAL} (Kapat)
@@ -621,12 +623,8 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
 
             {contextMenu && (
                 <div style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '190px', overflow: 'hidden', textAlign: 'left' }}>
-                    <button disabled={!hasPermission('warehouses.update')} onClick={() => openEditModal(contextMenu.warehouse)} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '14px' }}>
-                        ✎ Düzenle ({contextMenu.warehouse.code}) - {shortcutMap.EDIT_RECORD}
-                    </button>
-                    <button disabled={!hasPermission('warehouses.create')} onClick={openAddModal} style={{ display: 'block', width: '100%', padding: '10px 14px', textAlign: 'left', backgroundColor: '#ffffff', color: '#1e293b', border: 'none', cursor: 'pointer', fontSize: '14px' }}>
-                        + Yeni Depo Ekle ({shortcutMap.NEW_RECORD})
-                    </button>
+                    <ActionButton action="edit" variant="secondary" disabled={!hasPermission('warehouses.update')} onClick={() => openEditModal(contextMenu.warehouse)} style={{ display: 'block', width: '100%', justifyContent: 'flex-start', borderRadius: 0 }}>Düzenle ({contextMenu.warehouse.code}) - {shortcutMap.EDIT_RECORD}</ActionButton>
+                    <ActionButton action="add" variant="secondary" disabled={!hasPermission('warehouses.create')} onClick={openAddModal} style={{ display: 'block', width: '100%', justifyContent: 'flex-start', borderRadius: 0 }}>Yeni Depo Ekle ({shortcutMap.NEW_RECORD})</ActionButton>
                 </div>
             )}
 
@@ -669,9 +667,9 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                             </label>
 
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
-                                <button type="button" onClick={() => setIsModalOpen(false)} style={{ padding: '9px 18px', backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
+                                <ActionButton action="cancel" variant="secondary" onClick={() => setIsModalOpen(false)}>
                                     İptal ({shortcutMap.CLOSE_MODAL})
-                                </button>
+                                </ActionButton>
                                 <button type="submit" style={{ padding: '9px 22px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}>
                                     Tamam ({shortcutMap.SAVE_RECORD})
                                 </button>

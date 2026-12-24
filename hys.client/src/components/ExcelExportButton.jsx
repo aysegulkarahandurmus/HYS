@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import { hasPermission } from '../auth/permissionAccess';
+import ActionButton from './ActionButton';
 
 export default function ExcelExportButton({
     rows,
@@ -137,36 +138,17 @@ export default function ExcelExportButton({
             "'": '&#39;',
         })[character]);
 
-    const buttonStyle = {
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: '34px',
-        height: '34px',
-        padding: '4px',
-        border: '1px solid #cbd5e1',
-        borderRadius: '6px',
-        backgroundColor: '#ffffff',
-        cursor: 'pointer',
-    };
-
     const hasAnyAction = canExport('excel') || canExport('word') || canExport('pdf') || canPrint;
     if (!hasAnyAction) return null;
 
     return (
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            {canExport('excel') && <button type="button" onClick={exportExcel} title="Excel'e aktar" aria-label="Excel'e aktar" style={buttonStyle}>
-                <span aria-hidden="true" style={{ color: '#217346', fontWeight: 700 }}>X</span>
-            </button>}
+            {canExport('excel') && <ActionButton variant="secondary" onClick={exportExcel} title="Excel'e aktar">Excel'e aktar</ActionButton>}
 
-            {canExport('word') && <button type="button" onClick={exportWord} title="Word'e aktar" aria-label="Word'e aktar" style={buttonStyle}>
-                <span aria-hidden="true" style={{ color: '#2b579a', fontWeight: 700 }}>W</span>
-            </button>}
+            {canExport('word') && <ActionButton variant="secondary" onClick={exportWord} title="Word'e aktar">Word'e aktar</ActionButton>}
 
-            {canExport('pdf') && <button type="button" onClick={exportPdf} title="PDF olarak dışa aktar" aria-label="PDF olarak dışa aktar" style={buttonStyle}>
-                <span aria-hidden="true" style={{ color: '#c00', fontWeight: 700 }}>P</span>
-            </button>}
-            {canPrint && <button type="button" onClick={print} title="Yazdır" aria-label="Yazdır" style={buttonStyle}>🖨</button>}
+            {canExport('pdf') && <ActionButton variant="secondary" onClick={exportPdf} title="PDF olarak dışa aktar">PDF olarak dışa aktar</ActionButton>}
+            {canPrint && <ActionButton variant="secondary" onClick={print} title="Yazdır">Yazdır</ActionButton>}
         </div>
     );
 }

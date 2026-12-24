@@ -4,6 +4,7 @@ import ExcelExportButton from '../components/ExcelExportButton';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import { hasPermission } from '../auth/permissionAccess';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
+import ActionButton from '../components/ActionButton';
 
 const API_URL = 'https://localhost:7027/api/currents';
 const DEFINITIONS_URL = 'https://localhost:7027/api/current-definitions';
@@ -204,8 +205,8 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'Ctrl
             </div>
             <PaginationBar page={pagination.safePage} totalPages={pagination.totalPages} totalCount={pagination.totalCount} pageSize={pagination.safeSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
-                <button type="button" onClick={openNew} disabled={!hasPermission('currents.create')} style={{ padding: '10px 20px', background: '#2563eb', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}>+ Yeni Cari ({shortcutMap.NEW_RECORD})</button>
-                <button type="button" onClick={() => openEdit(selected)} disabled={!selected || !hasPermission('currents.update')} style={{ padding: '10px 20px', background: selected ? '#0f766e' : '#cbd5e1', color: selected ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selected ? 'pointer' : 'not-allowed' }}>Düzenle ({shortcutMap.EDIT_RECORD})</button>
+                <ActionButton action="add" onClick={openNew} disabled={!hasPermission('currents.create')}>Yeni Cari ({shortcutMap.NEW_RECORD})</ActionButton>
+                <ActionButton action="edit" variant="edit" onClick={() => openEdit(selected)} disabled={!selected || !hasPermission('currents.update')}>Düzenle ({shortcutMap.EDIT_RECORD})</ActionButton>
             </div>
 
             {modalOpen && (
@@ -238,7 +239,7 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'Ctrl
                         <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '14px 0' }}><input type="checkbox" checked={!!form.isActive} onChange={(event) => updateForm('isActive', event.target.checked)} /> Kullanımda</label>
                         {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c' }}>{error}</div>}
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
-                            <button type="button" onClick={() => setModalOpen(false)} style={{ padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#334155' }}>İptal</button>
+                            <ActionButton action="cancel" variant="secondary" onClick={() => setModalOpen(false)}>İptal</ActionButton>
                             <button type="submit" style={{ padding: '8px 16px', border: 0, borderRadius: '6px', background: '#2563eb', color: '#fff', fontWeight: 600 }}>Kaydet</button>
                         </div>
                     </form>
