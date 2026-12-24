@@ -4,16 +4,17 @@ Bu dosyayi yeni bir yapay zeka oturumuna baslangic baglami olarak ver. Ilk olara
 
 ## Guncel devam noktasi
 
-- Son gonderilen commit `b63ff68 Add Cari management and asset owner links`; `master` dalinda `origin/master` ile eslesiyor.
+- Son gonderilen commit `aa94e20 Fix permission mapping for Cari definitions`; `master` dalinda `origin/master` ile eslesiyor.
 - Kullanici SYS `Assets` ekranindaki "Asset" kavramini HYS'deki bakim yapilabilen varlik olarak acikladi. Her demirbas bakim gerektirmez; varlik kartindaki `RequiresMaintenance` alani bu ayrimi yapar.
 - Commitlenen degisiklikler varlik kartina SYS VarlikListesi alanlarini ekler (kapi/plaka, sahip, sase/motor no, renk, sorumlu/telefon), bakim gerektiren varliklari Is Emri secim listesine sunar ve secilen varligin ayrintilarini formda gosterir.
 - Is Emri icin gelistirme ortamina ozel, idempotent test verisi `HYS/Data/WorkOrderDevelopmentSeeder.cs` ile eklenir: durum, oncelik, tur, is tipi, bekleme nedeni icin birer tanim ve bir test varligi. Seeder yalnizca Development ortaminda cagrilir; production veritabanina test verisi eklenmez.
 - SYS `Current` referansi incelendi ve kullanici temel Cari kartlari/tanimlari ile Varlik sahibinin Cari secilmesini kapsayan `core-with-asset-link` kapsamini secti. Bu kapsam `b63ff68` commit'iyle push edildi.
-- Kullanici sonraki referans olarak `D:\Visual Studio\SYS_20241211\SYS\SYS\Finance` klasorunu belirtti. Cari handoff'u tamamlandiktan sonra bu klasoru incele; kapsam netlesmeden finans ozelliklerini kodlama.
+- Cari Tanimlari API'sindeki `current-definitions` yolunun tireli olmasi nedeniyle middleware izin eslemesi kaciriliyordu; `aa94e20` bu eslemeyi duzeltti ve regresyon testi ekledi.
+- Kullanici sonraki referans olarak `D:\Visual Studio\SYS_20241211\SYS\SYS\Finance` klasorunu belirtti. Finance ASPX ekran yapisi kurulurken mevcut sayfa akislarini koru ve code-behind icindeki hesaplama kurallarini da inceleyip HYS'de yeniden uygula; kullanici bu noktayi ozellikle vurguladi.
 
 ## Aktif kullanici istegi ve devam noktasi
 
-Is Emri modulu ve bakim varligi secimi `8e1dd57` ve `2122850` commit'leriyle; Cari kartlari/tanimlari ve Varlik sahibi Cari baglantisi `b63ff68` commit'iyle push edildi. Cari kapsaminda tarihsel hareketler, dosyalar, servis/is turleri ve bakiye ekranlari yapilmadi. Bir sonraki is, SYS Finance referansini incelemek ve kullanici ile kapsam belirlemektir.
+Is Emri modulu ve bakim varligi secimi `8e1dd57` ve `2122850` commit'leriyle; Cari kartlari/tanimlari ve Varlik sahibi Cari baglantisi `b63ff68`, Cari Tanimlari izin eslemesi duzeltmesi `aa94e20` commit'iyle push edildi. Cari kapsaminda tarihsel hareketler, dosyalar, servis/is turleri ve bakiye ekranlari yapilmadi. Bir sonraki is, SYS Finance referansini incelemek ve kullanici ile kapsam belirlemektir.
 
 `D:\Visual Studio\SYS_20241211\SYS\SYS\WorkOrders\IsEmriListesi.aspx`
 
@@ -28,12 +29,12 @@ Kullanici acikca bu asamada **stok dusumu ve maliyet hesaplamasi yapilmamasini**
 ## Depo ve yerel durum
 
 - Depo: `durmusmuammer/HYS`, calisma klasoru `C:\Users\MUAMMER\orca\projects\Home`.
-- Aktif dal `master`; son push `b63ff68` commit'idir (`Add Cari management and asset owner links`), `origin/master` ile eslesir.
-- Ilk Is Emri degisiklikleri `8e1dd57`, Assets/varlik gelistirmeleri `2122850`, Cari gelistirmeleri `b63ff68` commit'leriyle push edildi. Sonraki degisiklikleri kullanici ayrica istemedikce commit/push etme.
+- Aktif dal `master`; son push `aa94e20` commit'idir (`Fix permission mapping for Cari definitions`), `origin/master` ile eslesir.
+- Ilk Is Emri degisiklikleri `8e1dd57`, Assets/varlik gelistirmeleri `2122850`, Cari gelistirmeleri `b63ff68` ve izin duzeltmesi `aa94e20` commit'leriyle push edildi. Sonraki degisiklikleri kullanici ayrica istemedikce commit/push etme.
 - Guncel upstream ile eski degisiklikler stash uzerinden birlestirildi. `stash@{0}` girdisi guvenlik icin hala duruyor; incelemeden silme ya da yeniden pop etme. `App.jsx` conflict'i cozuldu ve merge marker kalmadigi dogrulandi.
-- Yerel migration otomasyonu `scripts/migrate.ps1` ile calistirildi. Yerel DB'ye Is Emri ve `AddAssetMaintenanceFields` migration'lari uygulandi; Development ortaminda Is Emri tanimlari ve test varligi otomatik eklenir. Cari migration'lari (`AddCurrentsAndAssetOwners`, `AddCurrentSection`) push edildi ancak bu oturumda yerel DB'ye uygulanmadi; API'nin calisir oldugu da son degisikliklerden sonra dogrulanmadi. Baglanti bilgisini user secrets/ignored config'de tut; hicbir zaman repoya yazma.
-- Cari degisiklikleri sonrasinda `dotnet build HYS\HYS.csproj --no-restore`, `dotnet ef migrations has-pending-model-changes --no-build`, .NET testleri (13/13), istemci lint/build ve testleri (8/8) basariliydi. Mevcut uyarilar: AdminController nullable uyarilari, DataImportController CA2024 ve React bundle buyukluk uyarisi. Referans commit 0b8f541'in coklu rol/permission ve mobil degisikliklerini geri alma.
-- Cari degisikliklerinden once API ve Vite `https://localhost:7027` ve `http://localhost:57383` adreslerinde HTTP 200 ile dogrulanmisti. API, migration scaffolding sirasinda durduruldu ve son degisikliklerden sonra yeniden baslatilmadi; baslamadan once portlari kontrol edip gerekiyorsa yeniden baslat.
+- Yerel migration otomasyonu `scripts/migrate.ps1` ile calistirildi. Yerel DB'ye Is Emri, `AddAssetMaintenanceFields`, `AddCurrentsAndAssetOwners` ve `AddCurrentSection` migration'lari uygulandi; Development ortaminda Is Emri tanimlari ve test varligi otomatik eklenir. Baglanti bilgisini user secrets/ignored config'de tut; hicbir zaman repoya yazma.
+- Cari degisiklikleri sonrasinda `dotnet build HYS\HYS.csproj --no-restore`, `dotnet ef migrations has-pending-model-changes --no-build`, .NET testleri (14/14), istemci lint/build ve testleri (8/8) basariliydi. Mevcut uyarilar: AdminController nullable uyarilari, DataImportController CA2024 ve React bundle buyukluk uyarisi. Referans commit 0b8f541'in coklu rol/permission ve mobil degisikliklerini geri alma.
+- API `https://localhost:7027` adresinde calisiyor; kimlik dogrulamasiz Cari endpoint'i 401 donuyor. Baslamadan once portlari kontrol et; onceki surec durduysa yeniden baslat.
 
 ## Simdiye kadar yapilan urun gelistirmeleri
 
@@ -45,6 +46,7 @@ Kullanici acikca bu asamada **stok dusumu ve maliyet hesaplamasi yapilmamasini**
 6. Arayuz standardi `docs/ui-standards.md` icindedir. Liste ekranlari `hys.client/src/pages/ItemsPage.jsx` referansina uyar; var olan ortak tablolar/hooks ve `ScreenFrame` kullanilir. Icerik davranisi ozel olabilir, tema/typography tutarli kalmali.
 7. Onceki commit'lerde auth, rol/izin sistemi, audit, AI intent/navigation, mobil uyumluluk ve UI standardizasyonu gelistirildi. Son cekilen `0b8f541` birden cok rol, AI ekran navigasyonu ve mobil UI/permission diagnostics duzeltmeleri icerir; bu altyapiyi koru.
 8. Cari modulu `HYS/Controllers/CurrentsController.cs`, `CurrentDefinitionsController.cs`, `HYS/Models/CurrentAccount.cs`, `CurrentDefinition.cs`, `hys.client/src/pages/CurrentsPage.jsx` ve `CurrentDefinitionsPage.jsx` dosyalarindadir. Sabit varliktaki `CurrentId` nullable'dir; `OwnerName` metni eski kayitlar icin korunur. Varlik seciminde Cari aramasi `currents.read` iznine baglidir. Cari tanimlari tip, kategori, odeme yontemi ve odeme vadesini kapsar; kartta vergi/iletisim/adres/sorumlu/Kisim/aktif alanlari bulunur. Yeni bir kapsam eklemeden once mevcut API izinlerini ve migration'lari incele.
+9. `current-definitions` endpoint yolu tireli oldugundan `PermissionMiddleware` bu route'u `currents` izniyle eslemelidir; regresyon testi `HYS.Tests/RolePermissionTests.cs` icindedir. Test projesi ASP.NET Core middleware'i dogrudan test ettigi icin `Microsoft.AspNetCore.App` framework reference'i kullanir.
 
 ## Yetki modeli
 
@@ -71,7 +73,7 @@ Kullanici acikca bu asamada **stok dusumu ve maliyet hesaplamasi yapilmamasini**
 ## Devam ederken yapilacaklar
 
 1. `git status --short` ve `git diff`/`git diff --cached` ile tum mevcut yerel degisiklikleri oku; hicbirini atma.
-2. Bir sonraki referans klasoru `D:\Visual Studio\SYS_20241211\SYS\SYS\Finance` olarak belirlendi. Once Finance dosyalarini ve HYS'deki mevcut finans/muhasebe benzeri modelleri incele; referans ASPX/CS'den is akislarini ve alanlari cikar, sonra kullanici ile kapsam netlestir. Eski ASP.NET/DevExpress kodunu, harici veritabani ayarlarini veya kimlik bilgilerini kopyalama.
+2. Bir sonraki referans klasoru `D:\Visual Studio\SYS_20241211\SYS\SYS\Finance` olarak belirlendi. Finance ASPX dosyalarindaki ekran yapisini ve `.aspx.cs` code-behind dosyalarindaki hesaplamalari/kurallari inceleyip HYS'de yeniden uygula; mevcut finans/muhasebe benzeri modelleri ve API'leri de kontrol et. Eski ASP.NET/DevExpress kodunu, harici veritabani ayarlarini veya kimlik bilgilerini kopyalama.
 3. Finance kapsaminda liste/form gerekiyorsa HYS ortak liste ve form standartlarini kullan; veri hacmi buyuyorsa server-side pagination ihtiyacini degerlendir.
 4. Her yeni islev icin backend validasyonu, izin ve hata davranisini UI ile birlikte ele al. Maliyet ve stok islemlerini kullanici yeniden onaylamadan ekleme.
 5. Migration'i `dotnet ef migrations list --project .\HYS\HYS.csproj` ve `dotnet ef migrations has-pending-model-changes --project .\HYS\HYS.csproj` ile incele. Migration uygulamadan once yalnizca yerel konfigurasyonu kullandigini kontrol et.
