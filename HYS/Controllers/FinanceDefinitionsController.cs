@@ -40,9 +40,15 @@ public sealed class FinanceDefinitionsController(AppDbContext db) : ControllerBa
             WarehouseId = request.WarehouseId,
             InventoryDirection = request.InventoryDirection,
             IsActive = request.IsActive,
+            IsDefault = request.IsDefault,
         };
+        await using var transaction = request.IsDefault
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        await ClearDefaultStatusAsync(definition.Kind, definition.IsDefault, null, cancellationToken);
         db.FinanceDefinitions.Add(definition);
         await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
         return CreatedAtAction(nameof(GetAll), new { id = definition.Id }, ToDto(definition));
     }
 
@@ -69,7 +75,13 @@ public sealed class FinanceDefinitionsController(AppDbContext db) : ControllerBa
         definition.WarehouseId = request.WarehouseId;
         definition.InventoryDirection = request.InventoryDirection;
         definition.IsActive = request.IsActive;
+        definition.IsDefault = request.IsDefault;
+        await using var transaction = request.IsDefault
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        await ClearDefaultStatusAsync(definition.Kind, definition.IsDefault, id, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
         return Ok(ToDto(definition));
     }
 
@@ -96,9 +108,28 @@ public sealed class FinanceDefinitionsController(AppDbContext db) : ControllerBa
             return (null, null, null, "Depo yalnızca kasa tanımında seçilebilir.");
         if (kind != FinanceDefinitionKinds.MovementType && request.InventoryDirection is not null)
             return (null, null, null, "Stok yönü yalnızca hareket türünde tanımlanabilir.");
+        if (request.IsDefault && kind != FinanceDefinitionKinds.Status)
+            return (null, null, null, "Varsayılan olarak yalnızca finans durumu işaretlenebilir.");
+        if (request.IsDefault && !request.IsActive)
+            return (null, null, null, "Kullanım dışı finans durumu varsayılan olarak işaretlenemez.");
 
         return (kind, code, name, null);
     }
+
+    private Task<int> ClearDefaultStatusAsync(
+        string kind,
+        bool isDefault,
+        int? exceptId,
+        CancellationToken cancellationToken) =>
+        kind == FinanceDefinitionKinds.Status && isDefault
+            ? db.FinanceDefinitions
+                .Where(definition => definition.Kind == FinanceDefinitionKinds.Status &&
+                    definition.IsDefault &&
+                    definition.Id != exceptId)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(definition => definition.IsDefault, false),
+                    cancellationToken)
+            : Task.FromResult(0);
 
     private static FinanceDefinitionDto ToDto(FinanceDefinition definition) =>
         new(
@@ -109,7 +140,8 @@ public sealed class FinanceDefinitionsController(AppDbContext db) : ControllerBa
             definition.CurrencyCode,
             definition.WarehouseId,
             definition.InventoryDirection,
-            definition.IsActive);
+            definition.IsActive,
+            definition.IsDefault);
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
@@ -121,7 +153,8 @@ public sealed record SaveFinanceDefinitionRequest(
     [property: MaxLength(3)] string? CurrencyCode,
     int? WarehouseId,
     ItemMovementType? InventoryDirection,
-    bool IsActive);
+    bool IsActive,
+    bool IsDefault);
 
 public sealed record FinanceDefinitionDto(
     int Id,
@@ -131,4 +164,5 @@ public sealed record FinanceDefinitionDto(
     string? CurrencyCode,
     int? WarehouseId,
     ItemMovementType? InventoryDirection,
-    bool IsActive);
+    bool IsActive,
+    bool IsDefault);

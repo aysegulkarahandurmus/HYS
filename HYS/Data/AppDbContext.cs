@@ -425,6 +425,11 @@ namespace HYS.Data
                 .IsUnique();
 
             modelBuilder.Entity<FinanceDefinition>()
+                .HasIndex(definition => definition.Kind)
+                .IsUnique()
+                .HasFilter("[Kind] = 'status' AND [IsDefault] = 1");
+
+            modelBuilder.Entity<FinanceDefinition>()
                 .HasOne(definition => definition.Warehouse)
                 .WithMany()
                 .HasForeignKey(definition => definition.WarehouseId)

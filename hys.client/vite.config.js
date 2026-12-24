@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
     return {
         plugins: [plugin()],
         server: {
-            port: 57383,
+            port: 5173,
             proxy: {
                 '/api': {
                     target: env.VITE_API_PROXY_TARGET || 'https://localhost:7027',

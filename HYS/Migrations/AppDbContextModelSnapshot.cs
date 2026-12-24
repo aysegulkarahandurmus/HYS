@@ -616,6 +616,9 @@ namespace HYS.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -630,6 +633,10 @@ namespace HYS.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Kind")
+                        .IsUnique()
+                        .HasFilter("[Kind] = 'status' AND [IsDefault] = 1");
 
                     b.HasIndex("WarehouseId");
 
@@ -1040,7 +1047,7 @@ namespace HYS.Migrations
 
                     b.HasIndex("WarehouseId");
 
-                    b.ToTable("StockMovements");
+                    b.ToTable("StockMovements", (string)null);
                 });
 
             modelBuilder.Entity("HYS.Models.ProgressBilling", b =>

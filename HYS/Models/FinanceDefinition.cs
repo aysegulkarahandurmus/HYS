@@ -60,6 +60,8 @@ public sealed class FinanceDefinition
 
     public bool IsActive { get; set; } = true;
 
+    public bool IsDefault { get; set; }
+
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
