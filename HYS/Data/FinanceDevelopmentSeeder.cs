@@ -74,7 +74,7 @@ public static class FinanceDevelopmentSeeder
         {
             ("TRY", 1m, 1m),
             ("USD", 2m, 2m),
-            ("ALTIN", 3m, 3m),
+            ("HAS", 3m, 3m),
         })
         {
             if (await db.FinanceExchangeRates.AnyAsync(

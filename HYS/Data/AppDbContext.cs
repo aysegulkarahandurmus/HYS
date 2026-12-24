@@ -417,6 +417,9 @@ namespace HYS.Data
                 .HasForeignKey(order => order.WaitingReasonId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<ItemMovement>()
+                .ToTable("StockMovements");
+
             modelBuilder.Entity<FinanceDefinition>()
                 .HasIndex(definition => new { definition.Kind, definition.Code })
                 .IsUnique();
@@ -493,13 +496,13 @@ namespace HYS.Data
                 .HasOne(line => line.InventoryMovement)
                 .WithMany()
                 .HasForeignKey(line => line.InventoryMovementId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<FinanceMovementLine>()
                 .HasOne(line => line.StoneInventoryMovement)
                 .WithMany()
                 .HasForeignKey(line => line.StoneInventoryMovementId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.Restrict);
 
             base.OnModelCreating(modelBuilder);
         }

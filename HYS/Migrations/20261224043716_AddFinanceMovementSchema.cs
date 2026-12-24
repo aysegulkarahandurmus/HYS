@@ -152,17 +152,17 @@ namespace HYS.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_FinanceMovementLines_ItemMovements_InventoryMovementId",
+                        name: "FK_FinanceMovementLines_StockMovements_InventoryMovementId",
                         column: x => x.InventoryMovementId,
-                        principalTable: "ItemMovements",
+                        principalTable: "StockMovements",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_FinanceMovementLines_ItemMovements_StoneInventoryMovementId",
+                        name: "FK_FinanceMovementLines_StockMovements_StoneInventoryMovementId",
                         column: x => x.StoneInventoryMovementId,
-                        principalTable: "ItemMovements",
+                        principalTable: "StockMovements",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_FinanceMovementLines_Items_ItemId",
                         column: x => x.ItemId,

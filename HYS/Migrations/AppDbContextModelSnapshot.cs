@@ -1040,7 +1040,7 @@ namespace HYS.Migrations
 
                     b.HasIndex("WarehouseId");
 
-                    b.ToTable("ItemMovements");
+                    b.ToTable("StockMovements");
                 });
 
             modelBuilder.Entity("HYS.Models.ProgressBilling", b =>
@@ -1625,7 +1625,7 @@ namespace HYS.Migrations
                     b.HasOne("HYS.Models.ItemMovement", "InventoryMovement")
                         .WithMany()
                         .HasForeignKey("InventoryMovementId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("HYS.Models.Item", "Item")
                         .WithMany()
@@ -1640,7 +1640,7 @@ namespace HYS.Migrations
                     b.HasOne("HYS.Models.ItemMovement", "StoneInventoryMovement")
                         .WithMany()
                         .HasForeignKey("StoneInventoryMovementId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("HYS.Models.Item", "StoneItem")
                         .WithMany()
