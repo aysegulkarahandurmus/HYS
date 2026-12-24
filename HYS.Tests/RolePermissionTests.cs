@@ -2,6 +2,8 @@ using HYS.Controllers;
 using HYS.Data;
 using HYS.Models;
 using HYS.Security;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -20,6 +22,28 @@ public sealed class RolePermissionTests
             new[] { "settings.read", "settings.update" },
             codes);
         Assert.IsFalse(codes.Contains("users.manage", StringComparer.Ordinal));
+    }
+
+    [TestMethod]
+    public async Task CurrentDefinitionRoutesUseCurrentReadPermission()
+    {
+        var calledNext = false;
+        var middleware = new PermissionMiddleware(_ =>
+        {
+            calledNext = true;
+            return Task.CompletedTask;
+        });
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/api/current-definitions";
+        context.Request.Method = HttpMethods.Get;
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("permission", "currents.read")],
+            "test"));
+
+        await middleware.InvokeAsync(context);
+
+        Assert.IsTrue(calledNext);
+        Assert.AreEqual(StatusCodes.Status200OK, context.Response.StatusCode);
     }
 
     [TestMethod]

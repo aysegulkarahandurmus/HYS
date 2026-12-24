@@ -104,7 +104,7 @@ public sealed class PermissionMiddleware(RequestDelegate next)
             return Standard("integrations");
         }
         if (controller == "fixedassets") return Standard("fixed-assets");
-        if (controller == "currents" || controller == "currentdefinitions") return Standard("currents");
+        if (controller == "currents" || controller == "currentdefinitions" || controller == "current-definitions") return Standard("currents");
         if (controller == "asset-custodies")
         {
             if (parts.Length > 3 && parts[3].Equals("return", StringComparison.OrdinalIgnoreCase)) return isCreate ? "asset-custodies.update" : null;
