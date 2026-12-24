@@ -16,7 +16,10 @@ public sealed class FixedAssetsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var assets = await _db.FixedAssets.OrderBy(asset => asset.Code).ToListAsync(cancellationToken);
+        var assets = await _db.FixedAssets
+            .Include(asset => asset.OwnerCurrent)
+            .OrderBy(asset => asset.Code)
+            .ToListAsync(cancellationToken);
         var activeCustodies = await _db.AssetCustodies
             .Where(record => record.ReturnedAt == null)
             .Select(record => new { record.AssetId, record.RecipientName, record.Department, record.AssignedAt })
@@ -36,7 +39,8 @@ public sealed class FixedAssetsController : ControllerBase
                 asset.Model,
                 asset.SerialNumber,
                 asset.PlateNumber,
-                asset.OwnerName,
+                asset.CurrentId,
+                OwnerName = asset.OwnerCurrent?.Name ?? asset.OwnerName,
                 asset.ChassisNumber,
                 asset.EngineNumber,
                 asset.Color,
@@ -91,6 +95,7 @@ public sealed class FixedAssetsController : ControllerBase
         asset.Brand = Clean(updated.Brand);
         asset.Model = Clean(updated.Model);
         asset.SerialNumber = Clean(updated.SerialNumber);
+        asset.CurrentId = updated.CurrentId;
         asset.PlateNumber = Clean(updated.PlateNumber);
         asset.OwnerName = Clean(updated.OwnerName);
         asset.ChassisNumber = Clean(updated.ChassisNumber);
@@ -127,6 +132,15 @@ public sealed class FixedAssetsController : ControllerBase
         if (asset.PurchaseCost < 0) return "Alış bedeli negatif olamaz.";
         if (await _db.FixedAssets.AnyAsync(item => item.Code == asset.Code.Trim() && item.Id != excludedId, cancellationToken))
             return "Bu demirbaş kodu zaten kullanılıyor.";
+        if (asset.CurrentId is not null &&
+            !await _db.CurrentAccounts.AnyAsync(
+                current => current.Id == asset.CurrentId && current.IsActive,
+                cancellationToken) &&
+            (excludedId is null ||
+             !await _db.FixedAssets.AnyAsync(
+                 existing => existing.Id == excludedId && existing.CurrentId == asset.CurrentId,
+                 cancellationToken)))
+            return "Seçilen cari bulunamadı veya kullanım dışı.";
         return null;
     }
 

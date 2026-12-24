@@ -8,6 +8,8 @@ import DataImportPage from './pages/DataImportPage';
 import UserGuidePage from './pages/UserGuidePage';
 import ExternalConnectionsPage from './pages/ExternalConnectionsPage';
 import FixedAssetsPage from './pages/FixedAssetsPage';
+import CurrentsPage from './pages/CurrentsPage';
+import CurrentDefinitionsPage from './pages/CurrentDefinitionsPage';
 import AssetCustodiesPage from './pages/AssetCustodiesPage';
 import SalesContractsPage from './pages/SalesContractsPage';
 import ProgressBillingsPage from './pages/ProgressBillingsPage';
@@ -871,6 +873,8 @@ function App() {
                     isShortcutModalOpen={modalBusy} /></ScreenFrame>}
                 {activePage === 'integration-params' && <ScreenFrame><ExternalConnectionsPage /></ScreenFrame>}
                 {activePage === 'asset-cards' && <ScreenFrame><FixedAssetsPage shortcutMap={shortcutMap} /></ScreenFrame>}
+                {activePage === 'currents' && <ScreenFrame><CurrentsPage shortcutMap={shortcutMap} /></ScreenFrame>}
+                {activePage === 'current-definitions' && <ScreenFrame><CurrentDefinitionsPage shortcutMap={shortcutMap} /></ScreenFrame>}
                 {activePage === 'custody' && <ScreenFrame><AssetCustodiesPage /></ScreenFrame>}
                 {activePage === 'contracts' && <ScreenFrame><SalesContractsPage /></ScreenFrame>}
                 {activePage === 'progress-billing' && <ScreenFrame><ProgressBillingsPage /></ScreenFrame>}
@@ -891,7 +895,7 @@ function App() {
                 {activePage === 'appearance-settings' && <ScreenFrame><AppearanceSettingsPage value={appearance} onChange={setAppearance} /></ScreenFrame>}
                 {activePage === 'audit-logs' && <ScreenFrame><AuditLogsPage /></ScreenFrame>}
                 {activePage &&
-                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'custody', 'contracts', 'progress-billing', 'work-orders', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
+                !['home', 'help', 'favorites', 'warehouses', 'items', 'stock-movements', 'warehouse-transfer', 'excel-import', 'integration-params', 'asset-cards', 'currents', 'current-definitions', 'custody', 'contracts', 'progress-billing', 'work-orders', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
                 !WORK_ORDER_DEFINITION_SCREENS.some((screen) => screen.id === activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>

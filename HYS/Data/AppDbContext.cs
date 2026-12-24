@@ -25,6 +25,8 @@ namespace HYS.Data
         public DbSet<FavoriteScreen> FavoriteScreens { get; set; }
         public DbSet<ExternalConnectionProfile> ExternalConnectionProfiles { get; set; }
         public DbSet<FixedAsset> FixedAssets { get; set; }
+        public DbSet<CurrentAccount> CurrentAccounts { get; set; }
+        public DbSet<CurrentDefinition> CurrentDefinitions { get; set; }
         public DbSet<AssetCustody> AssetCustodies { get; set; }
         public DbSet<SalesContract> SalesContracts { get; set; }
         public DbSet<ContractUnitPrice> ContractUnitPrices { get; set; }
@@ -288,6 +290,44 @@ namespace HYS.Data
             modelBuilder.Entity<FixedAsset>()
                 .HasIndex(asset => asset.Code)
                 .IsUnique();
+
+            modelBuilder.Entity<CurrentAccount>()
+                .HasIndex(current => current.Code)
+                .IsUnique();
+
+            modelBuilder.Entity<CurrentAccount>()
+                .HasOne(current => current.Type)
+                .WithMany()
+                .HasForeignKey(current => current.TypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CurrentAccount>()
+                .HasOne(current => current.Category)
+                .WithMany()
+                .HasForeignKey(current => current.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CurrentAccount>()
+                .HasOne(current => current.PaymentMethod)
+                .WithMany()
+                .HasForeignKey(current => current.PaymentMethodId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CurrentAccount>()
+                .HasOne(current => current.PaymentTerm)
+                .WithMany()
+                .HasForeignKey(current => current.PaymentTermId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CurrentDefinition>()
+                .HasIndex(definition => new { definition.Kind, definition.Code })
+                .IsUnique();
+
+            modelBuilder.Entity<FixedAsset>()
+                .HasOne(asset => asset.OwnerCurrent)
+                .WithMany()
+                .HasForeignKey(asset => asset.CurrentId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<AssetCustody>()
                 .HasIndex(record => record.AssetId)

@@ -31,6 +31,9 @@ public sealed class FixedAsset
     [MaxLength(150)]
     public string? OwnerName { get; set; }
 
+    public int? CurrentId { get; set; }
+    public CurrentAccount? OwnerCurrent { get; set; }
+
     [MaxLength(100)]
     public string? ChassisNumber { get; set; }
 

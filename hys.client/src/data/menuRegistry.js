@@ -49,6 +49,22 @@ export const MENU_TREE = [
         ],
     },
     {
+        key: 'cari',
+        label: 'Cari Yönetimi',
+        icon: '👥',
+        children: [
+            { id: 'currents', label: 'Cari Kartları', icon: '📇', ready: true, favorite: true, permission: 'currents.menu', aliases: ['cari listesi', 'cari kartı', 'müşteri ve tedarikçi listesi'] },
+            {
+                key: 'cari-tanimlar',
+                label: 'Tanımlar',
+                icon: '📁',
+                screens: [
+                    { id: 'current-definitions', label: 'Cari Tanımları', ready: true, favorite: true, permission: 'currents.menu', aliases: ['cari tipi', 'cari kategorisi', 'ödeme şekli', 'ödeme vadesi'] },
+                ],
+            },
+        ],
+    },
+    {
         key: 'maintenance',
         label: 'Bakım Yönetimi',
         icon: '🛠',

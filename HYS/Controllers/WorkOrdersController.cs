@@ -15,6 +15,7 @@ public sealed class WorkOrdersController(AppDbContext db) : ControllerBase
         var orders = await db.WorkOrders
             .AsNoTracking()
             .Include(order => order.Asset)
+                .ThenInclude(asset => asset!.OwnerCurrent)
             .Include(order => order.Status)
             .Include(order => order.Priority)
             .Include(order => order.Type)
@@ -38,6 +39,7 @@ public sealed class WorkOrdersController(AppDbContext db) : ControllerBase
             .ToListAsync(cancellationToken);
         var assets = await db.FixedAssets
             .AsNoTracking()
+            .Include(asset => asset.OwnerCurrent)
             .Where(asset => asset.IsActive && asset.RequiresMaintenance)
             .OrderBy(asset => asset.Code)
             .Select(asset => ToAssetDto(asset))
@@ -143,6 +145,8 @@ public sealed class WorkOrdersController(AppDbContext db) : ControllerBase
     private async Task LoadReferencesAsync(WorkOrder order, CancellationToken cancellationToken)
     {
         await db.Entry(order).Reference(item => item.Asset).LoadAsync(cancellationToken);
+        if (order.Asset is not null)
+            await db.Entry(order.Asset).Reference(asset => asset.OwnerCurrent).LoadAsync(cancellationToken);
         await db.Entry(order).Reference(item => item.Status).LoadAsync(cancellationToken);
         await db.Entry(order).Reference(item => item.Priority).LoadAsync(cancellationToken);
         await db.Entry(order).Reference(item => item.Type).LoadAsync(cancellationToken);
@@ -192,7 +196,7 @@ public sealed class WorkOrdersController(AppDbContext db) : ControllerBase
             asset.Model,
             asset.SerialNumber,
             asset.PlateNumber,
-            asset.OwnerName,
+            asset.OwnerCurrent?.Name ?? asset.OwnerName,
             asset.ChassisNumber,
             asset.EngineNumber,
             asset.Color,

@@ -224,17 +224,44 @@
   {
     "id": "asset-cards",
     "category": "Demirbaş ve zimmet",
-    "title": "Demirbaş Tanımları",
+    "title": "Varlık Tanımları",
     "screenId": "asset-cards",
     "keywords": ["demirbaş", "zimmet", "varlık", "envanter", "personel"],
-    "summary": "Demirbaş kartlarını ve güncel zimmetli kişi/birim bilgisini yönetin.",
+    "summary": "Varlık/demirbaş kartlarını, bakım kapsamını, cari sahibini ve güncel zimmetli kişi/birim bilgisini yönetin.",
     "steps": [
-      "Demirbaş & Zimmet → Tanımlar → Demirbaş Tanımları ekranını açın.",
-      "Demirbaş Ekle ile kart oluşturun. Kod, ad ve kategori zorunludur; kod her kartta tekil olmalıdır.",
+      "Demirbaş & Zimmet → Tanımlar → Varlık Tanımları ekranını açın.",
+      "Varlık Ekle ile kart oluşturun. Kod, ad ve kategori zorunludur; kod her kartta tekil olmalıdır.",
+      "Bakım gerektiren varlıkları ilgili kutuyla işaretleyin; yalnızca bu varlıklar İş Emri seçiminde görünür. Cari sahibi seçmek için Cari görüntüleme izni gerekir.",
       "Başlığa tıklayarak sıralayın, Shift+tıklama ile ek sıralama ölçütü ekleyin. Başlığı sürükleyerek sütun sırasını ve gruplanacak alanı değiştirebilirsiniz.",
       "Zimmet Durumu ve Zimmetli Kişi sütunları, her demirbaşın güncel teslim bilgisini gösterir.",
       "Sütun genişlikleri, gizlilik, gruplama ve Excel/Word/PDF çıktısı liste araç çubuğundan kullanılabilir.",
       "Zimmet verme ve iade geçmişini Demirbaş & Zimmet → Zimmet İşlemleri ekranından yönetin."
+    ]
+  },
+  {
+    "id": "currents",
+    "category": "Cari yönetimi",
+    "title": "Cari Kartları",
+    "screenId": "currents",
+    "keywords": ["cari", "müşteri", "tedarikçi", "vergi no", "cari kartı"],
+    "summary": "Cari kartlarında iletişim, adres, vergi, kategori/tip ve ödeme bilgilerini yönetin.",
+    "steps": [
+      "Cari Yönetimi → Cari Kartları ekranından yeni cari oluşturun veya mevcut kaydı düzenleyin.",
+      "Cari kodu ve adı zorunludur. Tip, kategori, ödeme şekli ve vadesi seçimleri Cari Tanımları listesindeki etkin kayıtlardan gelir.",
+      "Cariyi kullanım dışı bırakmak için pasif duruma alın; bağlı varlıkların sahibi olarak kalabilir."
+    ]
+  },
+  {
+    "id": "current-definitions",
+    "category": "Cari yönetimi",
+    "title": "Cari Tanımları",
+    "screenId": "current-definitions",
+    "keywords": ["cari tipi", "cari kategorisi", "ödeme şekli", "ödeme vadesi"],
+    "summary": "Cari tipleri, kategorileri, ödeme şekilleri ve vadelerini yönetin.",
+    "steps": [
+      "Cari Yönetimi → Tanımlar → Cari Tanımları ekranını açın.",
+      "İlgili tanım türünü seçip kod, ad ve kullanım durumunu yönetin. Kod aynı tanım türü içinde benzersiz olmalıdır.",
+      "Kullanılmayan tanımları silmek yerine pasif duruma alın."
     ]
   },
   {

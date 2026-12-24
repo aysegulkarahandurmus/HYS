@@ -11,6 +11,7 @@ import useTableGrouping from '../hooks/useTableGrouping';
 import { paginateRows, sortRows, toggleSort } from '../utils/tableUtils';
 
 const API_URL = 'https://localhost:7027/api/fixedassets';
+const CURRENTS_URL = 'https://localhost:7027/api/currents/lookups';
 const KEYS = ['id', 'code', 'name', 'category', 'brand', 'model', 'serialNumber', 'plateNumber', 'ownerName', 'chassisNumber', 'engineNumber', 'color', 'responsibleName', 'responsiblePhone', 'requiresMaintenance', 'custodyStatus', 'currentRecipientName', 'currentDepartment', 'purchaseDate', 'purchaseCost', 'isActive'];
 const COLUMNS = [
     { key: 'id', label: 'ID', value: 'id' },
@@ -35,7 +36,7 @@ const COLUMNS = [
     { key: 'purchaseCost', label: 'Alış Bedeli', value: (row) => row.purchaseCost == null ? '-' : Number(row.purchaseCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) },
     { key: 'isActive', label: 'Durum', value: (row) => row.isActive ? 'Aktif' : 'Pasif' },
 ];
-const EMPTY = { code: '', name: '', category: 'Genel', brand: '', model: '', serialNumber: '', plateNumber: '', ownerName: '', chassisNumber: '', engineNumber: '', color: '', responsibleName: '', responsiblePhone: '', requiresMaintenance: false, purchaseDate: '', purchaseCost: '', description: '', isActive: true };
+const EMPTY = { code: '', name: '', category: 'Genel', brand: '', model: '', serialNumber: '', plateNumber: '', ownerName: '', currentId: '', chassisNumber: '', engineNumber: '', color: '', responsibleName: '', responsiblePhone: '', requiresMaintenance: false, purchaseDate: '', purchaseCost: '', description: '', isActive: true };
 const FILTER_KEYS = { id: 'id', code: 'code', name: 'name', category: 'category', brand: 'brand', model: 'model', serialNumber: 'serialNumber', plateNumber: 'plateNumber', ownerName: 'ownerName', chassisNumber: 'chassisNumber', engineNumber: 'engineNumber', color: 'color', responsibleName: 'responsibleName', responsiblePhone: 'responsiblePhone', requiresMaintenance: 'requiresMaintenance', custodyStatus: 'custodyStatus', currentRecipientName: 'currentRecipientName', currentDepartment: 'currentDepartment', purchaseDate: 'purchaseDate', purchaseCost: 'purchaseCost', isActive: 'status' };
 const FILTER_HINTS = { id: 'Ara', code: 'İçerir…', name: 'İçerir…', category: 'İçerir…', brand: 'İçerir…', model: 'İçerir…', serialNumber: 'İçerir…', plateNumber: 'İçerir…', ownerName: 'İçerir…', chassisNumber: 'İçerir…', engineNumber: 'İçerir…', color: 'İçerir…', responsibleName: 'İçerir…', responsiblePhone: 'İçerir…', requiresMaintenance: 'Gerektirir/Gerektirmez', custodyStatus: 'Boşta/Zimmetli', currentRecipientName: 'İçerir…', currentDepartment: 'İçerir…', purchaseDate: 'İçerir…', purchaseCost: 'Ara…', isActive: 'Aktif/Pasif' };
 const DEFAULT_WIDTHS = { id: 65, code: 145, name: 200, category: 130, brand: 120, model: 120, serialNumber: 135, plateNumber: 135, ownerName: 150, chassisNumber: 145, engineNumber: 145, color: 100, responsibleName: 145, responsiblePhone: 125, requiresMaintenance: 150, custodyStatus: 125, currentRecipientName: 160, currentDepartment: 140, purchaseDate: 115, purchaseCost: 125, isActive: 85 };
@@ -44,6 +45,7 @@ const BUTTON_STYLE = { padding: '8px 12px', border: '1px solid #cbd5e1', borderR
 
 function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'Ctrl+D' } }) {
     const [assets, setAssets] = useState([]);
+    const [currents, setCurrents] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
@@ -67,17 +69,23 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
     });
     const [draggedColumn, setDraggedColumn] = useState(null);
     const { groupKeys, setGroupKeys } = useTableGrouping('fixed-assets', KEYS);
+    const canReadCurrents = hasPermission('currents.read');
 
     const fetchAssets = useCallback(async () => {
         try {
             setError('');
-            const response = await apiFetch(API_URL);
+            const [response, currentsResponse] = await Promise.all([
+                apiFetch(API_URL),
+                canReadCurrents ? apiFetch(CURRENTS_URL) : Promise.resolve(null),
+            ]);
             if (!response.ok) throw new Error('Demirbaş listesi alınamadı.');
+            if (currentsResponse && !currentsResponse.ok) throw new Error('Cari sahip listesi alınamadı.');
             setAssets(await response.json());
+            setCurrents(currentsResponse ? await currentsResponse.json() : []);
         } catch (fetchError) {
             setError(fetchError.message || 'Demirbaş listesi alınamadı.');
         } finally { setLoading(false); }
-    }, []);
+    }, [canReadCurrents]);
 
     useEffect(() => {
         const timeoutId = window.setTimeout(fetchAssets, 0);
@@ -130,13 +138,13 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
     const openEdit = (asset) => {
         if (!hasPermission('fixed-assets.update')) return;
         setEditingId(asset.id);
-        setForm({ ...EMPTY, ...asset, purchaseDate: asset.purchaseDate ? asset.purchaseDate.slice(0, 10) : '', purchaseCost: asset.purchaseCost ?? '' });
+        setForm({ ...EMPTY, ...asset, currentId: asset.currentId ? String(asset.currentId) : '', purchaseDate: asset.purchaseDate ? asset.purchaseDate.slice(0, 10) : '', purchaseCost: asset.purchaseCost ?? '' });
         setError(''); setMessage(''); setModalOpen(true);
     };
 
     const saveAsset = async (event) => {
         event.preventDefault(); setError(''); setMessage('');
-        const body = { ...form, purchaseCost: form.purchaseCost === '' ? null : Number(form.purchaseCost), purchaseDate: form.purchaseDate || null };
+        const body = { ...form, currentId: form.currentId ? Number(form.currentId) : null, purchaseCost: form.purchaseCost === '' ? null : Number(form.purchaseCost), purchaseDate: form.purchaseDate || null };
         try {
             const response = await apiFetch(editingId ? `${API_URL}/${editingId}` : API_URL, {
                 method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -161,6 +169,10 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
         if (key === 'requiresMaintenance') return <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', background: asset.requiresMaintenance ? '#dbeafe' : '#f1f5f9', color: asset.requiresMaintenance ? '#1e40af' : '#475569' }}>{asset.requiresMaintenance ? 'Gerektirir' : 'Gerektirmez'}</span>;
         return asset[key] ?? '-';
     };
+    const ownerOptions = currents.slice();
+    if (form.currentId && !ownerOptions.some((current) => String(current.id) === form.currentId)) {
+        ownerOptions.push({ id: Number(form.currentId), code: '', name: form.ownerName || 'Pasif cari', isActive: false });
+    }
 
     return (
         <div style={{ padding: '24px 32px', backgroundColor: '#ffffff', minHeight: 'calc(100vh - 58px)', textAlign: 'left', color: '#1e293b' }}>
@@ -207,7 +219,23 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+A', EDIT_RECORD: 'C
                 <form onSubmit={saveAsset} style={{ width: 'min(720px, 96vw)', maxHeight: '92vh', overflowY: 'auto', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>
                     <h2 style={{ margin: '0 0 16px', fontSize: '19px' }}>{editingId ? 'Demirbaş Kartını Düzenle' : 'Yeni Demirbaş Kartı'}</h2>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-                        {[['code', 'Varlık Kodu', true, 40], ['name', 'Varlık Adı', true, 150], ['category', 'Kategori', true, 80], ['brand', 'Marka', false, 100], ['model', 'Model', false, 100], ['serialNumber', 'Seri Numarası', false, 100], ['plateNumber', 'Kapı / Plaka No', false, 50], ['ownerName', 'Araç Sahibi', false, 150], ['chassisNumber', 'Şase No', false, 100], ['engineNumber', 'Motor No', false, 100], ['color', 'Renk', false, 80], ['responsibleName', 'Sorumlu', false, 100], ['responsiblePhone', 'Telefon', false, 40]].map(([key, label, required, maxLength]) => <label key={key} style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>{label}<input required={!!required} maxLength={maxLength} value={form[key] || ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>)}
+                        {[['code', 'Varlık Kodu', true, 40], ['name', 'Varlık Adı', true, 150], ['category', 'Kategori', true, 80], ['brand', 'Marka', false, 100], ['model', 'Model', false, 100], ['serialNumber', 'Seri Numarası', false, 100], ['plateNumber', 'Kapı / Plaka No', false, 50], ['chassisNumber', 'Şase No', false, 100], ['engineNumber', 'Motor No', false, 100], ['color', 'Renk', false, 80], ['responsibleName', 'Sorumlu', false, 100], ['responsiblePhone', 'Telefon', false, 40]].map(([key, label, required, maxLength]) => <label key={key} style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>{label}<input required={!!required} maxLength={maxLength} value={form[key] || ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>)}
+                        {canReadCurrents ? (
+                            <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Cari / Araç Sahibi
+                                <select value={form.currentId} onChange={(event) => {
+                                    const current = ownerOptions.find((item) => String(item.id) === event.target.value);
+                                    setForm((previous) => ({ ...previous, currentId: event.target.value, ownerName: current?.name || '' }));
+                                }} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
+                                    <option value="">Cari seçilmedi</option>
+                                    {ownerOptions.map((current) => <option key={current.id} value={current.id} disabled={current.isActive === false}>{current.code ? `${current.code} - ` : ''}{current.name}{current.isActive === false ? ' (Pasif)' : ''}</option>)}
+                                </select>
+                            </label>
+                        ) : (
+                            <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Araç Sahibi
+                                <input maxLength={150} readOnly={!!form.currentId} value={form.ownerName || ''} onChange={(event) => setForm((current) => ({ ...current, ownerName: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400, background: form.currentId ? '#f1f5f9' : '#fff' }} />
+                                <span style={{ display: 'block', marginTop: '4px', fontSize: '11px', fontWeight: 400, color: '#64748b' }}>Cari seçimi için Cari görüntüleme yetkisi gerekir.</span>
+                            </label>
+                        )}
                         <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Alış Tarihi<input type="date" value={form.purchaseDate || ''} onChange={(event) => setForm((current) => ({ ...current, purchaseDate: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>
                         <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Alış Bedeli<input type="number" min="0" step="0.01" value={form.purchaseCost ?? ''} onChange={(event) => setForm((current) => ({ ...current, purchaseCost: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>
                     </div>
